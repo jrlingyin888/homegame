@@ -1,0 +1,58 @@
+.food-art {
+  display:inline-block;
+  width:3.5rem;
+  aspect-ratio:1;
+  flex:none;
+  background-image:url(assets/market-goods.webp);
+  background-size:400% 200%;
+  background-repeat:no-repeat;
+  pointer-events:none;
+}
+.food-art[data-food="tomatoSeed"] {background-position:0 0}
+.food-art[data-food="radishSeed"] {background-position:33.3333% 0}
+.food-art[data-food="tomato"] {background-position:66.6667% 0}
+.food-art[data-food="radish"] {background-position:100% 0}
+.food-art[data-food="egg"] {background-position:0 100%}
+.food-art[data-food="wing"] {background-position:33.3333% 100%}
+.food-art[data-food="chicken"] {background-position:66.6667% 100%}
+.food-art[data-food="basket"] {background-position:100% 100%}
+.food-art:is([data-food="carrot"],[data-food="eggplant"],[data-food="lemon"]) {
+  background-image:url(assets/market-produce.webp);background-size:300% 100%;
+}
+.food-art[data-food="carrot"] {background-position:0 0}
+.food-art[data-food="eggplant"] {background-position:50% 0}
+.food-art[data-food="lemon"] {background-position:100% 0}
+
+#camera-guide {margin:.45rem 0 0;color:var(--muted);font-size:.82rem}
+#picture .pinboard {width:min(100%,160cqh);aspect-ratio:1361/851;top:50%}
+#picture .photo-hotspot {
+  width:26px;height:26px;min-width:26px;min-height:26px;min-block-size:0;min-inline-size:0;
+  background:transparent;border:0;box-shadow:none;color:transparent;font-size:0;
+}
+#picture .photo-hotspot::before {
+  content:"";display:block;margin:auto;width:7px;height:7px;border-radius:50%;
+  background:#ffe6a5;border:1px solid #725536;box-shadow:0 0 0 2px #fffaf1aa;
+}
+#picture .photo-hotspot:is(:hover,:focus-visible) {z-index:2}
+#picture .photo-hotspot:is(:hover,:focus-visible)::after {
+  content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+  padding:2px 8px;white-space:nowrap;border-radius:6px;background:#254d3a;color:white;font:600 12px/1.5 var(--sans);
+}
+.picture-action {
+  position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-75%);
+  font-size:clamp(13px,1.6vw,23px);line-height:1;
+}
+.location-list {margin:1rem 0 1.2rem}
+.location-list h3 {margin:0 0 .4rem;color:var(--evergreen);font-size:1rem}
+.location-list .shelf {grid-template-columns:repeat(auto-fit,minmax(7.2rem,1fr))}
+.location-list button {background-color:#fffaf1}
+.location-list button:focus-visible {outline:3px solid #895128}
+.world-first #interact .interaction-head {grid-template-columns:minmax(0,1fr) auto auto}
+.hear-prompt {border:0;background:transparent;color:var(--evergreen);padding-inline:4px;font-size:.78rem}
+.hint-note {display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;background:#f2ead5;border-radius:14px}
+.hint-note .food-art {width:4rem}
+.world-first .camera-tools [data-tool="zoomOut"], .world-first .camera-tools [data-tool="zoomIn"] {font-size:1.14rem}
+@media(max-width:530px){
+  .world-first .camera-tools [data-tool="left"],.world-first .camera-tools [data-tool="right"] {display:none}
+  .world-first .stage {aspect-ratio:4/5;max-height:65svh}
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf5e9">
+  <title>小满的生活小镇 · 春日篇</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="game.css">
+  <style>
+    .meal-art{width:100%;height:115px;background:#fff1cf url(assets/supper.webp) left center/300% auto no-repeat;border-radius:7px;margin:12px 0}
+    .meal-art[data-meal="colaWing"]{background-position:center}.meal-art[data-meal="saltChicken"]{background-position:right center}
+    .meal-art.large{height:195px}.pinboard{position:absolute;top:50%;width:100%;aspect-ratio:2.4;transform:translateY(-50%)}.pinboard img{width:100%;display:block}.pinboard .pin{font-size:.78rem;line-height:1.1;padding:5px 8px}
+    #picture{background:#dce4d0}.statusline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:.85rem;margin:12px 0}.statusline button{font-size:.84rem}.subnav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.subnav button{font-size:.84rem}.subnav [aria-pressed="true"]{background:var(--sage);border-color:var(--evergreen)}
+    .shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.shelf span{display:block;background:#f2ecdc;padding:9px;border-radius:5px}
+    .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.hint{font-size:.92rem;color:var(--muted);margin:10px 0}
+    .narrator{display:flex;align-items:center;justify-content:space-between;gap:8px}.narrator button{font-size:.8rem;padding-inline:.55rem}.paper h3{font-size:1rem;margin:12px 0 4px}
+    #moment{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;background:#fffaf0f2;color:#294b38;border:1px solid #b2bb95;border-radius:24px;padding:8px 18px;box-shadow:0 4px 16px #2d371f24;white-space:nowrap;font-weight:650;animation:postcard 1.65s ease-out both}
+    @keyframes postcard{0%{opacity:0;transform:translate(-50%,-20%)}18%,78%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-80%)}}
+    @media(prefers-reduced-motion:reduce){#moment{animation:none}}
+    @media(max-width:620px){.scene-head p{font-size:.88rem}.pinboard .pin{min-width:44px;padding:3px}.meal-art{height:130px}}
+  </style>
+  <link rel="stylesheet" href="world.css">
+  <link rel="stylesheet" href="courtyard.css">
+  <link rel="stylesheet" href="farm.css">
+  <link rel="stylesheet" href="town.css">
+</head>
+<body class="world-first">
+ <header class="town-head">
+  <button id="clock" data-tool="today"><span id="sky"></span><span><b id="town-time"></b><small id="town-day"></small></span></button>
+  <div id="needs"></div>
+  <div class="pockets"><button data-tool="ledger"><i data-art="coin"></i><b id="money"></b></button>
+   <button data-tool="bag"><i data-art="bag"></i><span>随身篮</span><small id="held-tool"></small></button>
+   <button data-tool="diary"><i data-art="diary"></i><span>手记</span></button>
+   <button data-tool="settings" aria-label="设置" title="设置">⚙</button>
+  </div>
+ </header>
+ <main class="layout"><section class="world" aria-label="院子场景"><div class="scene-head"><div class="kicker" id="chapter"></div><h1 id="chapter-title"></h1><p id="chapter-line"></p></div>
+ <div class="stage" id="stage"><canvas id="yard" tabindex="0" aria-label="点地面走路，点物件互动。拖动画面转动，双指缩放。方向键转动，加减键缩放，Home 键回到全景。"></canvas>
+ <div id="picture" hidden><div class="pinboard"><img class="art" src="assets/courtyard-map.webp" alt="门前花园和六块菜地环绕小满的家，沿着木廊能走到书房，再往东就是集市。"><div id="pins"></div></div></div>
+ <div id="world-layer"><div id="plot-badges"></div><button id="nearby" hidden></button>
+ <section id="interact" hidden aria-label="物件互动"><header class="interaction-head"><div><small class="kicker" id="world-kicker"></small><strong id="world-title"></strong></div><button class="hear-prompt" data-tool="hear" aria-label="听小满读这条提示" title="听一听">听一听</button><button data-world-close aria-label="收起物件气泡">×</button></header><p id="world-copy" role="status"></p><div id="world-choices"></div><div id="work-meter" hidden><span></span><progress max="1" value="0" aria-label="动作进度"></progress></div></section></div>
+ <div class="scene-chip" id="weather"></div>
+ <div id="routes" aria-label="这里可以做什么"></div><div class="floor-buttons" aria-label="别墅楼层"><button data-level="1">一楼</button><button data-level="2">二楼</button><button data-level="3">阁楼</button></div>
+ <div id="life-thought"><button data-tool="today"></button></div><div id="moment" aria-hidden="true" hidden></div><div class="camera-tools" role="group" aria-label="院子视角"><button data-tool="left" aria-label="向左转动院子" title="向左转">↶</button><button data-tool="right" aria-label="向右转动院子" title="向右转">↷</button><button data-tool="zoomOut" aria-label="缩小视野中的景物" title="缩小">−</button><button data-tool="zoomIn" aria-label="放大看小满" title="放大看小满">＋</button><button data-tool="resetView">回全景</button><button data-tool="view">画册视角</button></div></div>
+ <nav id="districts" aria-label="快速到达"></nav>
+ <div class="trail"><button data-tool="today" id="today-label">今天</button>
+ <span id="world-guide" aria-live="polite">点餐桌吃早餐，或去果园摘两颗苹果吧。</span>
+ <button data-tool="hint">小线索</button><button data-tool="assist" aria-expanded="false">文字辅助</button></div>
+ <p id="camera-guide">点地面走路，拖动转一转，双指可以放大。</p><span id="pocket" hidden></span>
+ <div id="assist-nav" hidden><nav class="places" id="places" aria-label="去哪里"></nav></div></section>
+ <aside class="paper" id="paper" hidden><div class="paper-top"><span class="kicker">院子生活志</span><span class="folio" id="folio"></span></div>
+ <div class="notice" role="status" id="notice" hidden></div><div id="panel"></div></aside></main>
+ <footer class="foot"><span>小满的生活小镇　·　春日篇</span><span id="save-label">进度保存在这台设备</span></footer>
+ <dialog id="welcome" aria-labelledby="welcome-title"><div class="dialog-in"><div class="welcome-art" role="img" aria-label="暖阳下的小满和两只猫"></div><div class="welcome-copy"><span class="kicker">小满的生活手记 · 春日篇</span><h2 id="welcome-title">早呀，今天想做点什么？</h2><p>小满的肚子咕噜响了。桌上有热粥，花园里还有两颗红苹果。今天面包铺想烤苹果派，一起去摆个小摊吧。</p><button class="primary" data-tool="start" autofocus>开始小满的一天 →</button></div></div></dialog>
+ <dialog id="book" aria-labelledby="book-title"><div class="dialog-in"><span class="kicker" id="book-kicker"></span><h2 id="book-title"></h2><div id="book-body"></div><div class="dialog-actions" id="book-actions"></div></div></dialog>
+ <noscript>请开启浏览器的 JavaScript，以便进入院子并保存进度。</noscript>
+ <script>window.YardPicturePoints={"home":[0.5304,0.4132],"chair":[0.3409,0.4395],"sofa":[0.3928,0.3636],"table":[0.4546,0.4163],"bedroom":[0.2591,0.3413],"bath":[0.3713,0.1578],"study":[0.4946,0.1848],"toys":[0.5915,0.2497],"kitchen":[0.5379,0.3772],"fridge":[0.4721,0.3491],"pantry":[0.3703,0.4978],"ginger":[0.4737,0.5293],"tux":[0.4457,0.5191],"can":[0.4754,0.5979],"bed0":[0.5752,0.5993],"bed1":[0.667,0.6363],"bed2":[0.5214,0.6924],"bed3":[0.6132,0.7294],"bed4":[0.4775,0.7684],"bed5":[0.5693,0.8055],"coop":[0.6097,0.4343],"market":[0.7385,0.4778],"produce":[0.711,0.2827],"poultry":[0.8387,0.3354],"ball":[0.345,0.6353],"hopscotch":[0.191,0.6094]};</script>
+ <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="town-play.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="app.js"></script>
+</body></html>

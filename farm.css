@@ -1,0 +1,82 @@
+/* Seed envelopes use the same painted produce as the harvested vegetables. */
+.food-art:is([data-food="carrotSeed"],[data-food="eggplantSeed"]) {
+  position:relative;
+  background:none;
+  transform:rotate(-6deg);
+  --packet:#bd632f;
+  --picture:0%;
+}
+.food-art[data-food="eggplantSeed"] { --packet:#765077; --picture:50%; transform:rotate(5deg); }
+.food-art:is([data-food="carrotSeed"],[data-food="eggplantSeed"])::before,
+.food-art:is([data-food="carrotSeed"],[data-food="eggplantSeed"])::after {
+  content:"";
+  position:absolute;
+  inset:6% 14%;
+  border-radius:7%;
+}
+.food-art:is([data-food="carrotSeed"],[data-food="eggplantSeed"])::before {
+  background:linear-gradient(#f4dea7 8%,var(--packet) 9% 21%,#fff5d7 22% 91%,var(--packet) 92%);
+  border:1px solid #ac7b45;
+  box-shadow:0 2px 2px #78462145,inset 2px 0 #fffcdf94,inset -2px -1px #b8835529;
+}
+.food-art:is([data-food="carrotSeed"],[data-food="eggplantSeed"])::after {
+  inset:26% 20% 14%;
+  background:url(assets/market-produce.webp) var(--picture) center / 300% 100% no-repeat;
+}
+.stall-shelf .stall-stock:has(.seed-crate) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#world-vignette .seed-crate .food-art { width:46px; }
+.stock-crate.seed-crate { min-height:90px; }
+.seed-tray .food-art { width:32px; }
+
+/* Keep progress legible without a cloud of full-size labels over the paths. */
+#plot-badges .plot-badge {
+  grid-template-columns:auto auto;
+  grid-template-rows:auto 4px;
+  align-items:center;
+  justify-content:center;
+  gap:2px 3px;
+  width:51px;
+  min-width:0;
+  min-height:0;
+  height:30px;
+  padding:3px;
+  font-size:12px;
+  white-space:nowrap;
+  border-radius:10px;
+  background:#f6fbebf2;
+  box-shadow:0 2px 4px #50391733;
+}
+#plot-badges .plot-badge .eta { grid-area:1/1; font-size:13px; }
+#plot-badges .plot-badge progress { grid-column:1/-1; height:4px; min-width:0; }
+#plot-badges [data-status="ripe"] { background:#ffecab; border-color:#bd873b; color:#764113; }
+#plot-badges [data-status="dry"] { background:#f5fbff; border-color:#88abb5; color:#22516c; }
+#plot-badges .plot-badge.compact { grid-template-columns:auto; width:23px; height:23px; grid-template-rows:auto; }
+#plot-badges .compact :is(strong,progress) { display:none; }
+#plot-badges .current-plot { visibility:hidden; }
+
+.crop-notes {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:3px 8px;
+  padding:8px;
+  color:#335c40;
+  text-align:left;
+  font-size:.82rem;
+}
+.crop-notes span { font-size:.76rem; text-align:right; }
+#plot-closeup .crop-notes progress { width:100%; height:9px; margin:0; accent-color:#518645; }
+.furrow.with-compost {
+  background:radial-gradient(ellipse 5px 2px at 8px 7px,#ecc77d 80%,transparent),
+    radial-gradient(ellipse 4px 3px at 19px 12px,#774629 80%,transparent),#b07a4d;
+  background-size:31px 19px;
+}
+#world-choices [data-world-action^="compost:"] { background:#fff1d3; border-color:#d5ac72; color:#744220; }
+[data-crop="carrot"] .crop-stalk { height:38px; }
+[data-crop="carrot"] [data-picked="true"] .crop-stalk { visibility:hidden; }
+.harvest-row:has(.ripe-plant:nth-child(4)) .ripe-plant { width:25%; padding:0; min-width:0; }
+.harvest-basket { gap:4px; padding-inline:6px; }
+.harvest-basket output { white-space:nowrap; }
+.harvest-slots:has(:nth-child(4)) { gap:2px; }
+.harvest-slots:has(:nth-child(4)) .harvest-slot { width:29px; height:29px; }
+#world-vignette .harvest-slots:has(:nth-child(4)) .food-art { width:30px; }
