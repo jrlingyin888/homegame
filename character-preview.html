@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf5e9">
+  <title>小满的动作图鉴｜小满的院子</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="game.css">
+  <style>
+    .preview-page { max-width: 1260px; }
+    .layout.preview-page { display: block; }
+    .preview-head { margin-block: clamp(20px, 3.8vw, 42px) 18px; }
+    .preview-head h1 { margin: 3px 0 7px; font-size: clamp(2rem, 4vw, 3.55rem); }
+    .preview-head p { margin: 0; color: var(--muted); }
+    .preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 30vw, 365px); gap: clamp(16px, 2.5vw, 32px); align-items: start; }
+    .preview-figure, .preview-library { min-width: 0; margin: 0; }
+    .preview-figure, .preview-library {
+      background: var(--page); border: 1px solid var(--rule); border-radius: 14px;
+      box-shadow: 0 3px 0 #dcd3bd, 0 14px 32px -28px #5b4a34b0;
+    }
+    .preview-stage {
+      position: relative; isolation: isolate; overflow: hidden;
+      height: clamp(360px, min(44vw, calc(100vh - 380px)), 540px);
+      border-radius: 13px 13px 0 0; border-bottom: 1px solid #cbbba5;
+      background:
+        radial-gradient(ellipse at 50% 86%, #a184614a, transparent 32%),
+        radial-gradient(ellipse at 54% 20%, #fff8e7, #f0dfc4 47%, #d0b89d 100%);
+    }
+    .preview-stage::before {
+      position: absolute; inset: 0; content: ""; pointer-events: none;
+      background: radial-gradient(#6a533322 .45px, transparent .7px) 0 0 / 4px 4px;
+      mask-image: radial-gradient(ellipse, transparent 18%, black);
+    }
+    .preview-stage::after {
+      position: absolute; inset: 12px; content: ""; pointer-events: none;
+      border: 1px solid #fff8e780; border-radius: 7px;
+    }
+    #clip-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; scroll-margin-block-start: 12px; }
+    #clip-stage:focus-visible { outline-offset: -6px; box-shadow: none; }
+    #clip-stage[data-ready] { cursor: grab; }
+    #clip-stage[data-dragging] { cursor: grabbing; }
+    .preview-status {
+      position: absolute; z-index: 1; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+      width: max-content; max-width: calc(100% - 48px); margin: 0; padding: .55rem .95rem;
+      border: 1px solid var(--rule); border-radius: 6px; background: var(--page); text-align: center;
+    }
+    .preview-camera {
+      position: absolute; z-index: 1; right: 20px; bottom: 20px; display: flex; gap: 3px;
+      padding: 3px; border: 1px solid #b7a78f; border-radius: 8px; background: #fffaf0ed;
+      box-shadow: 0 3px 12px #69502b19;
+    }
+    .preview-camera button { padding: 0 .65rem; border-color: transparent; background: transparent; font-size: .82rem; }
+    .preview-camera .preview-arrow { font-size: 1.3rem; }
+    .preview-caption { padding: 14px clamp(12px, 2vw, 22px) 17px; }
+    .preview-caption-head, .preview-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; }
+    .preview-caption-head { justify-content: space-between; }
+    .preview-current { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; }
+    .preview-current strong { font: 700 1.32rem/1.2 var(--serif); }
+    .preview-clip-id { color: var(--muted); font: .8rem/1.35 Georgia, var(--serif); }
+    .preview-time { color: var(--muted); font-size: .81rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .preview-timeline { display: block; width: 100%; height: 36px; margin: 3px 0 2px; accent-color: var(--evergreen); cursor: pointer; }
+    .preview-controls { gap: 7px; }
+    .preview-controls button { min-width: 5.35rem; padding-inline: .66rem; font-size: .87rem; }
+    .preview-controls [aria-pressed="true"] { background: var(--sage); border-color: #9da98d; }
+    .preview-speed { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; color: var(--muted); font-size: .82rem; }
+    .preview-speed select {
+      min-block-size: 44px; padding: .3rem .38rem; border: 1px solid var(--rule); border-radius: 7px;
+      background: var(--page); color: var(--ink); font: inherit; font-weight: 650;
+    }
+    .preview-library { padding: clamp(13px, 2.1vw, 23px); }
+    .preview-library h2 { font-size: clamp(1.45rem, 2.05vw, 1.88rem); }
+    .preview-group { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--rule); }
+    .preview-group h3 { margin: 0 0 7px; color: var(--muted); font-size: .8rem; letter-spacing: .08em; }
+    .preview-clips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .preview-clips button {
+      display: grid; place-content: center; gap: 2px; min-inline-size: 0; min-block-size: 50px; padding: 5px 2px;
+      background: #f8f1e3; line-height: 1.15; font-size: .875rem;
+    }
+    .preview-clips small { color: var(--muted); font: .71rem/1.16 Georgia, var(--serif); }
+    .preview-clips [aria-pressed="true"] { background: var(--evergreen); color: var(--page); border-color: var(--evergreen); }
+    .preview-clips [aria-pressed="true"] small { color: #e7ebda; }
+    .preview-note { margin: 16px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+    @media (hover: hover) {
+      .preview-camera button:enabled:hover, .preview-clips button:enabled:not([aria-pressed="true"]):hover { background: var(--sage); border-color: #aab49b; }
+    }
+    @media (max-width: 760px) {
+      .preview-grid { grid-template-columns: 1fr; }
+      .preview-stage { height: clamp(300px, 100vw, 500px); }
+    }
+    @media (max-width: 420px) {
+      .preview-stage::after { inset: 8px; }
+      .preview-camera { right: 12px; bottom: 12px; }
+      .preview-controls button { min-width: 4.2rem; }
+      .preview-speed { gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="mast preview-page">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">禾</span>
+      <div><b>小满的院子</b></div>
+    </div>
+  </header>
+  <main class="layout preview-page">
+    <header class="preview-head">
+      <h1>小满的动作图鉴</h1>
+      <p>选择动作，拖动舞台换个角度，或在时间轴上停下来细看。</p>
+    </header>
+    <div class="preview-grid">
+      <figure class="preview-figure" aria-label="小满的角色预览">
+        <div class="preview-stage">
+          <canvas id="clip-stage" aria-label="小满的角色舞台。左右方向键可旋转。"></canvas>
+          <p class="preview-status" id="preview-status" role="status" hidden></p>
+          <noscript><p class="preview-status">请开启 JavaScript 查看角色动作。</p></noscript>
+          <div class="preview-camera" role="group" aria-label="旋转视角">
+            <button class="preview-arrow" data-view="left" type="button" aria-label="向左旋转" disabled>↶</button>
+            <button id="clip-closeup" data-view="closeup" type="button" aria-pressed="false" hidden disabled>近看</button>
+            <button data-view="reset" type="button" aria-label="重置视角" disabled>归位</button>
+            <button class="preview-arrow" data-view="right" type="button" aria-label="向右旋转" disabled>↷</button>
+          </div>
+        </div>
+        <figcaption class="preview-caption">
+          <div class="preview-caption-head">
+            <div class="preview-current" aria-live="polite"><strong id="clip-title">动作预览</strong><span class="preview-clip-id" id="clip-id"></span></div>
+            <span class="preview-time" id="clip-time" aria-hidden="true">0.00 / 0.00 秒</span>
+          </div>
+          <input class="preview-timeline" id="clip-timeline" aria-label="动作时间轴" type="range" min="0" max="1" value="0" step="any" disabled>
+          <div class="preview-controls" role="group" aria-label="播放控制">
+            <button id="clip-play" class="primary" type="button" disabled>播放</button>
+            <button id="clip-repeat" type="button" aria-pressed="true" disabled>循环</button>
+            <label class="preview-speed" for="clip-speed">倍速
+              <select id="clip-speed" disabled>
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+          </div>
+        </figcaption>
+      </figure>
+      <aside class="preview-library" aria-labelledby="clip-library-title">
+        <h2 id="clip-library-title">动作目录</h2>
+        <section class="preview-group" aria-labelledby="clip-daily">
+          <h3 id="clip-daily">走动与休息</h3>
+          <div class="preview-clips">
+            <button type="button" data-clip="Idle" aria-pressed="false" disabled><span>站立</span><small lang="en">Idle</small></button>
+            <button type="button" data-clip="Walk" aria-pressed="false" disabled><span>走路</span><small lang="en">Walk</small></button>
+            <button type="button" data-clip="CarryWalk" aria-pressed="false" disabled><span>提物行走</span><small lang="en">CarryWalk</small></button>
+            <button type="button" data-clip="CarryIdle" aria-pressed="false" disabled><span>手持物品</span><small lang="en">CarryIdle</small></button>
+            <button type="button" data-clip="SitDown" aria-pressed="false" disabled><span>坐下</span><small lang="en">SitDown</small></button>
+            <button type="button" data-clip="SitIdle" aria-pressed="false" disabled><span>坐着</span><small lang="en">SitIdle</small></button>
+            <button type="button" data-clip="StandUp" aria-pressed="false" disabled><span>站起来</span><small lang="en">StandUp</small></button>
+            <button type="button" data-clip="LieDown" aria-pressed="false" disabled><span>躺下</span><small lang="en">LieDown</small></button>
+            <button type="button" data-clip="LieIdle" aria-pressed="false" disabled><span>躺着</span><small lang="en">LieIdle</small></button>
+            <button type="button" data-clip="GetUp" aria-pressed="false" disabled><span>起身</span><small lang="en">GetUp</small></button>
+          </div>
+        </section>
+        <section class="preview-group" aria-labelledby="clip-yard">
+          <h3 id="clip-yard">院子与集市</h3>
+          <div class="preview-clips">
+            <button type="button" data-clip="Sow" aria-pressed="false" disabled><span>播种</span><small lang="en">Sow</small></button>
+            <button type="button" data-clip="Water" aria-pressed="false" disabled><span>浇水</span><small lang="en">Water</small></button>
+            <button type="button" data-clip="Harvest" aria-pressed="false" disabled><span>采收</span><small lang="en">Harvest</small></button>
+            <button type="button" data-clip="Collect" aria-pressed="false" disabled><span>捡鸡蛋</span><small lang="en">Collect</small></button>
+            <button type="button" data-clip="Buy" aria-pressed="false" disabled><span>买东西</span><small lang="en">Buy</small></button>
+            <button type="button" data-clip="Pet" aria-pressed="false" disabled><span>摸猫</span><small lang="en">Pet</small></button>
+          </div>
+        </section>
+        <section class="preview-group" aria-labelledby="clip-kitchen">
+          <h3 id="clip-kitchen">厨房</h3>
+          <div class="preview-clips">
+            <button type="button" data-clip="Wash" aria-pressed="false" disabled><span>清洗</span><small lang="en">Wash</small></button>
+            <button type="button" data-clip="Stir" aria-pressed="false" disabled><span>搅拌</span><small lang="en">Stir</small></button>
+            <button type="button" data-clip="Serve" aria-pressed="false" disabled><span>上菜</span><small lang="en">Serve</small></button>
+            <button type="button" data-clip="SetTable" aria-pressed="false" disabled><span>摆碗筷</span><small lang="en">SetTable</small></button>
+          </div>
+        </section>
+        <p class="preview-note">道具、座椅和动物的配合可在游戏场景中查看。</p>
+      </aside>
+    </div>
+  </main>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/gltf-loader.js"></script>
+  <script src="character.js"></script>
+  <script src="character-preview.js"></script>
+</body>
+</html>

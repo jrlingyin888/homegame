@@ -1,0 +1,14 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const upstream=process.argv[2];
+if(!upstream)throw new Error('Provide the directory of the Three.js 0.160.0 npm package');
+const read=file=>fs.readFileSync(path.join(upstream,'examples/jsm',file),'utf8');
+const loader=read('loaders/GLTFLoader.js');
+const geometry=read('utils/BufferGeometryUtils.js');
+const threeImports=loader.match(/import\s+\{([\s\S]*?)\}\s+from 'three';/);
+const triangles=geometry.slice(geometry.indexOf('function toTrianglesDrawMode('),geometry.indexOf('function computeMorphedAttributes('));
+if(!threeImports||!triangles.startsWith('function toTrianglesDrawMode')||!loader.includes('export { GLTFLoader };'))throw new Error('Unexpected Three.js loader source');
+const names=[...new Set([...threeImports[1].match(/\w+/g),'TrianglesDrawMode'])];
+const implementation=loader.replace(threeImports[0],'').replace(/import[^;]+BufferGeometryUtils[^;]+;/,'').replace('export { GLTFLoader };','root.GLTFLoader=GLTFLoader;');
+const target=path.resolve(__dirname,'../../vendor/gltf-loader.js');
+fs.writeFileSync(target,'(function(root){\n"use strict";\nconst { '+names.join(', ')+' }=root.THREE;\n'+triangles+implementation+'\n})(window);\n');

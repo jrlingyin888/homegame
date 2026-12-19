@@ -1,0 +1,797 @@
+(function () {
+  'use strict';
+  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag}) {
+    const rules=window.YardRules, el=id=>document.getElementById(id);
+    const labels={market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
+    const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
+    const plotNames=['窗边菜地','篱边菜地','石径菜地','花边菜地','树下菜地','向阳菜地',
+      '南园 7 号','溪边 8 号','溪边 9 号','南园 10 号','南园 11 号','溪边 12 号','溪边 13 号','南园 14 号'];
+    const beds=Array.from({length:rules.plotCount||plotNames.length},(_,index)=>{
+      const id='bed'+index;labels[id]=plotNames[index]||('菜地 '+(index+1));symbols[id]='🌱';return id;
+    });
+    const stalls={market:rules.seedItems,produce:['tomato','radish','carrot','eggplant','lemon'],poultry:['egg','wing','chicken']};
+    Object.assign(labels,{bath:'卫生间',study:'书房',toys:'玩具房',hopscotch:'跳房子',ball:'踢球草坪'});
+    const town=window.TownPlay;
+    Object.assign(labels,town.labels,{pasture:'小牧场'});symbols.pasture='🐑';Object.assign(symbols,town.symbols);Object.assign(stalls,rules.life.stalls);
+    const direct={
+      bath:'小满在水里搓出了泡泡。',study:'绘本翻了一页。',toys:'小火车出发啦。',
+      hopscotch:'点下一格，再跳一下。',ball:'等球滚回来，还能再踢一脚。',
+      chair:'小满坐下了。点地面就能起来。',sofa:'小满躺下了。点地面就能起来。',
+      ginger:'橘子用脸蹭了蹭小满的手。',tux:'墨点把脑袋靠在小满的手心。'
+    };
+    const icons={tomatoSeed:'🍅',radishSeed:'🌱',carrotSeed:'🥕',eggplantSeed:'🍆',tomato:'🍅',radish:'🌿',carrot:'🥕',eggplant:'🍆',lemon:'🍋',wing:'🍗',chicken:'🍗',egg:'🥚',wool:'🧶',goose:'🪿',pig:'🐷',dog:'🐕',sheep:'🐑'};
+    const illustration=window.YardPicturePoints || {market:[.91,.26],bed0:[.67,.71],bed1:[.77,.63],coop:[.65,.38],ginger:[.49,.83],tux:[.435,.65],chair:[.109,.75],sofa:[.176,.56],table:[.34,.71],kitchen:[.34,.39],home:[.25,.90]};
+    // Centers of the seven numbered squares on the shipped courtyard print.
+    const pictureTiles=[[.2096,.5772],[.1907,.5894],[.2100,.5972],[.1910,.6094],
+      [.1721,.6216],[.1913,.6294],[.1724,.6416]];
+    const print=el('picture').querySelector('.pinboard');
+    const playMark=document.createElement('span');
+    playMark.className='picture-action';playMark.setAttribute('aria-hidden','true');print.append(playMark);
+    let printAnimation=null;
+    function pictureFeedback(id,tile){
+      const from=pictureTiles[pictureTile]||pictureTiles[0];
+      if(id==='hopscotch') pictureTile=Number.isInteger(tile)?tile:(pictureTile+1)%pictureTiles.length;
+      const to=id==='hopscotch'?pictureTiles[pictureTile]:illustration[id];
+      if(!to)return;
+      printAnimation?.cancel();
+      playMark.textContent=({hopscotch:'👣',ball:'⚽',bath:'🫧',study:'📖',toys:'🚂',ginger:'🐾',tux:'🐾'})[id]||'';
+      playMark.style.left=to[0]*100+'%';playMark.style.top=to[1]*100+'%';
+      const dx=(from[0]-to[0])*print.clientWidth,dy=(from[1]-to[1])*print.clientHeight;
+      let frames;
+      if(id==='hopscotch')frames=[{translate:dx+'px '+dy+'px'},{translate:(dx/2)+'px '+(dy/2-9)+'px'},{translate:'0 0'}];
+      else if(id==='ball')frames=[{translate:'0 0'},{translate:(-.045*print.clientWidth)+'px '+(.076*print.clientHeight)+'px'},{translate:'0 0'}];
+      else frames=[{opacity:.15},{opacity:1},{opacity:0}];
+      const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:id==='ball'?1100:450;
+      printAnimation=playMark.animate(frames,{duration,fill:'forwards',easing:'ease-in-out'});
+    }
+    const durations={sell:[400,'把收成递给邻居'],collect:[1250,'把蛋轻轻捧起来'],table:[1250,'把碗筷放好']};
+    const isPlot=id=>beds.includes(id);
+    const isRipe=plot=>plot&&plot.growth>=rules.capacity[plot.kind];
+    const needsWater=(state,plot)=>plot&&!isRipe(plot)&&!plot.watered&&!rules.rains(state);
+    const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+    const stage=el('stage'), bubble=el('interact'),choices=el('world-choices'),timer=el('work-meter'),near=el('nearby');
+    let target=null,nearId=null,mode='main',message='',job=null,version=0,meal=null;
+    const specs=Object.entries(labels);
+    const vignette=document.createElement('div');vignette.id='world-vignette';choices.before(vignette);
+    const cart=new Map(),picked=new Set();
+    let receipt=null,harvested=null,cookPhase='',vignetteKey='';
+    let requestedMode=null, restingOn=null, pictureTile=-1;
+    const restButton=document.createElement('button');
+    restButton.type='button';restButton.textContent='歇半小时';restButton.hidden=true;
+    el('world-guide').after(restButton);
+    restButton.addEventListener('click',()=>{
+      if(restingOn && !document.querySelector('dialog[open]')) el('world-guide').textContent=commit('pause')?.message||'歇好啦。';
+    });
+    function route(id){return card('walk:'+id,'','去'+labels[id]);}
+    function kitchenKind(state){return state.cooking?.kind||meal||rules.phase(state);}
+    const closeup=document.createElement('div');
+    closeup.id='plot-closeup';closeup.hidden=true;choices.before(closeup);
+    let plotView='',ripeKind=null,hold=null,drag=null;
+    const badgeElements=beds.map((id,index)=>{
+      const btn=document.createElement('button');btn.type='button';btn.className='plot-badge';btn.dataset.plot=index;btn.hidden=true;
+      btn.setAttribute('aria-label',labels[id]+'生长进度');btn.innerHTML='<strong></strong><progress value="0" max="1"></progress><small class="eta"></small>';
+      btn.addEventListener('click',()=>travel('bed'+index));el('plot-badges').append(btn);return btn;
+    });
+    const pinLayer=el('pins');
+    pinLayer.replaceChildren(...specs.map(([id,label])=>{
+      const btn=document.createElement('button');btn.type='button';btn.dataset.object=id;btn.title=label;btn.setAttribute('aria-label',label);
+      if(illustration[id]){
+        btn.className='photo-hotspot';
+        btn.style.left=illustration[id][0]*100+'%';btn.style.top=illustration[id][1]*100+'%';
+        btn.textContent=symbols[id];
+        const hit=document.createElement('i');hit.className='pin-target';hit.setAttribute('aria-hidden','true');btn.append(hit);
+      }else{
+        btn.className='photo-extension';btn.textContent=symbols[id]+' '+label;
+      }
+      btn.addEventListener('click',()=>{if(!isAssisted())travel(id);});return btn;
+    }));
+    let markerSize='';
+    function fitPicturePins(){
+      const board=pinLayer.parentElement,width=board.clientWidth,height=board.clientHeight;
+      if(!width||!height||markerSize===width+'/'+height)return;
+      markerSize=width+'/'+height;
+      const pins=Array.from(pinLayer.querySelectorAll('.photo-hotspot'));
+      for(const pin of pins){
+        const [x,y]=illustration[pin.dataset.object];
+        const hit=pin.querySelector('.pin-target'),cut=[0,0,0,0],half=hit.offsetWidth/2;
+        for(const other of pins){
+          if(other===pin)continue;
+          const [ox,oy]=illustration[other.dataset.object],dx=(ox-x)*width,dy=(oy-y)*height;
+          if(Math.abs(dx)>=2*half||Math.abs(dy)>=2*half)continue;
+          // Give each close pair its own side of the midpoint; keep the painted centers fixed.
+          const horizontal=Math.abs(dx)>Math.abs(dy);
+          const edge=horizontal?(dx>0?1:3):(dy>0?2:0);
+          cut[edge]=Math.max(cut[edge],half-Math.abs(horizontal?dx:dy)/2);
+        }
+        hit.style.clipPath='inset('+cut.map(px=>px+'px').join(' ')+')';
+      }
+    }
+    function project(id){
+      if(!isPicture())return sceneOf()?.project?.(id)||null;
+      const pin=pinLayer.querySelector('[data-object="'+id+'"]');if(!pin)return null;
+      const area=stage.getBoundingClientRect(),rect=pin.getBoundingClientRect();
+      const x=(rect.left-area.left+rect.width/2)/area.width,y=(rect.top-area.top+rect.height/2)/area.height;
+      return x>=0&&x<=1&&y>=0&&y<=1?{x,y}:null;
+    }
+    function layout(){
+      if(!stage.clientWidth)return;
+      const width=stage.clientWidth,height=stage.clientHeight;
+      if(isPicture())fitPicturePins();
+      const spot=(node,id,lift=0)=>{
+        if(node.hidden)return;
+        const point=project(id);node.classList.toggle('out-of-view',!point);if(!point)return;
+        node.style.left=clamp(point.x*width,node.offsetWidth/2+3,width-node.offsetWidth/2-3)+'px';
+        node.style.top=clamp(point.y*height-lift,node.offsetHeight+4,height-4)+'px';
+      };
+      // Project first, then write positions together. Avoid measuring every badge during camera moves.
+      const points=badgeElements.map((badge,i)=>badge.hidden?null:project(beds[i]));
+      badgeElements.forEach((badge,i)=>{
+        if(badge.hidden)return;
+        const point=points[i];
+        badge.classList.toggle('out-of-view',!point);
+        if(!point)return;
+        const x=point.x*width,y=point.y*height;
+        const tight=points.some((p,j)=>p&&j!==i&&Math.abs(x-p.x*width)<56&&Math.abs(y-p.y*height)<36);
+        badge.classList.toggle('compact',tight||width<650);
+        badge.style.left=x+'px';badge.style.top=y+'px';
+      });
+      if(nearId){
+        spot(near,nearId,6);
+        const at=project(nearId),player=project('girl');
+        if(at&&player&&Math.abs(player.x-at.x)*width<near.offsetWidth/2+30&&Math.abs(player.y-at.y)*height<120)
+          near.classList.add('out-of-view');
+      }
+      if(!target||bubble.hidden)return;
+      // On a small screen the work surface sits below the yard, leaving the avatar visible.
+      const docked=width<820;
+      if(docked!==bubble.classList.contains('docked')){
+        bubble.classList.toggle('docked',docked);
+        if(docked)stage.after(bubble);else el('world-layer').append(bubble);
+      }
+      if(docked)return;
+      const point=project(target)||{x:.5,y:.55},player=!isPicture()&&project('girl');
+      const anchor=(player||point).x*width,bw=bubble.offsetWidth,bh=bubble.offsetHeight;
+      const clearance=player?Math.min(110,width*.10):18;
+      const left=anchor<width/2?Math.max(point.x*width+18,anchor+clearance):Math.min(point.x*width-18,anchor-clearance)-bw;
+      bubble.style.left=clamp(left,6,width-bw-6)+'px';
+      bubble.style.top=clamp(point.y*height-bh*.55,6,height-bh-6)+'px';
+    }
+    function badges(){
+      const state=stateOf();
+      badgeElements.forEach((badge,index)=>{
+        const plot=state.plots[index];badge.hidden=!plot||(isPicture()&&!illustration[beds[index]]);
+        if(badge.hidden)return;
+        badge.classList.toggle('current-plot',beds[index]===target);
+        const total=rules.capacity[plot.kind],left=total-plot.growth,wet=plot.watered||rules.rains(state);
+        const status=left?(wet?'还需 '+left+' 天':'待浇水'):'可收 '+rules.harvestCount(plot)+' 份';
+        badge.dataset.status=!left?'ripe':wet?'wet':'dry';
+        badge.querySelector('strong').textContent=left?(wet?left+'天':'浇水'):'采收';
+        badge.querySelector('.eta').textContent=left?(wet?icons[plot.kind]:'💧'):'🧺';
+        const bar=badge.querySelector('progress');bar.max=total;bar.value=plot.growth;
+        bar.setAttribute('aria-label','生长进度 '+plot.growth+' / '+total);
+        badge.title=labels[beds[index]]+' · '+rules.names[plot.kind]+' · '+status;
+        badge.setAttribute('aria-label',badge.title);
+      });
+    }
+    function dismiss(){
+      if(isPlot(target))badgeElements[Number(target.slice(3))].classList.remove('current-plot');
+      restButton.hidden=true;restingOn=null;
+      printAnimation?.cancel();playMark.textContent='';
+      local.reset();version++;cart.clear();receipt=null;picked.clear();harvested=null;cookPhase='';
+      vignette.replaceChildren();vignette.hidden=true;vignetteKey='';
+      if(job){cancelAnimationFrame(job.frame);if(job.pose)sceneOf()?.cancelPose?.(job.pose);job=null;}
+      resetCloseup();
+      timer.hidden=true;bubble.hidden=true;target=null;nearId=null;near.hidden=true;message='';
+    }
+    function start(id){
+      if(requestedMode&&requestedMode.id!==id)requestedMode=null;
+      dismiss();
+      if(!isAssisted())el('world-guide').textContent=id&&labels[id]?'小满正走向'+labels[id]+'。点别处可以改道。':'点到哪里，就走到哪里。';
+    }
+    function nearby(id){
+      nearId=isAssisted()||target||el('yard').dataset.target!=='ground'||!labels[id]||Object.hasOwn(direct,id)?null:id;
+      near.hidden=!nearId;
+      if(nearId){near.textContent=({chair:'坐一下',sofa:'躺一会儿',ginger:'摸摸橘子',tux:'摸摸墨点'})[id]||'看看'+labels[id];layout();}
+    }
+    near.addEventListener('click',()=>{if(nearId)travel(nearId);});
+    function objectId(id){
+      if(id==='cats')return 'ginger';
+      if(id==='garden'){
+        const state=stateOf(),plots=state.plots;
+        let index=state.held?.endsWith('Seed')?plots.findIndex(plot=>!plot):-1;
+        if(index<0&&state.held==='can')index=plots.findIndex(plot=>needsWater(state,plot));
+        if(index<0)index=plots.findIndex(isRipe);
+        if(index<0)index=plots.findIndex(plot=>plot?.kind==='tomato');
+        if(index<0)index=plots.findIndex(plot=>needsWater(state,plot));
+        if(index<0)index=plots.findIndex(plot=>!plot);
+        return 'bed'+Math.max(0,index);
+      }
+
+      return id;
+    }
+    function travel(id,tile){
+      id=objectId(id);
+      if(!Object.hasOwn(labels,id))return;
+      if(!isPicture()&&sceneOf()){
+        const scene=sceneOf();
+        if(!scene.project(id)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
+          if(scene.floor>1)scene.setFloor(1);
+          scene.goDistrict(id);
+        }
+        if(!scene.approach(id,tile))el('world-guide').textContent='这里有点挤。换一边走过去试试。';
+        return;
+      }
+      start(id);arrive(id,tile);
+    }
+    function arrive(id,tile){
+      if(isAssisted()||document.querySelector('dialog[open]')||!Object.hasOwn(labels,id))return;
+      dismiss();
+      if(['stairs','attic','downstairs'].includes(id)){
+        const level=({stairs:2,attic:3,downstairs:1})[id];
+        if(isPicture()){travel(({1:'home',2:'piano',3:'telescope'})[level]);return;}
+        sceneOf()?.setFloor?.(level);
+        el('world-guide').textContent=['','回到一楼了。','二楼有架小钢琴，试着弹一首吧。','阁楼里有望远镜，看看窗外吧。'][level];
+        return;
+      }
+      if(Object.hasOwn(direct,id)){
+        if(id==='ginger'||id==='tux')commit('greet:'+id);
+        if(id==='chair'||id==='sofa'){restingOn=id;restButton.hidden=false;}
+        if(isPicture())pictureFeedback(id,tile);
+        const event=['ball','hopscotch','bath','study','toys'].includes(id)?commit('activity:'+id):null;
+        el('world-guide').textContent=event?.message||direct[id];
+        return;
+      }
+      target=id;mode='main';meal=null;bubble.scrollTop=0;
+      const state=stateOf();
+      el('world-guide').textContent='小满来到了'+labels[id]+'。还想去哪儿？直接点就好。';
+      if(id==='market'&&requestedMode?.id===id)mode='sell';
+      requestedMode=null;
+      draw();
+      bubble.tabIndex=-1;bubble.focus({preventScroll:true});
+      if(bubble.classList.contains('docked'))bubble.scrollIntoView({block:'nearest'});
+    }
+    const card=(code,icon,title,desc='',disabled=false,featured=false)=>({code,icon,title,desc,disabled,featured});
+    function content(){
+      const state=stateOf(),id=target;
+      let title=labels[id],copy='',cards=[];
+      const special=town.content(id,state,card,route,mode);
+      if(special){
+        if(id==='fair'&&mode==='sell'){
+          special.title='多出来的收成';special.copy='点一份卖掉，想留着吃的放在篮里。';
+          special.cards=[card('mode:main','','看今日订单'),route('fridge')];
+        }
+        return special;
+      }
+      if(stalls[id]){
+        const selling=id==='market'&&mode==='sell';
+        if(selling){
+          const hasStock=Object.keys(rules.sale).some(item=>state.bag[item]);
+          title='把收成卖给邻居';copy=hasStock?'点一份收成，递给邻居。':'篮子空空的。去鸡舍看看，或从冰箱取一份收成。';
+          if(hasStock||state.sold)cards.push(route('poultry'));
+          cards.push(route('coop'),route('fridge'),card('mode:main','','去挑种子'));
+        }else if(receipt){
+          title='买好啦';copy='付了 '+receipt.total+' 元，还剩 '+state.coins+' 元。';
+          if(id==='market'){
+            const empty=state.plots.findIndex(plot=>!plot);
+            if(empty>=0){
+              for(const seed of receipt.items.keys())cards.push(card('plant-route:'+seed,'','拿'+rules.names[seed]+'去播种',labels[beds[empty]],!state.bag[seed],true));
+            }else{
+              copy+=' 菜地都种满啦，先收好种子。';cards.push(card('walk:garden','','去看看菜地'));
+            }
+          }else cards.push(route('kitchen'),route('table'),route('fridge'));
+          cards.push(card('mode:main','','再逛逛'));
+        }else{
+          title=labels[id];copy=rules.life.origins[id]||'点货架挑东西。点篮子里的东西就能放回去。';
+          if(id==='market')cards.push(card('mode:sell','','卖我的收成'));
+          else cards.push(cartTotal()>state.coins?card('sell-route','','去卖收成换零钱'):route('market'));
+          cards.push(route('fair'));
+          for(const other of (rules.life.stalls[id]?['table','kitchen']:['produce','poultry']))if(other!==id)cards.push(route(other));
+
+        }
+        if(id==='poultry')cards.push(card('source','','肉从哪里来？'));
+      }else if(isPlot(id)&&harvested){
+        title='收满一篮啦';copy=harvested.count+' 份'+rules.names[harvested.kind]+'都收好了。'+(harvested.count===4?'堆肥帮你多收了 1 份！':'想带去哪里？');
+        cards=[route('kitchen'),route('fridge'),route('fair'),card('mode:main','','再种一茬')];
+        const next=state.plots.findIndex(isRipe);
+        if(next>=0)cards.unshift(card('walk:'+beds[next],'🧺','接着收'+rules.names[state.plots[next].kind],labels[beds[next]],false,true));
+      }else if(isPlot(id)){
+        const slot=Number(id.slice(3)),plot=state.plots[slot];
+        const bagCard=card('openbag','🧺','打开随身篮','挑一包种子');
+        if(!plot){
+          const seeds=rules.seedItems.filter(item=>state.bag[item]>0);
+          if(state.held?.endsWith('Seed')){
+            title='播下'+rules.names[state.held];
+            copy='每个小坑放一粒。点小坑，或把种子拖进去。';
+          }else{
+            copy=seeds.length?'土松好了。选一包种子拿在手里吧。':'土松好了。去种子摊挑一包种子吧。';
+            if(!seeds.length)cards.push(card('walk:market','🧺','去挑种子'));
+            for(const seed of seeds){
+              const kind=seed.slice(0,-4);
+              cards.push(card('equip:'+seed,icons[seed],'拿'+rules.names[seed],state.bag[seed]+' 包 · '+rules.capacity[kind]+' 天成熟'));
+            }
+          }
+          cards.push(bagCard);
+        }else{
+          const wet=plot.watered||rules.rains(state);
+          title=rules.names[plot.kind]+' · '+labels[id];
+          if(isRipe(plot)){
+            copy=rules.growthNames[plot.kind][plot.growth]+'！点一点，把 '+rules.harvestCount(plot)+' 份'+rules.names[plot.kind]+'收进篮子。';
+          }else{
+            if(!wet){
+              copy=state.held==='can'?'按住水壶，让水慢慢渗进土里。':'泥土有些干。提来水壶，浇一浇吧。';
+              if(state.held!=='can')cards.push(card('walk:can','💧','去拿水壶','',false,true));
+            }else{
+              copy=(rules.rains(state)?'雨水浇过地啦。':'土是湿的。')+'睡一晚，它就会长大一点。';
+              const next=state.plots.findIndex(other=>needsWater(state,other));
+              if(next>=0&&state.held==='can')cards.push(card('walk:'+beds[next],'💧','接着浇水',labels[beds[next]],false,true));
+              cards.push(card('walk:bedroom','🌙','回卧室休息'));
+            }
+            if(!plot.composted)cards.push(card('compost::'+slot,'🍂','撒点堆肥','免费 · 多收 1 份'));
+            if(rules.seedItems.some(item=>state.bag[item])){
+              const empty=state.plots.findIndex(other=>!other);
+              if(empty>=0)cards.push(card('walk:'+beds[empty],'🌱','再种一块',labels[beds[empty]]));
+            }
+          }
+        }
+        if(!plot&&!state.held)cards.push(card('walk:can','💧','去拿水壶'));
+      }else if(id==='can'){
+        const equipped=state.held==='can';
+        copy=equipped?'小满提着水壶。去看看哪块地需要水。':'水壶装好了水，提着它就能去菜地浇水。';
+        cards=[equipped?card('equip:none','👐','放下水壶'):card('equip:can','💧','提起水壶','',false,true)];
+        if(equipped){
+          const thirsty=beds.filter((_,i)=>needsWater(state,state.plots[i]));
+          if(!thirsty.length){
+            copy=rules.rains(state)?'下雨啦，今天不用浇。':'菜地都不用浇水啦。';
+            cards.push(card('walk:garden','🌱','去看看菜地'));
+          }
+          for(const bed of thirsty){
+            const kind=state.plots[Number(bed.slice(3))].kind;
+            cards.push(card('walk:'+bed,icons[kind],labels[bed],rules.names[kind]+'想喝水'));
+          }
+        }
+      }else if(id==='fridge'||id==='pantry'){
+        copy=id==='fridge'?'把菜、蛋和肉放进冰箱。每次拿一份。':'把买来或摘下的果蔬放进厨房菜篮。每次拿一份。';
+        cards=[route('kitchen')];
+      }else if(id==='coop'||id==='pasture'){
+        const farm=mode==='farm'||id==='pasture';title=farm?'邻家的农场':'垫草里的小窝';
+        copy=farm?'挑一位动物朋友，帮它安顿下来。':'窝里有 '+state.eggs+' 枚蛋。';
+        if(farm){
+          cards=Object.entries(rules.farmNames).map(([kind,name])=>card((state.farm[kind]?'care:':'foster:')+kind,icons[kind],name,state.farm[kind]?.cared?'今天照顾好啦':!state.farm[kind]?'认识它':({goose:'添一盆清水',pig:'换干净的垫草',dog:'添水和陪伴',sheep:'添干草 · 羊毛 '+state.farm[kind].growth+'/6'})[kind],!!state.farm[kind]?.cared));
+          if(state.farm.sheep?.growth>=6)cards.push(card('shear','🧶','请师傅剪羊毛'));
+        }else{
+          cards=[card('feed','🌾','添水和谷子',state.fed?'已经添好':'免费',state.fed),card('collect','🥚','捡蛋',state.eggs+' 枚',!state.eggs)];
+          if(state.animals.chickAge===null)cards.push(card('adopt:chick','🐤','接小母鸡','3 元',state.coins<3));
+          if(!state.animals.duck)cards.push(card('adopt:duck','🦆','接鸭妈妈','3 元',state.coins<3));
+        }
+        cards.push(farm?route('coop'):route('pasture'));
+      }else if(id==='kitchen'){
+        const kind=kitchenKind(state),recipe=rules.recipes[kind];title=recipe.name;
+        if(state.cooking){
+          copy=recipe.steps[state.cooking.step]+'。';
+        }else{
+          const missing=Object.entries(recipe.needs).filter(([item,count])=>rules.available(state,item)<count);
+          const destinations=new Set(missing.map(([item])=>Object.keys(stalls).find(k=>stalls[k].includes(item))));
+          copy=missing.length?'还差'+missing.map(([item,count])=>(count-rules.available(state,item))+'份'+rules.names[item]).join('、')+'。':'食材齐了，点砧板开始做菜。';
+          if(Object.values(state.life.portions).some(Boolean))cards.push(card('walk:table','','去餐桌尝尝','',false,true));
+          if(kind==='saltChicken'&&!state.table){copy='先去餐桌摆好三副碗筷吧。';cards.push(route('table'));}
+          for(const destination of destinations)cards.push(route(destination));
+          if(missing.some(([item])=>item==='egg')&&state.eggs)cards.unshift(route('coop'));
+          for(const [item] of missing){
+            const ready=state.plots.findIndex(plot=>plot?.kind===item&&isRipe(plot));
+            if(ready>=0)cards.unshift(card('walk:bed'+ready,'','去摘'+rules.names[item],labels['bed'+ready],false,true));
+          }
+          for(const [other,entry] of Object.entries(rules.recipes))if(other!==kind&&state.age>=entry.age)cards.push(card('meal:'+other,'',entry.name));
+        }
+      }
+      return {title,copy,cards};
+    }
+    function stopPour(){
+      if(!hold)return;
+      const {frame,button,pointer}=hold;hold=null;
+      cancelAnimationFrame(frame);
+      if(pointer!=null&&button.hasPointerCapture(pointer))button.releasePointerCapture(pointer);
+      closeup.querySelector('[data-water-hold] + progress').value=0;
+      closeup.classList.remove('pouring');
+      sceneOf()?.cancelPose?.('water');
+    }
+    function stopDrag(){
+      if(!drag)return;
+      const {source,pointer}=drag;drag=null;
+      source.classList.remove('dragging');
+      if(source.hasPointerCapture(pointer))source.releasePointerCapture(pointer);
+    }
+    function resetCloseup(){
+      stopPour();stopDrag();plotView='';
+      closeup.replaceChildren();closeup.hidden=true;
+    }
+    function plotMode(state,plot){
+      if(!plot)return state.held?.endsWith('Seed')&&state.bag[state.held]>0?'sow':'empty';
+      if(plot.growth>=rules.capacity[plot.kind])return 'ripe';
+      if(plot.watered||rules.rains(state))return 'wet';
+      return state.held==='can'?'water':'dry';
+    }
+    function showCloseup(){
+      const state=stateOf(),plot=isPlot(target)&&state.plots[Number(target.slice(3))];
+      const action=plotMode(state,plot);
+      if(!isPlot(target)||job||harvested||action==='ripe'){if(plotView)resetCloseup();return;}
+      const key=[target,state.held,action,plot?.kind,plot?.growth,plot?.composted].join('/');
+      if(plotView===key)return;
+      resetCloseup();plotView=key;closeup.hidden=false;closeup.dataset.mode=action;
+      if(plot){
+        const growth=plot.growth,total=rules.capacity[plot.kind];
+        const status=document.createElement('div');status.className='crop-notes';
+        status.innerHTML='<strong>'+rules.growthNames[plot.kind][growth]+'</strong><span>'+
+          (plot.composted?'🍂 已施肥 · ':'')+'能收 '+rules.harvestCount(plot)+' 份</span>'+
+          '<progress value="'+growth+'" max="'+total+'" aria-label="已生长 '+growth+' 天"></progress>'+
+          '<span>还要 '+(total-growth)+' 天</span>';
+        closeup.append(status);
+      }
+      const field=document.createElement('div');field.className='furrow';closeup.append(field);
+      field.classList.toggle('with-compost',!!plot?.composted);
+      for(let i=0;i<3;i++){
+        const mark=document.createElement(action==='sow'?'button':'span');mark.className='soil-mark';
+        if(action==='sow'){
+          mark.type='button';mark.dataset.sowMark=i;mark.dataset.filled='false';
+          mark.setAttribute('aria-label','把种子放进第 '+(i+1)+' 个小坑');
+        }else{
+          mark.setAttribute('aria-hidden','true');
+          if(plot?.growth>0){
+            const flowers=plot.kind==='tomato'&&plot.growth===2||plot.kind==='eggplant'&&plot.growth===3;
+            mark.textContent=flowers?(plot.kind==='tomato'?'🌼':'🪻'):plot.growth>1?'🌿':'🌱';
+          }
+          else if(plot)mark.dataset.filled='true';
+        }
+        field.append(mark);
+      }
+      if(action==='sow'){
+        const tray=document.createElement('div');tray.className='seed-tray';
+        tray.innerHTML='<span data-seed-source aria-hidden="true"><i></i></span>'+food(state.held)+'<span>'+rules.names[state.held]+'</span><output aria-label="已放种子">0 / 3</output>';
+        closeup.prepend(tray);
+      }else if(action==='water'){
+        closeup.insertAdjacentHTML('beforeend','<button type="button" data-water-hold aria-describedby="pour-help">💧 按住浇水</button><progress value="0" max="1" aria-label="浇水进度"></progress><small id="pour-help">用手指、鼠标或空格键按住，松开即可停下。</small>');
+      }
+    }
+    function canWork(action){
+      if(!isPlot(target)||job||document.querySelector('dialog[open]'))return false;
+      const state=stateOf();
+      return plotMode(state,state.plots[Number(target.slice(3))])===action&&closeup.dataset.mode===action;
+    }
+    function placeSeed(mark){
+      if(!mark||mark.dataset.filled==='true'||!canWork('sow'))return;
+      mark.dataset.filled='true';mark.setAttribute('aria-disabled','true');
+      mark.setAttribute('aria-label','第 '+(Number(mark.dataset.sowMark)+1)+' 个小坑已放好种子');
+      const count=closeup.querySelectorAll('[data-filled="true"]').length;
+      closeup.querySelector('output').textContent=count+' / 3';
+      sceneOf()?.pose?.('sow');
+      if(count===3)run('sow:'+stateOf().held.replace(/Seed$/,'')+':'+target.slice(3));
+    }
+    function beginPour(button,pointer,key){
+      if(hold||!canWork('water'))return;
+      if(pointer!=null)button.setPointerCapture(pointer);
+      const bar=button.nextElementSibling,begin=performance.now();
+      const duration=!isPicture()&&sceneOf()?.isSprite?1400:1050;
+      const session={button,pointer,key,frame:0};hold=session;
+      closeup.classList.add('pouring');sceneOf()?.pose?.('water',duration/1000);
+      function advance(now){
+        if(hold!==session)return;
+        if(!canWork('water')){stopPour();return;}
+        bar.value=clamp((now-begin)/duration,0,1);
+        if(bar.value===1){
+          stopPour();run('water::'+target.slice(3));
+        }else session.frame=requestAnimationFrame(advance);
+      }
+      session.frame=requestAnimationFrame(advance);
+    }
+    closeup.addEventListener('click',event=>placeSeed(event.target.closest('[data-sow-mark]')));
+    closeup.addEventListener('pointerdown',event=>{
+      if(!event.isPrimary||event.button!==0)return;
+      const button=event.target.closest('[data-water-hold]'),source=event.target.closest('[data-seed-source]');
+      if(button){
+        event.preventDefault();button.focus({preventScroll:true});beginPour(button,event.pointerId,null);
+      }else if(source&&canWork('sow')){
+        event.preventDefault();source.setPointerCapture(event.pointerId);
+        drag={source,pointer:event.pointerId,x:event.clientX,y:event.clientY};
+        source.style.setProperty('--dx','0px');source.style.setProperty('--dy','0px');source.classList.add('dragging');
+      }
+    });
+    closeup.addEventListener('pointermove',event=>{
+      if(drag?.pointer!==event.pointerId)return;
+      drag.source.style.setProperty('--dx',(event.clientX-drag.x)+'px');
+      drag.source.style.setProperty('--dy',(event.clientY-drag.y)+'px');
+    });
+    closeup.addEventListener('pointerup',event=>{
+      if(hold?.pointer===event.pointerId)stopPour();
+      if(drag?.pointer!==event.pointerId)return;
+      const mark=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-sow-mark]');
+      stopDrag();placeSeed(mark);
+    });
+    for(const name of ['pointercancel','lostpointercapture'])closeup.addEventListener(name,event=>{
+      if(hold?.pointer===event.pointerId)stopPour();
+      if(drag?.pointer===event.pointerId)stopDrag();
+    });
+    closeup.addEventListener('keydown',event=>{
+      if(!event.target.matches('[data-water-hold]')||![' ','Enter'].includes(event.key))return;
+      event.preventDefault();if(!event.repeat)beginPour(event.target,null,event.key);
+    });
+    closeup.addEventListener('keyup',event=>{if(hold?.key===event.key){event.preventDefault();stopPour();}});
+    closeup.addEventListener('focusout',event=>{if(hold?.button===event.target)stopPour();});
+    window.addEventListener('blur',()=>{stopPour();stopDrag();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPour();stopDrag();}});
+
+
+    const food=(item)=>Object.hasOwn(rules.life.names,item)?'<span class="food-art drawn-food">'+town.art(item)+'</span>':`<span class="food-art" data-food="${item}" aria-hidden="true"></span>`;
+    const local=town.create({stateOf,commit,draw,food,setMessage:m=>{message=m;}});
+    const prop=(kind)=>`<span class="counter-prop prop-${kind}" aria-hidden="true"><i></i><b></b></span>`;
+    function itemArt(item){return item==='wool'?prop('wool'):food(item);}
+    function filledBasket(items){
+      // Tuck the selected food behind a second, clipped copy of the wicker rim.
+      const handful=[];
+      for(const [item,count] of items){
+        const visible=Math.min(count,3-handful.length);
+        for(let i=0;i<visible;i++)handful.push(itemArt(item));
+        if(handful.length===3)break;
+      }
+      return '<span class="basket-picture" aria-hidden="true">'+food('basket')+'<span class="basket-handful">'+handful.join('')+'</span>'+food('basket')+'</span>';
+    }
+    function basket(items,removable=false){
+      const contents=Array.from(items,([item,count])=>{
+        const inside=`${itemArt(item)}<b>${rules.names[item]} × ${count}</b>`;
+        return removable
+          ?`<button type="button" class="basket-item" data-v-action="remove:${item}" aria-label="放回一份${rules.names[item]}，篮中有 ${count} 份">${inside}<i aria-hidden="true">−</i></button>`
+          :`<span class="basket-item">${inside}</span>`;
+      }).join('');
+      return `<div class="counter-basket">${filledBasket(items)}<div class="basket-contents">${contents||'<small>篮子空空，等你来装。</small>'}</div></div>`;
+    }
+    function cartTotal(){return Array.from(cart).reduce((sum,[item,qty])=>sum+rules.prices[item]*qty,0);}
+    function marketView(state){
+      if(receipt)return `<div class="packed-basket">${basket(receipt.items)}</div>`;
+      const selling=(target==='market'||target==='fair')&&mode==='sell';
+      const stock=selling?Object.keys(rules.sale).filter(item=>state.bag[item]>0):stalls[target].filter(item=>Number.isFinite(rules.prices[item]));
+      const crates=stock.map(item=>{
+        const name=rules.names[item],price=(selling?rules.sale:rules.prices)[item];
+        if(rules.seedItems.includes(item)){
+          const days=rules.capacity[item.slice(0,-4)];
+          return `<button type="button" class="stock-crate seed-crate" data-v-action="add:${item}" aria-label="挑一包${name}，${price} 元，浇水 ${days} 天成熟">
+            ${itemArt(item)}<strong>${name}</strong><small>${price} 元 · ${days} 天成熟</small></button>`;
+        }
+        return `<button type="button" class="stock-crate" data-v-action="${selling?'sell':'add'}:${item}" aria-label="${selling?'卖出一份':'挑一份'}${name}，${price} 元">
+          ${itemArt(item)}<strong>${name}</strong><small>${selling?'有 '+state.bag[item]+' 份 · 卖 ':''}${price} 元</small></button>`;
+      }).join('');
+      const shelf=`<div class="stall-shelf" data-stall="${target}"><div class="stall-stock">${crates||basket([])}</div></div>`;
+      const total=cartTotal(),short=total-state.coins;
+      if(selling)return shelf;
+      return `${shelf}${basket(cart,true)}
+        <div class="till"><span>荷包 ${state.coins} 元</span><strong>合计 <output data-cart-total>${total}</output> 元</strong></div>
+        ${short>0?`<p class="till-short">还差 ${short} 元。点篮子里的一份，放回货架吧。</p>`:''}
+        <div class="till-actions"><button type="button" data-v-action="cancel" ${cart.size?'':'disabled'}>取消选购</button>
+        <button type="button" data-v-action="checkout" ${cart.size&&short<=0?'':'disabled'}>付 ${total} 元结账</button></div>`;
+    }
+    function harvestView(kind,total){
+      const count=harvested?total:picked.size;
+      const positions=Array.from({length:total},(_,i)=>i);
+      const plants=positions.map(index=>{
+        const empty=harvested||picked.has(index);
+        return `<button type="button" class="ripe-plant" data-v-action="pick:${index}" data-picked="${!!empty}" ${empty?'disabled':''}
+          aria-label="${empty?'已收好':'收下'}第 ${index+1} 份${rules.names[kind]}"><span class="crop-stalk" aria-hidden="true"><i></i></span>${food(kind)}</button>`;
+      }).join('');
+      const slots=positions.map(i=>`<i class="harvest-slot" data-full="${i<count}">${i<count?food(kind):''}</i>`).join('');
+      return `<div class="harvest-row" data-crop="${kind}">${plants}</div><div class="harvest-basket">${filledBasket([[kind,count]])}<div class="harvest-slots">${slots}</div><output aria-label="已收好">${count} / ${total}</output></div>`;
+    }
+
+    // Each saved recipe step has one object to pick up and one place to use it.
+    // The little hand-off is local. Only completing the pair advances the recipe.
+    const cookingStations={
+      tomatoEgg:[
+        ['tomato','拿起番茄','sink','放进水里洗一洗','番茄拿好了。','wash'],
+        ['egg','敲开鸡蛋','whisk','在碗里搅一搅','蛋液滑进了碗里。','prep'],
+        ['cooked','请大人炒香','plate','把菜盛到盘里','锅里的番茄和蛋炒香了。','serve']
+      ],
+      colaWing:[
+        ['jar','拿起调味罐','bowl','把调料倒进碗','调味罐拿好了。','table'],
+        ['cola','拿起可乐','pot','请大人倒入锅里','可乐瓶打开了。','prep'],
+        ['cooked','夹起熟鸡翅','plate','放进小盘子','鸡翅夹稳了。','serve']
+      ],
+      saltChicken:[
+        ['jar','舀一勺香料','bowl','放进碗里拌匀','香料舀好了。','prep'],
+        ['chicken','请大人放好鸡肉','wrap','合上烘焙纸','鸡肉放在纸中央啦。','table'],
+        ['cooked','托起熟鸡肉','plate','端上餐桌','小满稳稳地托住了菜。','serve']
+      ]
+    };
+    for(const [key,[first,second]] of Object.entries({soup:['rice','carrot'],stew:['radish','fish'],gardenRice:['eggplant','rice'],lemonade:['lemon','lemon']})){
+      const cold=key==='lemonade';
+      cookingStations[key]=[
+        [first,'拿起'+rules.names[first],'sink','洗一洗','拿好啦。','wash'],
+        [second,cold?'请大人切开':'准备'+rules.names[second],cold?'bowl':'pot',cold?'轻轻挤出果汁':'请大人煮熟','食材备好了。','prep'],
+        ['cooked',cold?'调好柠檬水':'盛好饭菜','plate','端上桌','稳稳端好啦。','serve']
+      ];
+    }
+    function utensil(kind){
+      if(kind==='cooked'&&town.art(kitchenKind(stateOf())))return town.art(kitchenKind(stateOf()));
+      if(kind==='cooked')return '<span class="meal-art cooked-dish" data-meal="'+kitchenKind(stateOf())+'" aria-hidden="true"></span>';
+      return Object.hasOwn(rules.names,kind)?food(kind):prop(kind);
+    }
+    function kitchenView(state){
+      const kind=kitchenKind(state),recipe=rules.recipes[kind],needs=Object.entries(recipe.needs);
+      if(!state.cooking){
+        const ready=needs.every(([item,n])=>rules.available(state,item)>=n)&&!(kind==='saltChicken'&&!state.table);
+        const mise=needs.map(([item,n])=>{
+          const have=rules.available(state,item);
+          return `<span class="board-item" data-ready="${have>=n}">${food(item)}<b>${rules.names[item]} ${have} / ${n}</b></span>`;
+        }).join('');
+        return `<div class="prep-mat"><button type="button" class="prep-board" data-v-action="cook:${kind}" ${ready?'':'disabled'}>
+          <span class="board-food">${mise}</span><strong>${ready?'围好围裙，开始做菜':'我的备菜板'}</strong></button></div>`;
+      }
+      const step=state.cooking.step,key=kind+':'+step,armed=cookPhase===key;
+      const [from,pick,to,use]=cookingStations[kind][step];
+      const station=(active,action,object,label,extra='')=>`<button type="button" class="cook-object" data-v-action="${action}" data-utensil="${object}" ${active?'':'disabled'}>
+        <span class="cook-still">${utensil(object)}${extra}</span><strong>${label}</strong></button>`;
+      const indicator=recipe.steps.map((_,i)=>`<i class="${i<=step?'inked':''}"></i>`).join('');
+      const inBowl=armed&&from!=='egg'?`<span class="in-utensil">${utensil(from)}</span>`:'';
+      return `<div class="recipe-strip"><b>第 ${step+1} 步 / ${recipe.steps.length}</b><span aria-hidden="true">${indicator}</span></div>
+        <div class="cook-counter" data-armed="${armed}">
+        ${station(!armed,'take',from,armed?'拿好了':pick)}
+        <span class="hand-off" aria-hidden="true">→</span>
+        ${station(armed,'use',to,use,inBowl)}</div>`;
+    }
+    function showVignette(){
+      const state=stateOf(),plot=isPlot(target)&&state.plots[Number(target.slice(3))];
+      const ripe=plot&&plot.growth>=rules.capacity[plot.kind]?plot.kind:null;
+      if(ripe!==ripeKind){picked.clear();ripeKind=ripe;}
+      if(cookPhase!==state.cooking?.kind+':'+state.cooking?.step)cookPhase='';
+      let html='';
+      if(stalls[target]||target==='fair'&&mode==='sell')html=marketView(state);
+      else if(harvested||ripe)html=harvestView(harvested?.kind||ripe,harvested?.count||rules.harvestCount(plot));
+      else if(target==='kitchen')html=kitchenView(state);
+      else html=local.view(target);
+      vignette.hidden=!html;
+      vignette.inert=!!job;
+      if(html===vignetteKey)return;
+      const focused=vignette.contains(document.activeElement)?document.activeElement.dataset.vAction:null;
+      vignetteKey=html;vignette.innerHTML=html;
+      if(focused&&!job){
+        const buttons=Array.from(vignette.querySelectorAll('button:enabled'));
+        const next=buttons.find(btn=>btn.dataset.vAction===focused)||buttons[0];
+        (next||bubble).focus({preventScroll:true});
+      }
+    }
+    vignette.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-v-action]');
+      if(!target||job||!button||button.disabled||document.querySelector('dialog[open]'))return;
+      const [action,arg,count]=button.dataset.vAction.split(':');
+      if(local.handle(target,action,arg,count))return;
+      const state=stateOf();
+      if(action==='sell'){run('sell:'+arg);return;}
+      if(action==='add'||action==='remove'){
+        const qty=(cart.get(arg)||0)+(action==='add'?1:-1);
+        if(qty>0)cart.set(arg,qty);else cart.delete(arg);
+        message=rules.names[arg]+(action==='add'?'进篮子啦。':'放回货架啦。');
+      }else if(action==='cancel'){
+        cart.clear();message='东西都放回去了。可以重新挑。';
+      }else if(action==='checkout'){
+        if(!cart.size)return;
+        const items=new Map(cart),total=cartTotal();
+        const result=commit('checkout:'+Array.from(items,([item,qty])=>item+'='+qty).join(','));
+        if(result?.ok){receipt={items,total};cart.clear();message='';sceneOf()?.pose?.('buy');}
+        else message=result?.message||'再看一眼篮子里的东西吧。';
+      }else if(action==='pick'){
+        const slot=Number(target.slice(3)),plot=state.plots[slot];
+        if(!isPlot(target)||!isRipe(plot))return;
+        const total=rules.harvestCount(plot),index=Number(arg);
+        if(!Number.isInteger(index)||index<0||index>=total||picked.has(index))return;
+        picked.add(index);sceneOf()?.pose?.('harvest');
+        if(picked.size===total){
+          const result=commit('harvest::'+slot);
+          if(result?.ok){harvested={kind:plot.kind,count:total};message='';}
+          else{picked.clear();message=result?.message||'再看看地里的菜吧。';}
+        }else message='篮里有 '+picked.size+' 份'+rules.names[plot.kind]+'，再收 '+(total-picked.size)+' 份。';
+      }else if(action==='cook'){bubble.scrollTop=0;run('cook:'+arg);return;}
+      else if(action==='take'||action==='use'){
+        const cooking=state.cooking;if(!cooking)return;
+        const key=cooking.kind+':'+cooking.step,station=cookingStations[cooking.kind][cooking.step];
+        if(action==='take'){cookPhase=key;message=station[4]+' 接下来，'+station[3]+'。';}
+        else if(cookPhase===key){
+          cookPhase='';sceneOf()?.pose?.(station[5]);
+          const result=commit('prep');
+          if(!target)return;
+          if(result?.ok&&!stateOf().cooking){
+            bubble.scrollTop=0;
+            message=rules.recipes[cooking.kind].name+'上桌啦。去餐桌尝一小份吧。';
+            meal=cooking.kind;
+          }else message=result?.ok?'':result?.message;
+        }
+      }
+      draw();
+    });
+
+    function storageRow(item,count){
+      const row=document.createElement('div');row.className='store-row';row.dataset.storeItem=item;
+      const bag=stateOf().bag[item],name=rules.names[item];
+      row.innerHTML='<strong>'+food(item)+' '+name+'</strong><small>随身篮 '+bag+' · '+labels[target]+' '+count+'</small>';
+      for(const [verb,label,stock] of [['deposit','存入',bag],['withdraw','取出',count]]){
+        const btn=document.createElement('button');btn.type='button';btn.disabled=stock===0;
+        btn.dataset.worldAction=[verb,item,target].join(':');btn.textContent=label;
+        btn.setAttribute('aria-label',label+'一份'+name);row.append(btn);
+      }
+      return row;
+    }
+    function draw(){
+      badges();if(!target){bubble.hidden=true;layout();return;}
+      const {title,copy,cards}=content();
+      bubble.hidden=false;bubble.dataset.object=target;
+      el('world-kicker').hidden=title===labels[target];el('world-kicker').textContent=labels[target];el('world-title').textContent=title;
+      el('world-copy').textContent=message||copy;
+      showCloseup();showVignette();
+      const focused=choices.contains(document.activeElement)?document.activeElement.dataset.worldAction:null;
+      choices.replaceChildren(...cards.map(item=>{
+        const btn=document.createElement('button');btn.type='button';btn.className='world-choice'+(item.featured?' featured':'');btn.dataset.worldAction=item.code;btn.disabled=item.disabled;
+        const icon=document.createElement('span'),name=document.createElement('strong');icon.className='choice-icon';icon.textContent=item.icon;name.textContent=item.title;if(item.icon)btn.append(icon);btn.append(name);
+        if(item.desc){const desc=document.createElement('small');desc.textContent=item.desc;btn.append(desc);}
+        return btn;
+      }));
+      if(target==='fridge'||target==='pantry'){
+        for(const [item,count] of Object.entries(stateOf().stores[target]))choices.append(storageRow(item,count));
+      }
+      choices.hidden=!!job||!choices.childElementCount;timer.hidden=!job;
+      if(focused&&!job)choices.querySelector('[data-world-action="'+focused+'"]:enabled')?.focus({preventScroll:true});
+      layout();
+    }
+    function run(code){
+      if(!target||job||document.querySelector('dialog[open]'))return;
+      const [verb,arg]=code.split(':');
+      if(verb==='walk'){travel(arg);return;}
+      if(verb==='sell-route'){requestedMode={id:'market'};travel('market');return;}
+      if(verb==='plant-route'&&receipt){
+        const empty=stateOf().plots.findIndex(plot=>!plot);
+        if(empty>=0&&receipt.items.has(arg)&&commit('equip:'+arg)?.ok){travel(beds[empty]);return;}
+        message='再看看篮里的种子和空着的菜地吧。';draw();return;
+      }
+      if(verb==='openbag'){dismiss();openBag();return;}
+      if(verb==='mode'||verb==='meal'){if(verb==='mode'){mode=arg;cart.clear();receipt=null;harvested=null;}else meal=arg;message='';draw();bubble.scrollTop=0;return;}
+      if(verb==='source'){goBook();return;}
+      const finish=()=>{
+        job=null;timer.hidden=true;
+        const result=commit(code);
+        if(result){
+          message=verb==='cook'&&result.ok?'':result.message;
+          if(result.ok&&verb==='equip'&&arg.endsWith('Seed')&&isPlot(target))message='拿好啦。点三个小坑，每个放一粒种子。';
+          if(result.ok&&verb==='compost')sceneOf()?.pose?.('sow');
+          if(code==='rest'){
+            const ripe=stateOf().plots.findIndex(isRipe);
+            message+=ripe>=0?' '+labels[beds[ripe]]+'有收成啦。':' 去看看菜地吧。';
+          }
+          if(verb==='sell')message+=' 荷包还剩 '+stateOf().coins+' 元。';
+        }
+        draw();
+      };
+      const pickup=code==='equip:can'&&target==='can'&&!isPicture()&&sceneOf()?.isSprite;
+      const timing=pickup?[1250,'弯腰提起水壶']:durations[verb];
+      if(!timing){finish();return;}
+      const [duration,caption]=timing,token=version;
+      const propAction=pickup?'pickup':verb;
+      job={frame:null,pose:propAction};sceneOf()?.pose?.(propAction,duration/1000);message=caption+'…';draw();
+      const bar=timer.querySelector('progress'),label=timer.querySelector('span');bar.value=0;
+      const begin=performance.now();
+      const frame=now=>{
+        if(token!==version||!job)return;
+        const fraction=clamp((now-begin)/duration,0,1);
+        bar.value=fraction;label.textContent=caption+'　'+Math.ceil((1-fraction)*duration/100)/10+' 秒';
+        if(fraction>=1){finish();return;}job.frame=requestAnimationFrame(frame);
+      };
+      frame(begin);
+    }
+    choices.addEventListener('click',event=>{const btn=event.target.closest('[data-world-action]');if(btn&&!btn.disabled)run(btn.dataset.worldAction);});
+    function closePanel(){
+      const opener=isPicture()?pinLayer.querySelector('[data-object="'+target+'"]'):el('yard');
+      dismiss();opener?.focus({preventScroll:true});
+      if(bubble.classList.contains('docked'))stage.scrollIntoView({block:'nearest'});
+    }
+    bubble.querySelector('[data-world-close]').addEventListener('click',closePanel);
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&target&&!document.querySelector('dialog[open]'))closePanel();});
+    window.addEventListener('resize',layout);
+    if(typeof ResizeObserver==='function'){
+      const observer=new ResizeObserver(layout);observer.observe(stage);observer.observe(pinLayer.parentElement);
+    }
+    pinLayer.addEventListener('scroll',layout,{passive:true});
+    return {start,arrive,travel,nearby,draw,layout,dismiss,labels,symbols,pictureTiles,get current(){return target;}};
+  };
+})();

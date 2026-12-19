@@ -1,0 +1,163 @@
+(function(){
+  'use strict';
+  const rules=window.YardRules,life=rules.life;
+  const labels={stairs:'二楼楼梯',attic:'阁楼楼梯',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
+    bakery:'麦香面包铺',dairy:'鲜奶铺',grain:'米铺',fruit:'水果摊',fish:'鲜鱼摊',fair:'我的小摊',neighbor:'林奶奶',child:'朵朵',postman:'邮递员',puppy:'小花狗'};
+  const symbols={stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
+    bakery:'🍞',dairy:'🥛',grain:'🌾',fruit:'🍎',fish:'🐟',fair:'🧺',neighbor:'👵',child:'👧',postman:'✉️',puppy:'🐕'};
+  const dishArt=kind=>({soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
+  const art=(item)=>window.townArt(dishArt(item)||item);
+  function content(id,s,card,route,mode){
+    const l=s.life, cards=[];
+    let title=labels[id],copy='';
+    const add=(code,text,desc='',disabled=false,featured=false)=>cards.push(card(code,'',text,desc,disabled,featured));
+    const go=(...ids)=>cards.push(...ids.map(route));
+    switch(id){
+      case 'home':
+        title='小满的家';copy='厨房和餐桌在一楼。沿木廊去后屋，楼梯上还有新房间。';
+        go('table','kitchen','bedroom','bath','stairs','attic');break;
+      case 'table':{
+        title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
+
+        if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
+        go('kitchen');
+        if(l.clean>60)add('wash','洗洗手');
+        break;
+      }
+      case 'bedroom':
+        title='我的小床';copy='小睡一会儿能恢复精神。睡到明早，去看看田里有什么变化。';
+        add('pause','小睡一会儿','半小时');add('rest','睡一晚','明早七点半起床',false,true);break;
+      case 'orchard':
+        title='树上的苹果';copy=l.fruit?'红苹果成熟了，点一颗摘下来。十字路口的小摊可以接单。':'今天的红苹果都摘好啦，剩下的明天再来。';
+        go('table','fair','pantry');break;
+      case 'well':
+        copy='用井水浇花浇菜。喝水就喝家里装好的凉白开。';
+        add('equip:can',s.held==='can'?'水壶已装满':'打水装进水壶','带去浇菜',s.held==='can',true);
+        go('bed0','bed6');break;
+      case 'laundry':
+        if(l.line==='folded'){copy='衣服叠好了，衣柜里有阳光的味道。';go('orchard');}
+        else if(l.line==='line'){
+          const damp=l.dryAt>l.minute;
+          copy=damp?'还要晒 '+(l.dryAt-l.minute)+' 分钟，去别处玩一会儿吧。':'衣服干了，摸一摸，叠好收起来。';
+          add('fold','收衣服','',damp,true);go('orchard');
+        }else{
+          copy=rules.rains(s)?'下雨啦，今天把衣服留在屋里。':'家人洗好了衣服。趁天晴，晾到绳子上吧。';
+          if(!rules.rains(s))add('hang','把衣服晾起来','晒一个小时',false,true);
+          else go('study','piano');
+        }break;
+      case 'telescope':
+        copy=rules.rains(s)?'雨云遮住了远方。听，雨点敲在屋顶上。':l.minute>=1170?'月亮升起来了。抬头看，北边是勺子形的北斗七星。':'透过镜筒，小镇的屋顶和树梢都变近了。天黑后再来看看星星。';
+        go('piano','downstairs');break;
+      case 'piano':
+        copy=l.music?'再试着弹一遍，或者自己编一首。':'点琴键，跟着小星星弹一段。';
+        go('attic','downstairs');break;
+      case 'neighbor':
+        copy=l.letter==='sent'?'谢谢你，小满！信里说我的老朋友要来小镇玩。':l.letter==='bag'?'是给我的信吗？咱们对一对信封上的名字。':'我是林奶奶，住在街角。今天有我的信吗？';
+        if(l.letter==='bag')add('give','把信交给林奶奶','收信人 · 林奶奶',false,true);
+        if(l.letter==='post')go('postman');
+        go('child','fair');break;
+      case 'postman':
+        copy=l.letter==='sent'?'今天的信送到了，辛苦啦。':l.letter==='bag'?'信放在小篮子里了，找林奶奶签收吧。':'给林奶奶的信到了。愿意跟我一起送过去吗？';
+        if(l.letter==='post')add('letter','接过信封','收信人 · 林奶奶',false,true);
+        else go('neighbor');break;
+      case 'child':
+        copy=l.played?'说好一起运动，你来啦！下次我们换一种玩法吧。':l.friend?'说好了，去你家院子里运动！':'我是朵朵，今天要一起运动吗？';
+        if(!l.friend)add('invite','约好一起运动','回院子跳格子或踢球',false,true);
+        else go('ball','hopscotch');break;
+      case 'puppy':
+        copy=l.helped?'水碗满了，小狗在树荫底下休息。':'小狗跑累了，水碗也空了。它的主人请我们帮忙。';
+        if(!l.helped)add('petcare','添一碗清水','',false,true);
+        else go('child','neighbor');break;
+      case 'fair':{
+        const [who,line,needs]=life.order(s);
+        title=l.order?'今天的订单送到了':who+'的小订单';
+        copy=l.order?'还想摆摊吗？把多出来的收成按份卖给邻居吧。':line;
+        if(!l.order){
+          const missing=Object.keys(needs).filter(k=>s.bag[k]<needs[k]);
+          if(missing.length)go(...new Set(missing.map(k=>k==='apple'?'orchard':k==='egg'?'coop':'market')));
+          if(missing.some(k=>rules.available(s,k)>s.bag[k]))go('fridge','pantry');
+        }
+        add('mode:'+(mode==='sell'?'main':'sell'),mode==='sell'?'看小订单':'零卖我的收成');
+        break;
+      }
+      default:return null;
+    }
+    return {title,copy,cards};
+  }
+  function create({stateOf,commit,draw,food,setMessage}){
+    let packed={},orderDay=0,change=false,note=0,audio=null;
+    const melody=[0,0,4,4,5,5,4];
+    const reset=()=>{packed={};change=false;orderDay=0;note=0;};
+    function view(id){
+      const s=stateOf(),l=s.life;
+      if(id==='piano'){
+        return '<div class="song">小星星　'+melody.map((n,i)=>'<b class="'+(i===note?'next-note':i<note?'done-note':'')+'">'+(n+1)+'</b>').join('')+'</div><div class="keyboard">'+Array.from({length:7},(_,i)=>'<button data-v-action="note:'+i+'">'+(i+1)+'</button>').join('')+'</div>';
+      }
+      if(id==='table'){
+        const dishes=Object.entries(l.portions).filter(([,n])=>n);
+        const dirty=l.clean<=60,full=l.full>=95;
+        const plate=(name,contents,code,disabled)=>'<button type="button" data-v-action="'+code+'" '+(disabled?'disabled':'')+'>'+contents+'<strong>'+name+'</strong></button>';
+        const mains=dishes.map(([kind,n])=>{
+          const picture=art(kind)||'<span class="meal-art" data-meal="'+kind+'"></span>';
+          const disabled=dirty||full&&kind!=='lemonade';
+          return '<section class="tasting">'+picture+'<b>'+rules.recipes[kind].name+' · '+n+' 份</b><div>'+[1,2].filter(i=>i<=n).map(i=>plate(i===1?'尝一份':'来两份','','taste:'+kind+':'+i,disabled)).join('')+'</div></section>';
+        }).join('');
+        const snacks=['bread','apple','milk','porridge','water'].map(k=>{
+          const count=rules.available(s,k);
+          if(!count&&!['porridge','water'].includes(k))return '';
+          return plate(({water:'喝水',porridge:'家里的粥'})[k]||rules.names[k]+' × '+count,art(k),k==='water'?'sip':'taste:'+k+':1',k==='water'?l.water===100:dirty||full&&k!=='milk');
+        }).join('');
+        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
+      }
+      if(id==='orchard')return '<div class="apple-tree">'+Array.from({length:l.fruit},(_,i)=>'<button data-v-action="pluck" aria-label="摘苹果 '+(i+1)+'">'+art('apple')+'</button>').join('')+'</div>';
+      if(id==='telescope')return '<div class="lens">'+art(rules.rains(s)?'rain':l.minute>=1170?'moon':'home')+'</div>';
+      if(id==='fair'){
+        if(orderDay!==s.day){reset();orderDay=s.day;}
+        const [,,needs,pay]=life.order(s);
+        const entries=Object.entries(needs);
+        if(l.order)return '<div class="paid">'+art('coin')+' 收到 '+pay+' 元</div>';
+        const ready=entries.every(([k,n])=>packed[k]===n&&s.bag[k]>=n);
+        if(ready&&change){
+          return '<div class="change-game"><b>客人给了 10 元，货款 '+pay+' 元</b><p>该找回几元？</p>'+[10-pay-1,10-pay,10-pay+1].sort((a,b)=>(a*7+s.day)%5-(b*7+s.day)%5).map(n=>'<button data-v-action="change:'+n+'">'+art('coin')+n+' 元</button>').join('')+'</div>';
+        }
+        return '<div class="order-slip"><strong>装好交给客人 · 收 '+pay+' 元</strong>'+entries.map(([k,n])=>{
+          const have=packed[k]||0;
+          return '<button type="button" data-v-action="pack:'+k+'" '+(s.bag[k]<=have||have>=n?'disabled':'')+'>'+food(k)+'<b>'+rules.names[k]+' × '+n+'<small>篮中有 '+s.bag[k]+' 份</small></b><span>'+have+' / '+n+'</span></button>';
+        }).join('')+'<button data-v-action="trade" '+(ready?'':'disabled')+'>'+(ready?'交货，数零钱':'点上面的食物装袋')+'</button></div>';
+      }
+      return '';
+    }
+    function handle(id,action,arg,count){
+      const s=stateOf();
+      function save(code){const result=commit(code);setMessage(result.message);return result.ok;}
+      if(id==='table'){
+        if(action==='clean')save('wash');
+        else if(action==='sip')save('drink');
+        else if(action==='taste')save('eat:'+arg+':'+count);
+        else return false;
+      }else if(id==='orchard'&&action==='pluck')save('pluck');
+      else if(id==='piano'&&action==='note'){
+        try{
+          audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+          const osc=audio.createOscillator(),gain=audio.createGain();
+          osc.frequency.value=[262,294,330,349,392,440,494][arg];osc.type='triangle';
+          gain.gain.setValueAtTime(.12,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.52);
+          osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.53);
+        }catch{}
+        if(Number(arg)===melody[note])note++;
+        if(note===melody.length){save('activity:piano');note=0;}
+      }else if(id==='fair'&&['trade','pack','change'].includes(action)){
+        const [,,needs,pay]=life.order(s);
+        if(action==='pack'&&s.bag[arg]>(packed[arg]||0))packed[arg]=(packed[arg]||0)+1;
+        if(action==='trade'){change=true;setMessage('数一数，找回的零钱和货款加起来刚好是 10 元。');}
+        if(action==='change'){
+          if(Number(arg)===10-pay)save('deliver:'+Object.keys(needs).map(k=>k+'='+packed[k]).join(',')+':'+orderDay);
+          else setMessage(pay+' 加 '+arg+' 是 '+(pay+Number(arg))+'。再试一下，凑成 10 就好。');
+        }
+      }else return false;
+      draw();return true;
+    }
+    return {reset,handle,view};
+  }
+  window.TownPlay={labels,symbols,content,create,art};
+})();

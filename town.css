@@ -1,0 +1,143 @@
+/* The town is the play surface. Keep the need meters and landmarks in reach. */
+body.world-first{--ink:#433929;--page:#fffaf0;--evergreen:#27634f;--rule:#ddcfae;--muted:#665e49;--floating-rule:#c7b791;--floating-paper:#fffcf3;background:#f9f1db;letter-spacing:.01em}
+.world-first [hidden]{display:none!important}
+.town-art{display:inline-block;vertical-align:middle;font-size:34px;flex:none}
+.town-head,#needs,.pockets,#districts,.trail,#clock,#needs button,.pockets button,#districts button,#routes,.floor-buttons,.breakfast,.tasting,.order-slip button,.paid,.keyboard,.change-game button{display:flex;align-items:center}
+.town-head,.world-first .layout,.world-first .foot{width:100%;margin:0;max-width:none}
+.world-first .layout{display:block}
+.town-head{height:76px;gap:14px;padding:0 clamp(12px,2.2vw,36px);background:#fff8e9;border-bottom:2px solid #e0d0b0;justify-content:space-between}
+.town-head button,#districts button,.trail button{border:0;border-radius:16px;background:transparent;box-shadow:none;padding:5px 9px;justify-content:center;gap:6px}
+.town-head button:hover,.trail button:hover,#districts button:hover{background:#f8e9ca}
+.town-head i{font-style:normal;display:flex;align-items:center}
+#clock{line-height:1.2;text-align:left}
+#clock .town-art{font-size:46px}
+#clock b{font-size:1.28rem;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#clock small{display:block;white-space:nowrap;font-size:.74rem;margin-top:3px}
+#needs{gap:clamp(2px,1vw,20px)}
+#needs button{gap:7px;text-align:left}
+#needs button span{width:clamp(58px,6vw,100px);font-size:.84rem}
+#needs i{border-radius:7px;height:10px;padding:2px;background:#ebdfca;margin-top:3px}
+#needs em{background:#f4a64c;height:100%;border-radius:5px;transition:width .25s ease}
+#needs [data-need="water"] em{background:#65bcdc}
+#needs [data-need="energy"] em{background:#8ab964}
+#needs [data-need="clean"] em{background:#b297c7}
+#needs .need-low{background:#ffebd6;color:#a3401d}
+.pockets{gap:4px}
+.pockets button{font-size:.9rem;position:relative}
+.pockets button[data-tool="settings"]{font-size:1.42rem;color:#745c42}
+.pockets button[data-tool="ledger"]{background:#ffedbb;margin-right:6px;border:1px solid #e8cc8d;white-space:nowrap}
+#held-tool:not(:empty){position:absolute;top:80%;z-index:6;font-size:.73rem;color:white;background:#38725a;border-radius:16px;white-space:nowrap;padding:1px 8px;right:0}
+.world-first .stage{height:calc(100svh - 211px);min-height:420px;aspect-ratio:auto;max-height:none;border:0;border-radius:0;box-shadow:none;--scene-inset:14px}
+.world-first .foot,.world-first .scene-head,.world-first #weather,.world-first #camera-guide{display:none}
+.world-first .stage>.camera-tools{border:1px solid #e5d5b5;border-radius:18px;box-shadow:0 3px 10px #27382524;background:#fffbecf5}
+.world-first .camera-tools button{font-size:.85rem;min-block-size:38px;min-inline-size:38px}
+.world-first .camera-tools button:nth-child(-n+4){font-size:1.22rem}
+#routes,.floor-buttons,#life-thought{position:absolute;z-index:2;gap:6px}
+#routes{top:14px;left:16px;max-width:calc(100% - 32px);overflow-x:auto;padding:0 0 6px;scrollbar-width:none}
+#routes button,.floor-buttons button,#life-thought button{background:#fffbedf5;box-shadow:0 2px 0 #7c68444d,0 4px 10px #53350d14;border:1px solid #f4edd6;border-radius:22px;min-block-size:39px;font-size:.9rem;padding:6px 15px;flex:none;color:#4b422d}
+#routes button:hover,#life-thought button:hover,.floor-buttons button:hover{background:#fff0be}
+.floor-buttons{flex-direction:column;left:16px;top:74px}
+body:not([data-area="home"]) .floor-buttons{display:none}
+.floor-buttons button[aria-pressed="true"]{background:#2b6854;border-color:#faf4da;color:white}
+#life-thought{left:16px;bottom:16px}
+#life-thought button{background:#fff1c9;color:#754728}
+#districts{background:#fff8e9;border-top:2px solid #e6d7b6;justify-content:center;gap:clamp(3px,1.3vw,26px);height:82px;padding:8px}
+#districts button{font-size:1rem;line-height:1.3;padding:7px clamp(8px,1.5vw,26px);height:61px}
+#districts .town-art{font-size:46px}
+#districts button[aria-pressed="true"]{color:white;background:#2d6955;box-shadow:inset 0 -3px #215445}
+.trail{height:53px;gap:14px;padding:0 clamp(12px,2vw,36px);background:#f2e7cd;font-size:.9rem;color:#66543a}
+.trail button{font-size:.85rem;flex:none;min-block-size:36px}
+.trail #today-label{background:#fffaf0}
+.trail #world-guide{flex:1;color:#645338;font-size:.9rem;line-height:1.4}
+.world-first #interact{border-radius:22px;border:2px solid #fbefd4;width:368px;box-shadow:0 8px 28px #36241645}
+.world-first #interact .interaction-head{background:#fff3d7;padding:9px 12px;border-bottom-color:#e8d7af;z-index:4}
+.world-first #interact .interaction-head strong{font-family:var(--sans);font-size:1.12rem}
+.world-first .world-choice,.world-first dialog button,.world-first #world-vignette button{border-radius:13px}
+.world-first #interact .world-choice{min-height:46px}
+.world-first .world-choice:not(.featured){background:#fff9ed;border-color:#decfae}
+.world-first .world-choice:enabled:hover{background:#e8f1d7;color:#254d3a}
+.world-first #interact #world-copy{font-size:.9rem}
+#interact.docked{width:calc(100% - 16px);margin:8px auto}
+.world-first dialog{border:3px solid #f7e9c8;border-radius:26px;box-shadow:0 16px 60px #24251352}
+.world-first dialog h2{font-family:var(--sans);font-size:1.55rem}
+.daily-task{position:relative;display:block;width:100%;margin-top:8px;text-align:left;padding:12px 34px 12px 14px}
+.daily-task small{display:block;font-weight:500;color:var(--muted)}
+.daily-task span{position:absolute;right:12px;top:calc(50% - 18px);font-size:22px}
+.food-art.drawn-food{background:none!important}
+.food-art.drawn-food .town-art{width:100%;height:100%;display:block}
+.table-tray,.order-slip,.change-game,.paid,.song,.keyboard{background:#f7ebd0;padding:10px;text-align:center}
+.breakfast,.tasting,.paid{justify-content:center;gap:7px;flex-wrap:wrap}
+.breakfast button,.table-tray>button{flex:1;padding:7px 4px;background:#fff9e9;min-width:72px;font-size:.85rem}
+.tasting{margin-bottom:7px;font-size:.86rem;background:#fffaeb;padding:6px;border-radius:14px}
+.tasting .meal-art{width:78px;height:59px;border-radius:16px;margin:0}
+.tasting button{margin:0 3px;font-size:.83rem;color:var(--evergreen)}
+.breakfast svg,.table-tray>button svg{display:block;margin:0 auto;font-size:46px}
+.order-slip button{width:100%;margin:6px 0;text-align:left;gap:12px;padding:6px}
+.order-slip small{display:block;color:var(--muted)}
+.order-slip button>span:last-child{margin-left:auto;font-weight:800;margin-right:6px}
+.order-slip button:last-child{background:var(--evergreen);color:white;justify-content:center}
+.change-game button{display:inline-flex;gap:3px;padding:6px;margin:3px;font-size:.87rem}
+.change-game svg{font-size:23px}
+.apple-tree{display:flex;justify-content:space-around;align-items:center;min-height:132px;background:radial-gradient(ellipse at 50% 15%,#b7cf70 0%,#87ac54 55%,transparent 56%),linear-gradient(90deg,transparent 45%,#936340 46% 54%,transparent 55%),linear-gradient(#d1e9eb 85%,#b4ce77 85%)}
+.apple-tree button{background:transparent;border:0}.apple-tree svg{font-size:60px}
+.lens{margin:6px auto;border:9px solid #655b4d;background:#c4e7f3;border-radius:50%;width:146px;height:146px;display:grid;place-items:center}
+.lens svg{font-size:96px}
+.keyboard{padding-top:0;gap:3px}
+.keyboard button{min-width:0;min-inline-size:0;flex:1;height:76px;padding:27px 0 0;border-radius:4px!important;border-bottom:5px solid #d6c4a4}
+.song b{display:inline-block;padding:2px 7px}.song .next-note{background:#edb54f;border-radius:7px}.song .done-note{color:#37835f}
+#interact .cook-still>.town-art{font-size:64px}
+body.assisted .paper,body.assisted #assist-nav{max-width:960px;margin:16px auto}
+@media(max-width:1080px){
+  .town-head{gap:5px;padding:0 8px}
+  #needs,#districts{gap:3px}
+  #needs button{gap:4px;padding:5px}
+  #needs span{width:54px}
+  .pockets button{padding:4px}
+  .pockets button span{display:none}
+  .pockets button[data-tool="ledger"]{margin:0}
+  #districts button{padding:6px 12px}
+}
+@media(max-width:820px){
+  .town-head{display:grid;grid-template-columns:auto 1fr;grid-template-rows:54px 54px;height:108px;gap:0}
+  #clock{text-align:left;padding:0 3px}
+  #clock .town-art{font-size:36px}
+  #clock b{font-size:1rem}
+  #needs{grid-row:2;grid-column:1 / -1;justify-content:space-around}
+  #needs button{flex:1;min-width:0;padding:3px}
+  #needs button span{max-width:85px;flex:1;font-size:.75rem}
+  #needs .town-art,.pockets .town-art{font-size:29px}
+  .pockets{justify-self:end;gap:0}
+  .pockets button[data-tool="ledger"]{padding:3px 7px;min-height:36px;font-size:.78rem;gap:2px}
+  .world-first .stage{height:calc(100svh - 248px);min-height:345px;--scene-inset:8px}
+  #routes{top:8px;left:8px;gap:4px;max-width:calc(100% - 16px)}
+  #routes button,.floor-buttons button,#life-thought button{font-size:.78rem;min-height:37px;padding:4px 11px}
+  .floor-buttons{left:8px;top:58px}
+  #life-thought{left:8px;bottom:62px}
+  #districts{gap:2px;height:80px;padding:4px}
+  #districts button{flex-direction:column;flex:1;min-inline-size:0;padding:4px 0;font-size:.78rem;gap:1px;height:65px}
+  #districts .town-art{font-size:clamp(32px,9vw,41px)}
+  .trail{padding:4px 7px;min-height:60px;height:auto;gap:3px;flex-wrap:wrap}
+  .trail button{font-size:.75rem;padding:2px 7px}
+  .trail #world-guide{font-size:.78rem;min-width:105px}
+  .trail [data-tool="assist"]{display:none}
+  #interact.docked .interaction-head{position:sticky;top:0}
+  body:has(#interact.docked:not([hidden])) .trail{height:auto}
+}
+@media(max-width:390px){
+  #needs button{padding:2px;gap:1px}
+  #needs .town-art{font-size:25px}
+  #clock .town-art{font-size:28px}
+  .pockets button{min-inline-size:36px}
+  .pockets .town-art{font-size:25px}
+}
+@media (prefers-reduced-motion:reduce){#needs em{transition:none}}
+
+#districts button,.floor-buttons button,.world-choice{transition:none}
+.world-first .world-choice.featured:enabled:hover{color:#fffbeb;background:#204f3b}
+body:has(#interact:not([hidden])) #life-thought{display:none}
+
+.feeling{display:flex;align-items:center;font-size:14px;gap:10px;margin:0 3px 9px}
+.feeling span{flex:1;height:12px;border-radius:12px;background:#dcc39f;overflow:hidden}
+.feeling i{display:block;background:#ed9741;height:100%;border-radius:12px}
+#world-vignette .table-tray>button{display:flex;align-items:center;width:100%;justify-content:center;gap:12px;background:#d9f1ee;color:#225d51;margin-bottom:6px}
+#world-vignette .table-tray>button svg{font-size:32px;margin:0}
