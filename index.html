@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="courtyard.css">
   <link rel="stylesheet" href="farm.css">
   <link rel="stylesheet" href="town.css">
+  <link rel="stylesheet" href="album.css">
 </head>
 <body class="world-first">
  <header class="town-head">
@@ -38,7 +39,7 @@
  </header>
  <main class="layout"><section class="world" aria-label="院子场景"><div class="scene-head"><div class="kicker" id="chapter"></div><h1 id="chapter-title"></h1><p id="chapter-line"></p></div>
  <div class="stage" id="stage"><canvas id="yard" tabindex="0" aria-label="点地面走路，点物件互动。拖动画面转动，双指缩放。方向键转动，加减键缩放，Home 键回到全景。"></canvas>
- <div id="picture" hidden><div class="pinboard"><img class="art" src="assets/courtyard-map.webp" alt="门前花园和六块菜地环绕小满的家，沿着木廊能走到书房，再往东就是集市。"><div id="pins"></div></div></div>
+ <div id="picture" hidden><div class="pinboard"><img class="art" src="assets/courtyard-map.webp" alt="门前花园和六块菜地环绕小满的家，沿着木廊能走到书房，再往东就是集市。"><div id="pins"></div></div><div id="east-picture"></div></div>
  <div id="world-layer"><div id="plot-badges"></div><button id="nearby" hidden></button>
  <section id="interact" hidden aria-label="物件互动"><header class="interaction-head"><div><small class="kicker" id="world-kicker"></small><strong id="world-title"></strong></div><button class="hear-prompt" data-tool="hear" aria-label="听小满读这条提示" title="听一听">听一听</button><button data-world-close aria-label="收起物件气泡">×</button></header><p id="world-copy" role="status"></p><div id="world-choices"></div><div id="work-meter" hidden><span></span><progress max="1" value="0" aria-label="动作进度"></progress></div></section></div>
  <div class="scene-chip" id="weather"></div>
@@ -63,5 +64,5 @@
  <input type="file" id="save-file" accept=".json,application/json" aria-label="选择小满的存档" hidden></div></dialog>
  <noscript>请开启浏览器的 JavaScript，以便进入院子并保存进度。</noscript>
  <script>window.YardPicturePoints={"home":[0.5304,0.4132],"chair":[0.3409,0.4395],"sofa":[0.3928,0.3636],"table":[0.4546,0.4163],"bedroom":[0.2591,0.3413],"bath":[0.3713,0.1578],"study":[0.4946,0.1848],"toys":[0.5915,0.2497],"kitchen":[0.5379,0.3772],"fridge":[0.4721,0.3491],"pantry":[0.3703,0.4978],"ginger":[0.4737,0.5293],"tux":[0.4457,0.5191],"can":[0.4754,0.5979],"bed0":[0.5752,0.5993],"bed1":[0.667,0.6363],"bed2":[0.5214,0.6924],"bed3":[0.6132,0.7294],"bed4":[0.4775,0.7684],"bed5":[0.5693,0.8055],"coop":[0.6097,0.4343],"market":[0.7385,0.4778],"produce":[0.711,0.2827],"poultry":[0.8387,0.3354],"ball":[0.345,0.6353],"hopscotch":[0.191,0.6094]};</script>
- <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="town-play.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="music.js"></script><script src="app.js"></script>
+ <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="journeys.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="album.js"></script><script src="town-play.js"></script><script src="campus.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="music.js"></script><script src="app.js"></script>
 </body></html>

@@ -349,10 +349,10 @@
     solid(19,-2.85,2.63,1.074);
     spots.fair={stand:[19,-3.86],yaw:0,anchor:[19,1.15,-2.81]};
 
-    // A cottage and a schoolhouse. The front walls and roof lift together, leaving
+    // Two neighbouring cottages. The front walls and roof lift together, leaving
     // a fully furnished floor at lawn height, with a 2.06-wide doorway.
     function cottage(x,kids) {
-      const id=kids?'school':'neighborHome';
+      const id=kids?'duoduoHome':'neighborHome';
       const z=5.58, inside=piece(world,x,0,z,id), shell=piece(world,x,0,z,id);
       spots[id]={stand:[x,z+.82],yaw:kids?pi:-2.02,anchor:[x,2.86,z+1.72]};
       const roof=kids?'#4e8789':'#bc5741', tile=kids?'#72a7a3':'#df7959';
@@ -414,39 +414,7 @@
       box(shell,chimney,3.82,-.82,.57,.15,.65,C.cream,.027);
       cyl(shell,0,2.862,1.57,.333,.333,.13,trim,18).rotation.x=pi/2;
       cyl(shell,0,2.862,1.65,.24,.24,.067,'#ffefb5',18).rotation.x=pi/2;
-      if(kids){
-        // A clock and swallowtail flag distinguish the school from the neighbour's house.
-        cyl(shell,0,2.86,1.74,.434,.434,.12,C.edge,24).rotation.x=pi/2;
-        cyl(shell,0,2.86,1.82,.37,.37,.08,chalk,24).rotation.x=pi/2;
-        for(let i=0;i<12;i++)bead(shell,.31*Math.sin(i*pi/6),2.86+.31*Math.cos(i*pi/6),1.87,.022,.022,.02,C.edge);
-        twig(shell,[0,2.86,1.89],[0,3.12,1.89],.028,.028,C.edge);
-        twig(shell,[0,2.86,1.89],[-.18,2.74,1.89],.032,.032,C.edge);
-        bead(shell,0,2.86,1.9,.055,.055,.031,berry);
-        cyl(shell,0,4.29,.35,.035,.05,1.53,C.oak);
-        bead(shell,0,5.08,.35,.103,.103,.103,C.gold);
-        for(let j=-4;j<=4;j++){
-          const w=.82+Math.abs(j)*.072;
-          box(shell,w/2,4.59+j*.073,.35,w,.076,.049,berry);
-        }
-        const crest=group(shell,.36,4.59,.39);
-        crest.rotation.x=pi/2;flower(crest,0,0,0,.2,butter);
-        box(back,0,1.62,-1.078,2.03,1.27,.12,C.oak,.04);
-        box(back,0,1.62,-1,1.86,1.10,.045,'#32665b');
-        box(back,0,1.04,-.92,2.08,.073,.22,C.lightWood);
-        // White chalk: 1 + 1 = 2.
-        for(const u of [-.72,-.02])box(back,u,1.64,-.965,.048,.39,.018,chalk);
-        for(const angle of [0,pi/2])box(back,-.37,1.64,-.965,.043,.24,.018,chalk).rotation.z=angle;
-        for(const v of [1.58,1.7])box(back,.29,v,-.965,.21,.042,.018,chalk);
-        for(const v of [1.46,1.64,1.82])box(back,.67,v,-.965,.24,.043,.018,butter);
-        for(const s of sides)box(back,.67+s*.10,1.64+s*.09,-.965,.043,.19,.018,butter);
-        box(inside,0,.77,-.49,1.24,.10,.64,C.lightWood,.032);
-        for(const s of sides)box(inside,.49*s,.42,-.49,.11,.67,.51,C.oak);
-        apple(inside,.30,.972,-.48,berry);
-        box(inside,-.23,.86,-.47,.40,.075,.32,denim,.02).rotation.y=-.2;
-        solid(x,z-.49,1.24,.64);
-      }else{
-        for (const angle of [0,pi/2]) box(shell,0,2.862,1.7,.05,.524,.055,trim).rotation.z=angle;
-      }
+      for (const angle of [0,pi/2]) box(shell,0,2.862,1.7,.05,.524,.055,trim).rotation.z=angle;
       // A reading chair, a low shelf, and a different collection in each room.
       box(inside,-1.43,.424,-.84,.99,.46,.91,trim,.104);
       box(inside,-1.43,.787,-1.144,1.01,1.09,.289,trim,.107);
@@ -506,7 +474,8 @@
     border(15.54,15.92,2.43);
     border(23.78,10.87,1.93);
     // Street-corner letter box and the shaded garden bench.
-    const mail=group(green,14.39,0,8.493);
+    const mail=piece(world,14.39,0,8.493,'postOffice');
+    spots.postOffice={stand:[14.39,9.38],yaw:pi,anchor:[14.39,1.22,8.71]};
     cyl(mail,0,.639,0,.069,.086,1.11,C.edge);
     box(mail,0,1.21,0,.609,.444,.444,berry,.097);
     box(mail,0,1.29,.229,.43,.064,.029,C.darkWood);
@@ -568,9 +537,9 @@
       }
       return a;
     }
-    function person(id,tint,stops,speed,scale,yaw,wait) {
+    function person(id,tint,stops,speed,scale,yaw,wait,kind=id||'shopper') {
       const a=walker(id,stops,speed,floor+1.63*scale,yaw,wait);
-      const p=a.root, kind=id || 'shopper', coat=kind==='neighbor' || kind==='child';
+      const p=a.root, coat=kind==='neighbor' || kind==='child';
       p.scale.setScalar(scale);
       const torso=a.torso=piece(p,0,0,0);
       torso.rotation.x=kind==='neighbor'?.095:0;
@@ -643,6 +612,13 @@
     bead(muzzle,0,-.079,.233,.147,.11,.108,chalk);
     bead(muzzle,0,-.03,.334,.072,.053,.037,C.ink);
     bead(muzzle,0,-.177,.259,.055,.076,.041,C.pink);
+    const toys=[berry,denim].map((color,i)=>{
+      const toy=piece(muzzle,0,-.217,.386);
+      toy.name=i?'blueBall':'redBall';
+      bead(toy,0,0,0,.154,.154,.154,color);
+      bead(toy,-.052,.029,.138,.038,.038,.031,chalk);
+      return toy;
+    });
     const tail=piece(dog,0,.429,-.354);
     twig(tail,[0,0,0],[0,.274,-.215],.053,.091,fur);
     bead(tail,0,.273,-.215,.097,.131,.11,chalk);
@@ -725,10 +701,28 @@
     }
     // Borrow the resident's existing model for the scene. Keep their route paused
     // and put them back at the same waypoint when Xiaoman leaves the room.
-    let hostChoice,visit=null;
+    const campus=window.makeCampus?.({T,C,world,piece,group,box,cyl,twig,bead,flower,tree,solid,spots,cover,apple,bottle,girl,camera});
+    if(campus){
+      person(null,mint,[[40.4,-2.19],[42.05,1.72],[43.61,-.53],[45.12,-2.43]],.95,.806,-.26,.72,'child');
+      person(null,denim,[[44.55,12.96],[43.72,11.61],[40.04,11.91],[38.01,13.61]],1.37,.776,-1.22,1.39,'child');
+      person(null,berry,[[38.82,13.39],[40.31,13.75],[43.36,13.16]],1.13,.79,1.24,.86,'child');
+      person(null,'#b27ba4',[[47.66,3.87],[45.67,6.84],[43.47,4.97],[46.78,1.38]],.83,.99,-.57,1.7,'teacher');
+    }
+    const umbrella=piece(world,27.88,.16,9.35);
+    umbrella.name='yellowUmbrella';
+    cyl(umbrella,0,1.54,0,.026,.026,1.77,C.edge);
+    cyl(umbrella,0,2.43,0,.093,1.17,.51,butter,12);
+    bead(umbrella,0,2.72,0,.078,.103,.078,C.honey);
+    for(let i=0;i<12;i++){
+      const angle=i*pi/6;
+      twig(umbrella,[0,2.703,0],[1.17*Math.sin(angle),2.18,1.17*Math.cos(angle)],.014,.012,C.honey,5);
+    }
+    let hostChoice,visit=null,away=false,guest=false,companion=false;
     function updateVisit(room,target){
       if(visit&&target===visit.person.id)return false;
-      const id=room==='neighborHome'?'neighbor':room==='home'?['neighbor','child'][hostChoice]:null;
+      const id=room==='neighborHome'?'neighbor':room==='home'?(guest?'child':['neighbor','child'][hostChoice]):
+        room==='duoduoHome'&&!away||room==='library'&&(away||companion)||room==='bridge'&&companion||
+        room==='track'||room==='kitePark'?'child':null;
       if(!visit&&!id||visit&&visit.room===room&&visit.person.id===id)return false;
       if(visit){
         const {person,position,yaw}=visit;
@@ -740,7 +734,9 @@
         const person=residents.get(id),p=person.root.position;
         visit={room,person,position:p.clone(),yaw:person.root.rotation.y};
         if(room==='home')p.set(-2.68,houseFloor,.48);
-        else p.set(15.08,floor,5.99);
+        else if(room==='neighborHome')p.set(15.08,floor,5.99);
+        else if(room==='duoduoHome')p.set(21.12,floor,6.12);
+        else p.set(girl.position.x+(room==='bridge'?.84:1.12),floor,girl.position.z-.1);
         person.root.rotation.y=Math.atan2(girl.position.x-p.x,girl.position.z-p.z);
         person.spot.anchor=[p.x,p.y-floor+person.height,p.z];
       }
@@ -748,6 +744,8 @@
     }
     function step(dt,time,still,target,room) {
       let moved=updateVisit(room,target);
+      umbrella.visible=room==='bridge'&&companion;
+      campus?.step(time,still);
       if(invited && friend.stops===streetStops && girl.position.x<2 && target!=='child'&&visit?.person!==friend)meetInYard(true);
       for (const a of walkers) {
         const engaged=a.id && (target===a.id||visit?.person===a), p=a.root.position;
@@ -826,7 +824,13 @@
       }
       return selected;
     }
-    function update(life) {
+    function update(life,state) {
+      campus?.update(state);
+      const j=state?.journal;
+      toys.forEach((toy,i)=>toy.visible=j?.ball===i+1);
+      away=!!j&&state.day%2===0&&!j.daily.guest&&!j.daily.visit&&j.umbrella!==3;
+      guest=!!j?.daily.guest;
+      companion=!!j&&j.umbrella>0&&j.umbrella<4;
       hostChoice=life?.outings?.host;
       invited=!!life?.friend;played=!!life?.played;
       if(!invited && friend.stops===playStops)meetInYard(false);
@@ -843,7 +847,7 @@
     function reveal() {
       const {x,z}=girl.position, m=camera.matrixWorld.elements;
       const dx=m[8]/m[9], dz=m[10]/m[9];
-      let changed=false;
+      let changed=campus?.reveal()||false;
       for (const c of cutaways) {
         const x0=(c.x-c.w-.24-x)/(dx || 1e-8), x1=(c.x+c.w+.24-x)/(dx || 1e-8);
         const z0=(c.z-c.d-.24-z)/(dz || 1e-8), z1=(c.z+c.d+.24-z)/(dz || 1e-8);
@@ -857,6 +861,6 @@
       }
       return changed;
     }
-    return {blocks,spots,residents,step,approach,touch,update,reveal};
+    return {blocks,spots,residents,step,approach,touch,update,reveal,campus};
   };
 }());

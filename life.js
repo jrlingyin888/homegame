@@ -166,22 +166,23 @@
         return note('喝了一杯凉白开，喉咙舒服了');
       case 'eat':{
         const dish=has(recipes,value),n=slot??1;
-        const snack={apple:15,bread:25,milk:14,porridge:24};
+        const snack={apple:15,bread:25,milk:14,porridge:24,lunch:36};
         if(!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
         const drink=value==='lemonade'||value==='milk';
-        if(dish?l.portions[value]<n:value!=='porridge'&&!available(s,value))return no('这一份还没准备好。');
+        if(dish?l.portions[value]<n:!['porridge','lunch'].includes(value)&&!available(s,value))return no('这一份还没准备好。');
         if(!drink&&l.full>=95)return no('肚子已经舒服了，留着等饿了再吃。');
         if(drink&&l.water>=98&&l.full>=95)return no('可以把这杯留到等会儿。');
         if(l.clean<=60)return no('手上有泥，先搓泡泡洗手吧。');
         if(dish)l.portions[value]-=n;
-        else if(value!=='porridge')ingredientSources(s,value).find(src=>src[value]>0)[value]--;
-        const title=dish?recipes[value].name:value==='porridge'?'家里的白粥':names[value];
+        else if(!['porridge','lunch'].includes(value))ingredientSources(s,value).find(src=>src[value]>0)[value]--;
+        const title=dish?recipes[value].name:value==='porridge'?'家里的白粥':value==='lunch'?(s.journal.lunch?'班级番茄炒蛋饭':'校园午餐'):names[value];
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
         const low=needs(l);
         pass(s,10*n);
         l.full=cap(l.full+(dish?(drink?3:29):snack[value])*n);
         if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','porridge','apple'].includes(value)?10:0)*n);
         if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
+        if(value==='lunch')s.journal.lunch=0;
         l.eaten+=n;
         memory(s,'餐桌手记 · 我会听肚子的声音，想先尝一小份也可以。');
         return note((drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
@@ -248,7 +249,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={names,prices,sale,stalls,origins,recipes,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
+  const api={pass,record,names,prices,sale,stalls,origins,recipes,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

@@ -21,6 +21,7 @@
     saltChicken:{name:'盐焗鸡', age:6, needs:{chicken:1}, steps:['和家人备好盐焗香料','请大人包好鸡肉，焗熟','把菜端上桌：来吃饭啦！']}
   };
   const life=typeof module!=='undefined' && module.exports?require('./life.js'):root.TownLife;
+  const journeys=typeof module!=='undefined' && module.exports?require('./journeys.js'):root.TownJourneys;
   Object.assign(names,life.names);
   Object.assign(prices,life.prices);
   Object.assign(sale,life.sale);
@@ -38,7 +39,7 @@
     stores:emptyStores(),
     cats:{ginger:false,tux:false},animals:{hen:true,duck:false,chickAge:null},
     farm:{},fed:false,eggs:0,sold:0,table:false,finished:false,
-    life:life.fresh(recipes),meals:Object.fromEntries(Object.keys(recipes).map(k=>[k,0])),cooking:null,
+    journal:journeys.fresh(),life:life.fresh(recipes),meals:Object.fromEntries(Object.keys(recipes).map(k=>[k,0])),cooking:null,
     memories:['六岁 · 家里给了我一只空篮子。今年，我想种出第一颗番茄。']
   });
   // Only first visits get a family demonstration plot. Existing gardens are never replanted.
@@ -80,6 +81,7 @@
     }
     state.day++;
     life.morning(state,help,recipes,memory);
+    journeys.morning(state);
   }
   function catchUp(input,now=Date.now()) {
     const elapsed=Math.floor((now-input.tick)/DAY);
@@ -235,6 +237,11 @@
         }
         break;
       }
+      case 'story':{
+        const result=journeys.act(state,value,slot,{pass:life.pass,record:life.record,memory});
+        if(!result.ok)return no(result.message);
+        message=result.message;break;
+      }
       default:{
         const reply=life.act(state,type,value,slot,{names,recipes,rains,memory,available,ingredientSources});
         if(!reply.ok)return no(reply.message);
@@ -255,9 +262,13 @@
     try {
       let state=JSON.parse(raw);
       if(portable&&has(state,'format')){
-        if(state.format!=='xiaoman-town'||state.version!==1||!sameKeys(state.state,fresh()))return null;
+        if(state.format!=='xiaoman-town'||state.version!==1)return null;
         state=state.state;
+        if(!has(state,'journal'))state.journal=journeys.fresh();
+        if(!sameKeys(state,fresh()))return null;
       }
+      if(!has(state,'journal'))state.journal=journeys.fresh();
+      if(!journeys.valid(state.journal,state.day))return null;
       for (const item of ['carrotSeed','eggplantSeed']) if (!has(state.bag,item)) state.bag[item]=0;
       // Add zero counts for produce introduced after the original version-one saves.
       for(const inventory of [state.bag,state.stores?.pantry,state.stores?.fridge]) {
@@ -309,7 +320,7 @@
     if(state)state.tick=now;
     return state;
   }
-  const api = {life,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available};
+  const api = {life,journeys,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.YardRules=api;
 })(globalThis);

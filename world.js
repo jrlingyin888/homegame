@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag}) {
+  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation}) {
     const rules=window.YardRules, el=id=>document.getElementById(id);
     const labels={market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
     const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
@@ -56,6 +56,8 @@
     const cart=new Map(),picked=new Set();
     let receipt=null,harvested=null,cookPhase='',vignetteKey='';
     let requestedMode=null, restingOn=null, pictureTile=-1;
+    let story=null,request=null;
+    const album=window.TownAlbum;
     const restButton=document.createElement('button');
     restButton.type='button';restButton.textContent='歇半小时';restButton.hidden=true;
     el('world-guide').after(restButton);
@@ -177,13 +179,14 @@
       if(isPlot(target))badgeElements[Number(target.slice(3))].classList.remove('current-plot');
       restButton.hidden=true;restingOn=null;
       printAnimation?.cancel();playMark.textContent='';
-      local.reset();version++;cart.clear();receipt=null;picked.clear();harvested=null;cookPhase='';
+      story=null;local.reset();version++;cart.clear();receipt=null;picked.clear();harvested=null;cookPhase='';
       vignette.replaceChildren();vignette.hidden=true;vignetteKey='';
       if(job){cancelAnimationFrame(job.frame);if(job.pose)sceneOf()?.cancelPose?.(job.pose);job=null;}
       resetCloseup();
       timer.hidden=true;bubble.hidden=true;target=null;nearId=null;near.hidden=true;message='';
     }
     function start(id){
+      if(request?.place!==id)request=null;
       if(requestedMode&&requestedMode.id!==id)requestedMode=null;
       dismiss();
       if(!isAssisted())el('world-guide').textContent=id&&labels[id]?'小满正走向'+labels[id]+'。点别处可以改道。':'点到哪里，就走到哪里。';
@@ -209,12 +212,13 @@
 
       return id;
     }
-    function travel(id,tile){
+    function travel(id,tile,episode){
       id=objectId(id);
       if(!Object.hasOwn(labels,id))return;
+      request=episode?{place:id,id:episode}:null;
       if(!isPicture()&&sceneOf()){
         const scene=sceneOf();
-        if(!scene.project(id)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
+        if((!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
           if(scene.floor>1)scene.setFloor(1);
           scene.goDistrict(id);
         }
@@ -242,6 +246,9 @@
         return;
       }
       target=id;mode='main';meal=null;bubble.scrollTop=0;
+      if(isPicture())onLocation?.(id);
+      if(request?.place===id)story=request.id;
+      request=null;
       const state=stateOf();
       el('world-guide').textContent='小满来到了'+labels[id]+'。还想去哪儿？直接点就好。';
       if(id==='market'&&requestedMode?.id===id)mode='sell';
@@ -643,6 +650,8 @@
       else if(harvested||ripe)html=harvestView(harvested?.kind||ripe,harvested?.count||rules.harvestCount(plot));
       else if(target==='kitchen')html=kitchenView(state);
       else html=local.view(target);
+      const extra=album.panel(state,target,story,labels);
+      html=story?extra:html+extra;
       vignette.hidden=!html;
       vignette.inert=!!job;
       if(html===vignetteKey)return;
@@ -658,6 +667,17 @@
       const button=event.target.closest('button[data-v-action]');
       if(!target||job||!button||button.disabled||document.querySelector('dialog[open]'))return;
       const [action,arg,count]=button.dataset.vAction.split(':');
+      if(action==='backStory'){story=null;message='';draw();bubble.scrollTop=0;return;}
+      if(action==='story'){
+        const current=rules.journeys.card(stateOf(),arg);
+        if(current?.place!==target)return;
+        story=arg;
+        const result=commit(button.dataset.vAction);
+        if(result?.ok&&arg==='music')local.tone(Number(count)-1);
+        message=result?.message||'';
+        draw();bubble.scrollTop=0;
+        return;
+      }
       if(local.handle(target,action,arg,count))return;
       const state=stateOf();
       if(action==='sell'){run('sell:'+arg);return;}

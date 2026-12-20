@@ -15,13 +15,15 @@
   const places={table:['🥢','餐桌'],home:['🏠','小屋'],cats:['🐾','两只猫'],market:['🧺','菜市'],garden:['🌱','菜地'],coop:['🐔','禽舍'],kitchen:['🍳','厨房'],can:['💧','水壶架'],fridge:['❄️','冰箱'],pantry:['🥬','厨房菜篮'],bedroom:['🛏️','卧室']};
   const additions={bath:['🫧','卫生间'],study:['📚','书房'],toys:['🧸','玩具房'],hopscotch:['🟨','跳房子'],ball:['⚽','踢球草坪'],produce:['🍅','蔬菜摊'],poultry:['🥚','蛋肉摊']};
   Object.assign(places,additions);
+  const album=window.TownAlbum;
   const locationGroups=[
     ['别墅一楼',['home','chair','sofa','table','kitchen','pantry','fridge','bedroom','bath','study','toys']],
     ['二楼与阁楼',['stairs','piano','attic','telescope','downstairs']],
     ['花园',['orchard','well','laundry','hopscotch','ball','ginger','tux']],
     ['沿街店铺和集市',['fair','market','produce','poultry','bakery','dairy','grain','fruit','fish']],
-    ['学校和操场',['school','chalk','bench']],
-    ['街坊邻居',['neighborHome','postman','neighbor','child','puppy']],
+    ['春芽小学',album.campus],
+    ['街坊邻居',['duoduoHome','neighborHome','postman','neighbor','child','puppy','chalk','bench','bridge','postOffice']],
+    ['在河边过周末',album.outings],
     ['田地和农场',['coop','pasture','can',...Array.from({length:game.plotCount},(_,i)=>'bed'+i)]]
   ];
   const assistPlace=id=>/^bed\d+$/.test(id)?'garden':({ginger:'cats',tux:'cats',chair:'home',sofa:'home',table:'home'})[id]||id;
@@ -208,7 +210,7 @@
     return head('KITCHEN · 家里存粮',places[id][1],id==='fridge'?'蛋和肉放在冰箱，蔬菜也可以放。':'这里收纳刚摘下来的蔬菜。')+Object.entries(state.stores[id]).map(([item,count])=>'<div class="slot"><b>'+icons[item]+' '+game.names[item]+' × '+count+'</b>'+actions(action('deposit:'+item+':'+id,'放入一份','随身：'+state.bag[item],false,!state.bag[item]),action('withdraw:'+item+':'+id,'拿出一份','',false,!count))+'</div>').join('');
   }
   const draw={table:()=>head('家里的餐桌','一起吃饭','先洗手，再尝一小份。')+button('walk-table','在餐桌吃饭',true),home,cats,market,garden,coop,kitchen,fridge:()=>storePanel('fridge'),pantry:()=>storePanel('pantry'),can:()=>head('GARDEN · 浇水工具','水壶架','提起水壶，再回菜地浇水。')+actions(state.held==='can'?action('equip:none','放回水壶'):action('equip:can','拿起水壶'),jump('garden','走回菜地')),bedroom:()=>head('HOME · 小满的卧室','我的小床','今天做完的事情都记在手记里。准备好再睡一晚吧。')+actions(sleep())};
-  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,openBag:()=>tool('bag'),goBook:()=>perform('source')});
+  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table'].includes(id))track(id);},openBag:()=>tool('bag'),goBook:()=>perform('source')});
   for (const [id,[,name]] of Object.entries(additions)) {
     draw[id]=()=>head('院子里的生活',name,'到了，试试这里的东西吧。')+button('walk-'+id,'打开'+name,true);
   }
@@ -219,13 +221,13 @@
     fields:['农田','bed8',['market','can','bed0','bed6','bed8','coop']],
     coop:['农场','pasture',['pasture','coop','market','produce','poultry','can']],
     market:['集市','fair',['fair','bakery','dairy','grain','fruit','fish','produce','poultry','market']],
-    street:['街坊','neighbor',['neighborHome','neighbor','postman','child','puppy']],
-    school:['学校','school',['school','chalk','bench']]
+    street:['街坊','neighbor',['duoduoHome','neighborHome','bridge','postOffice','neighbor','postman','child','puppy','chalk','bench']],
+    school:['学校','school',[...album.campus,'bridge',...album.outings,'chalk','bench']]
   };
   const groups=Object.entries(areas);
   const needs=[['full','hunger','饱腹','table'],['water','water','饮水','drink'],['energy','energy','精神','bedroom'],['clean','clean','清洁','bath']];
   const districtNav=byId('districts');
-  districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+'<button data-tool="locations">'+art('map')+'<span>地图</span></button>';
+  districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+'<button data-tool="journeys">'+art('star')+'<span>生活</span></button><button data-tool="locations">'+art('map')+'<span>地图</span></button>';
   byId('needs').innerHTML=needs.map(([k,icon,label,dest])=>'<button data-need="'+k+'" data-need-action="'+dest+'">'+art(icon)+'<span><b>'+label+'</b><i><em></em></i></span></button>').join('');
   for(const node of document.querySelectorAll('[data-art]'))node.innerHTML=art(node.dataset.art);
   let currentArea='',currentLevel=1,areaKey='',lastSky='';
@@ -236,15 +238,18 @@
     for(const btn of document.querySelectorAll('[data-area]:is(button)'))btn.setAttribute('aria-pressed',String(btn.dataset.area===area));
     for(const btn of document.querySelectorAll('[data-level]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.level)===level));
     const ids=level===2?['piano','attic','downstairs']:level===3?['telescope','downstairs']:areas[area][2];
-    byId('routes').innerHTML=ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
+    const east=area==='school'||area==='street';
+    const tour=east?button('showCampus','校园全景',true)+button(area==='school'?'rooms':'atlas',area==='school'?'教学楼导览':'老街地图'):'';
+    byId('east-picture').innerHTML=east?album.map(area==='school',world.labels):'';
+    byId('routes').innerHTML=tour+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
   }
   function track(id){
-    const floor=Number(byId('yard').dataset.floor)||1;
+    const floor=prefs.picture||graphicsFailed?1:Number(byId('yard').dataset.floor)||1;
     if(floor>1)return areaDisplay('home',floor);
     if(!id){
       const [x,z]=(byId('yard').dataset.position||'').split(',').map(Number);
-      if(Number.isFinite(z))areaDisplay(x>10?(z>1?x>20?'school':'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
+      if(Number.isFinite(z))areaDisplay(x>29?'school':x>10?(z>1?'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
       return;
     }
     if(/^bed\d+$/.test(id)||id==='can')return areaDisplay('fields');
@@ -266,7 +271,7 @@
     if(prefs.picture||graphicsFailed){areaDisplay(area);byId('world-guide').textContent='画册里的'+name+'，点上方地点就能去。';return;}
     if(Number(byId('yard').dataset.floor)>1)scene?.setFloor(1);
     if(!scene?.goDistrict(id)){world.travel(id);return;}
-    areaDisplay(area);byId('world-guide').textContent=({home:'到餐桌吃饭，或请邻居来家里做客。',fields:state.day===1&&state.plots[8]?.growth===4?'溪边 9 号的番茄红啦。摘一颗，和鸡蛋一起炒吧。':'点土垄选一块地。种子和水壶都要自己拿。',coop:'点小牧场照料动物，点上面的鸡舍去捡蛋。',market:'点摊位买东西，点中间的小推车摆摊。',yard:'点苹果树摘果子，还能晾衣服、踢球。',street:'红屋顶是林奶奶家，挂小旗的绿屋顶是学校。'})[area];
+    areaDisplay(area);byId('world-guide').textContent=({home:'到餐桌吃饭，或请邻居来家里做客。',fields:state.day===1&&state.plots[8]?.growth===4?'溪边 9 号的番茄红啦。摘一颗，和鸡蛋一起炒吧。':'点土垄选一块地。种子和水壶都要自己拿。',coop:'点小牧场照料动物，点上面的鸡舍去捡蛋。',market:'点摊位买东西，点中间的小推车摆摊。',yard:'点苹果树摘果子，还能晾衣服、踢球。',street:'红顶是林奶奶家，绿顶是朵朵家。往东走过小木桥就是春芽小学。'})[area];
   }
   function visit(id){
     useWorld();
@@ -296,10 +301,12 @@
     const offer=(code,icon,label,detail)=>buttons.push('<button data-act="'+code+'">'+art(icon)+'<span>'+label+'<small>'+detail+'</small></span></button>');
     const title=low.length>1?'先照顾一下我吧':({full:'咕噜，肚子饿啦！',water:'我口渴了！',energy:'我有点困了…'})[low[0]];
     const copy='我需要'+low.map(k=>game.life.careNames[k]).join('、')+'。等我舒服了，我们再接着玩吧。';
-    if(low.includes('water'))offer('drink','water','喝水','喝一杯凉白开');
+    const atSchool=currentArea==='school';
+    if(low.includes('water'))offer('drink','water','喝水',atSchool?'在学校接一杯水':'喝一杯凉白开');
     if(low.includes('full')){
       if(l.clean<=60)offer('wash','clean','先洗手','洗掉小手上的泥，就能吃饭了');
       else{
+        if(atSchool)offer('eat:lunch','hunger','吃校园午餐','小食堂供应 · 免费');
         offer('eat:porridge','porridge','吃一碗白粥','家里一直有，不花零钱');
         for(const [kind,count] of Object.entries(l.portions)){
           if(count&&kind!=='lemonade')offer('eat:'+kind,'hunger','吃'+game.recipes[kind].name,'还剩 '+count+' 份');
@@ -310,7 +317,7 @@
         }
       }
     }
-    if(low.includes('energy'))offer('pause','moon','休息一会儿','小睡半小时');
+    if(low.includes('energy'))offer('pause','moon','休息一会儿',atSchool?'在保健室小睡半小时':'小睡半小时');
     byId('care-title').textContent=title;
     byId('care-copy').textContent=copy;
     byId('care-actions').innerHTML=buttons.join('');
@@ -358,6 +365,7 @@
     if(game.rains(state)&&l.line!=='line')todo[4][0]=l.music;
     const done=id=>Object.hasOwn(l.outings,id);
     todo.splice(1,0,
+      [state.journal.daily.visit===2||state.journal.daily.guest,'duoduoHome','去朵朵家敲敲门','绿屋顶就在老街上，过桥还可以一起去学校。'],
       [done('math')&&done('nature'),'school','去学校上课','小兔班有数学课和自然课，已上 '+(Number(done('math'))+Number(done('nature')))+' / 2 节。'],
       [done('visit'),'neighborHome','去林奶奶家串门','翻开旧相册，听奶奶讲小时候的故事。'],
       [done('host'),'home','请邻居来做客','招待林奶奶，或和朵朵一起折纸。'],
@@ -430,6 +438,7 @@
     world.dismiss();
     byId('book-kicker').textContent=kicker;byId('book-title').textContent=title;byId('book-body').innerHTML=body;byId('book-actions').innerHTML=buttons;
     if(!byId('book').open)byId('book').showModal();
+    byId('book').scrollTop=0;
   }
   const fileInput=byId('save-file');
   let pendingSave=null;
@@ -556,7 +565,7 @@
     }
     else if(name==='read')say(byId('panel').innerText.replace('听一听 ♪',''),true);
     else if(name==='hear'){
-      const prompts=Array.from(document.querySelectorAll('.outing-card'),card=>card.innerText).join('。');
+      const prompts=Array.from(document.querySelectorAll('.outing-card,.story-panel'),card=>card.innerText).join('。');
       say(byId('world-title').textContent+'。'+byId('world-copy').textContent+prompts,true);
     }
     else if(name==='hearHint')say(guide()[1],true);
@@ -569,14 +578,30 @@
       const item=name.slice(5);dialog.close();const result=perform('equip:'+item);
       byId('world-guide').textContent=result?.ok&&item.endsWith('Seed')?'种子包拿好了。去一块空地，把种子撒进土里。':result?.message||'';
     }
-    else if(name==='diary')book('我的成长','小满的手记','<p>'+state.age+' 岁 · 做过 '+Object.values(state.meals).filter(Boolean).length+' 道家常菜</p>'+state.memories.map(text=>'<div class="memory">'+esc(text)+'</div>').join(''));
+    else if(name==='diary')book('我的成长','小满的手记',button('journeys','翻开生活清单')+'<p>'+state.age+' 岁 · 做过 '+Object.values(state.meals).filter(Boolean).length+' 道家常菜</p>'+state.memories.map(text=>'<div class="memory">'+esc(text)+'</div>').join(''));
     else if(name==='settings')settings();
     else if(name==='assist'){
       world.dismiss();prefs.assisted=!prefs.assisted;storePrefs();assistView();applyView();render();
     }
-    else if(name==='locations'){
+    else if(name==='showCampus'){
+      useWorld();world.dismiss();
+      if(prefs.picture||graphicsFailed||!scene?.showCampus())tool('locations');
+      else{areaDisplay('school');byId('world-guide').textContent='春芽小学到了！点钟楼进小兔班，或点教学楼导览选房间。';}
+    }
+    else if(name==='journeys'){
+      book('小满的生活手记 · 第 '+state.day+' 天','今天想试试哪件事？',album.list(state,world.labels),button('atlas','小镇地图')+button('close','合上',true));
+    }
+    else if(name.startsWith('startStory-')){
+      const id=name.slice('startStory-'.length),c=game.journeys.card(state,id);
+      if(!c)return;
+      dialog.close();useWorld();world.travel(c.place,undefined,id);
+    }
+    else if(name==='locations'||name==='atlas'||name==='rooms'){
       const groups=locationGroups.map(([name,ids])=>'<section class="location-list"><h3>'+name+'</h3><div class="shelf">'+ids.filter(id=>world.labels[id]).map(id=>button('walk-'+id,world.symbols[id]+' '+world.labels[id])).join('')+'</div></section>');
-      book('地点导航','小满想去哪儿？',groups.join(''));
+      const inside=name==='rooms';
+      const tabs='<div class="atlas-tabs">'+button('atlas','老街和校园',!inside)+button('rooms','教学楼里面',inside)+button('journeys','生活清单')+button('close','合上')+'</div>';
+      const quick='<div class="outings-row">'+album.outings.map(id=>button('walk-'+id,world.symbols[id]+world.labels[id])).join('')+'</div>';
+      book('地点导航 · 点图中的名字就能出发',inside?'春芽小学 · 教学楼':'小满想去哪儿？',tabs+album.map(inside,world.labels)+quick+'<div class="all-places">'+groups.join('')+'</div>');
     }
     else if(name.startsWith('walk-')){
       dialog.close();if(prefs.assisted){prefs.assisted=false;storePrefs();assistView();applyView();}visit(name.slice(5));
