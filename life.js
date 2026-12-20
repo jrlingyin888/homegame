@@ -28,15 +28,63 @@
     ['面包铺的姐姐','想做一盘蛋糕。',{egg:2},5]
   ];
   const order=s=>orders[(s.day-1)%orders.length];
+  // Each card is either a question with a hint, or a choice of two story endings.
+  const outings={
+    math:{name:'数学课',minutes:30,rounds:[
+      {icon:'apple',prompt:'树下有 2 颗苹果，又落下 3 颗。一共有几颗？',choices:['4 颗','5 颗','6 颗'],answer:1,hint:'从 2 往后数三下，3、4……',story:'我用苹果摆出了 2 + 3 = 5。'},
+      {icon:'bread',prompt:'面包铺有 8 个面包，卖了 2 个，还剩几个？',choices:['6 个','7 个','10 个'],answer:0,hint:'从 8 倒着数两下试试。',story:'面包少了两个，8 减 2 还剩 6。'},
+      {icon:'coop',prompt:'3 只小鸡排成一队，一共有几只脚？',choices:['3 只','5 只','6 只'],answer:2,hint:'每只小鸡都有两只脚，两只两只地数。',story:'我和同桌一起数，2、4、6，三只小鸡有六只脚！'}
+    ]},
+    nature:{name:'自然课',minutes:25,rounds:[
+      {icon:'fields',prompt:'哪一种菜要从泥土里拔出来？',choices:['番茄','胡萝卜','茄子'],answer:1,hint:'找一找，我们吃的是哪种菜的根？',story:'胡萝卜的叶子在地面上，橙色的根藏在土里。'},
+      {icon:'rain',prompt:'下雨了，菜地的泥土湿透了，今天该怎么做？',choices:['多浇水','挖出种子','收起水壶'],answer:2,hint:'雨水已经帮我们浇过地啦。',story:'下过雨，我把水壶放回了架子。'},
+      {icon:'yard',prompt:'花丛里谁会帮苹果花传粉？',choices:['蜜蜂','小鱼','小羊'],answer:0,hint:'它嗡嗡地从这朵花飞到那朵花。',story:'蜜蜂身上沾了金黄的花粉，飞向下一朵苹果花。'}
+    ]},
+    drawing:{name:'彩粉笔画',minutes:15,rounds:[
+      {icon:'yard',prompt:'想画嫩绿的叶子。黄色和蓝色叠起来像哪种颜色？',colors:['#f9cd47','#5ba7dc'],choices:['橙色','紫色','绿色'],answer:2,hint:'看看花园里小树新长的叶子。',story:'我把蓝色和黄色叠在一起，画出了一片春天的绿叶。'},
+      {icon:'fields',prompt:'给胡萝卜涂色。红色和黄色叠起来像哪种颜色？',colors:['#e76b5c','#f9cd47'],choices:['橙色','绿色','紫色'],answer:0,hint:'想一想橘子的颜色。',story:'红色和黄色变成了橙色，胡萝卜从画里冒出头来。'},
+      {icon:'rain',prompt:'给茄子涂色。蓝色和红色叠起来像哪种颜色？',colors:['#5ba7dc','#e76b5c'],choices:['绿色','紫色','橙色'],answer:1,hint:'和紫葡萄穿的外衣很像。',story:'蓝色和红色叠成了紫色，茄子穿上了新外衣。'}
+    ]},
+    visit:{name:'拜访林奶奶',minutes:20,icon:'street',
+      prompt:'咚咚咚！奶奶捧出一本旧相册。你想听哪张照片里的故事？',
+      choices:['花田里的草帽','溪边的纸船'],
+      stories:['奶奶小时候也爱跑。一阵风吹走了她的草帽，小狗从花田里叼了回来。','奶奶把愿望写在纸船上。船漂到桥下，爷爷在另一头接住了它。']},
+    host:{name:'请邻居做客',minutes:20,icon:'home',
+      prompt:'铺好小桌布，摆上两只小杯子。今天想请谁来家里玩？',
+      choices:['请林奶奶喝茶','和朵朵折纸'],
+      stories:['我给林奶奶倒了一杯温茶，她教我用手指在桌上敲出下雨的声音。','朵朵来做客，我们把两张彩纸折成小鸟，一起挂在窗边。']},
+    reading:{name:'树下读绘本',minutes:15,icon:'diary',
+      prompt:'故事里，小兔捡到了一颗会发光的种子。下一页，你想让它去哪儿？',
+      choices:['种在窗台上','送给迷路的小鹿'],
+      stories:['小兔的窗台开出一朵月亮花。夜里，飞蛾围着它跳起了舞。','小鹿把种子挂在角上，一路照亮了回家的小路。']}
+  };
+  function outing(s,id){
+    if(!Object.hasOwn(outings,id))return null;
+    const {rounds,...card}=outings[id];
+    return rounds?{...card,...rounds[(s.day-1)%rounds.length]}:card;
+  }
+  const limits={full:18,water:26,energy:25};
+  const careNames={full:'吃饭',water:'喝水',energy:'休息'};
+  const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
+  function blocked(l,type,value){
+    const low=needs(l);
+    if(!low.length)return '';
+    if(low.includes('full')&&(
+      type==='wash'&&l.clean<=60||type==='eat'&&!['milk','lemonade'].includes(value)
+    ))return '';
+    if(low.includes('water')&&type==='drink')return '';
+    if(low.includes('energy')&&(type==='pause'||type==='rest'))return '';
+    return '小满需要先'+low.map(k=>careNames[k]).join('、')+'，照顾好自己再继续吧。';
+  }
   const zero=keys=>Object.fromEntries(Object.keys(keys).map(k=>[k,0]));
   const fresh=all=>({
     minute:450,full:38,water:70,energy:96,clean:100,portions:zero(all),
     eaten:0,glasses:0,spent:0,earned:0,fruit:2,line:'basket',dryAt:0,
     letter:'post',friend:false,order:false,played:false,helped:false,music:false,
-    log:[]
+    log:[],outings:{}
   });
   const has=(o,k)=>Object.hasOwn(o,k);
-  function valid(data,all){
+  function valid(data,all,day=1){
     if(!data||typeof data!=='object')return false;
     const count=x=>Number.isSafeInteger(x)&&x>=0;
     return ['minute','eaten','glasses','spent','earned','fruit','dryAt'].every(k=>count(data[k]))
@@ -44,6 +92,11 @@
       &&['full','water','energy','clean'].every(k=>count(data[k])&&data[k]<=100)
       &&['order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
       &&['post','bag','sent'].includes(data.letter)&&['basket','line','folded'].includes(data.line)
+      &&data.outings&&typeof data.outings==='object'&&!Array.isArray(data.outings)
+      &&Object.entries(data.outings).every(([id,n])=>{
+        const card=outing({day},id);
+        return card&&count(n)&&n<card.choices.length&&(card.answer===undefined||n===card.answer);
+      })
       &&data.portions&&Object.keys(all).every(k=>count(data.portions[k]))
       &&Object.keys(data.portions).every(k=>has(all,k))
       &&Array.isArray(data.log)&&data.log.length<=16&&data.log.every(row=>typeof row==='string');
@@ -123,15 +176,30 @@
         if(dish)l.portions[value]-=n;
         else if(value!=='porridge')ingredientSources(s,value).find(src=>src[value]>0)[value]--;
         const title=dish?recipes[value].name:value==='porridge'?'家里的白粥':names[value];
+        // Soup can top up water and energy, but cannot replace a needed drink or nap.
+        const low=needs(l);
         pass(s,10*n);
         l.full=cap(l.full+(dish?(drink?3:29):snack[value])*n);
-        l.water=cap(l.water+(drink?36:['soup','stew','porridge','apple'].includes(value)?10:0)*n);
-        l.energy=cap(l.energy+(drink?3:8)*n);l.eaten+=n;
+        if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','porridge','apple'].includes(value)?10:0)*n);
+        if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
+        l.eaten+=n;
         memory(s,'餐桌手记 · 我会听肚子的声音，想先尝一小份也可以。');
         return note((drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
       }
       case 'wash':pass(s,5);l.clean=100;return note('抹上肥皂，搓搓手心、手背和指缝，冲干净啦');
       case 'pause':pass(s,30);l.energy=cap(l.energy+35);return note('闭眼休息了半小时，精神好多了');
+      case 'outing':{
+        const card=outing(s,value);
+        if(!card||!Number.isInteger(slot)||!card.choices[slot])return no('挑一个喜欢的选项吧。');
+        if(has(l.outings,value))return no('今天已经做过啦，明天再来吧。');
+        if(card.answer!==undefined&&slot!==card.answer)return no(card.hint);
+        const story=card.story||card.stories[slot];
+        l.outings[value]=slot;
+        pass(s,card.minutes,1,value==='drawing'?10:0);
+        memory(s,card.name+' · '+story);
+        record(s,card.name+' · '+card.choices[slot]);
+        return ok(story);
+      }
       case 'activity':{
         if(value==='bath'){pass(s,15);l.clean=100;return note('洗了澡，手和脸都干干净净');}
         if(value==='ball'||value==='hopscotch'){
@@ -180,7 +248,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={names,prices,sale,stalls,origins,recipes,stores,order,time,fresh,valid,act,after,morning};
+  const api={names,prices,sale,stalls,origins,recipes,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

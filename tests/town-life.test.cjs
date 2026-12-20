@@ -13,8 +13,9 @@ function reject(s,...args){
 }
 test('active play can leave Xiaoman hungry. Eating, drinking and washing need no coins',()=>{
   let s=g.fresh(0);s.coins=0;
-  for(let i=0;i<7;i++)s=step(s,'activity','ball');
-  assert.ok(s.life.full<10);assert.ok(s.life.water<50);
+  for(let i=0;i<4;i++)s=step(s,'activity','ball');
+  assert.ok(s.life.full<18);assert.ok(s.life.water<50);
+  reject(s,'activity','ball');
   const tired=s.life.energy;
   s.life.clean=50;
   reject(s,'eat','porridge');
@@ -59,6 +60,8 @@ test('harvested produce has a complete sow, tend, harvest, storage and meal path
     reject(s,'compost',null,13);
     s=step(s,'equip','can');
     for(let i=0;i<g.capacity[kind];i++){
+      if(s.life.clean<=60)s=step(s,'wash');
+      s=step(s,'eat','porridge');
       if(!g.rains(s))s=step(s,'water',null,13);
       s=step(s,'rest');
     }
@@ -90,6 +93,7 @@ test('change is credited just once, only for a complete fresh order. The purse b
 test('mail, sunshine, promises and birthdays respond to what happened',()=>{
   let s=g.fresh(0);reject(s,'give');
   s=step(s,'letter');s=step(s,'rest');s=step(s,'give');reject(s,'give');
+  s=step(s,'eat','porridge');
   s=step(s,'hang');reject(s,'fold');
   s=step(step(s,'pause'),'pause');s=step(s,'fold');
   s=step(step(s,'invite'),'activity','hopscotch');assert.ok(s.life.played);

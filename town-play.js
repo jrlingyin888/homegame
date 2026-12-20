@@ -1,12 +1,25 @@
 (function(){
   'use strict';
   const rules=window.YardRules,life=rules.life;
-  const labels={stairs:'二楼楼梯',attic:'阁楼楼梯',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
+  const labels={school:'小镇学校',neighborHome:'林奶奶家',chalk:'彩粉笔画',bench:'读书长椅',
+    stairs:'二楼楼梯',attic:'阁楼楼梯',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
     bakery:'麦香面包铺',dairy:'鲜奶铺',grain:'米铺',fruit:'水果摊',fish:'鲜鱼摊',fair:'我的小摊',neighbor:'林奶奶',child:'朵朵',postman:'邮递员',puppy:'小花狗'};
-  const symbols={stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
+  const symbols={school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
+    stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
     bakery:'🍞',dairy:'🥛',grain:'🌾',fruit:'🍎',fish:'🐟',fair:'🧺',neighbor:'👵',child:'👧',postman:'✉️',puppy:'🐕'};
   const dishArt=kind=>({soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
   const art=(item)=>window.townArt(dishArt(item)||item);
+  const activities={school:['math','nature'],neighborHome:['visit'],home:['host'],chalk:['drawing'],bench:['reading']};
+  function activityCard(s,id){
+    const card=life.outing(s,id),choice=s.life.outings[id],done=choice!==undefined;
+    const heading='<header>'+art(done?'star':card.icon)+'<strong>'+card.name+'</strong><small>'+
+      (done?'✓ 今天完成啦':card.minutes+' 分钟')+'</small></header>';
+    const swatches=card.colors?'<div class="chalk-colors">'+card.colors.map(c=>'<i style="background:'+c+'"></i>').join(' + ')+' = ？</div>':'';
+    const options=card.choices.map((label,i)=>'<button data-v-action="outing:'+id+':'+i+'">'+label+'</button>').join('');
+    const body=done?'<p>'+(card.story||card.stories[choice])+'</p>':
+      '<p>'+card.prompt+'</p>'+swatches+'<div class="outing-choices">'+options+'</div>';
+    return '<section class="outing-card'+(done?' completed':'')+'">'+heading+body+'</section>';
+  }
   function content(id,s,card,route,mode){
     const l=s.life, cards=[];
     let title=labels[id],copy='';
@@ -14,8 +27,21 @@
     const go=(...ids)=>cards.push(...ids.map(route));
     switch(id){
       case 'home':
-        title='小满的家';copy='厨房和餐桌在一楼。沿木廊去后屋，楼梯上还有新房间。';
+        title='小满的家';copy='客人来了，请进屋坐一坐！';
         go('table','kitchen','bedroom','bath','stairs','attic');break;
+      case 'school':
+        title='小兔班的课堂';
+        copy=activities.school.every(key=>Object.hasOwn(l.outings,key))?'放学啦！一起去操场画画吧。':'上课啦！选一节喜欢的课，点一点你的答案。';
+        go('chalk','bench');break;
+      case 'neighborHome':
+        title='到林奶奶家串门';copy='“小满来啦！快进来，坐到奶奶身边。”';
+        go('neighbor','home');break;
+      case 'bench':
+        title='长椅上的故事书';copy='翻开书，给这个故事选一个结尾吧。';
+        go('school','neighborHome');break;
+      case 'chalk':
+        title='操场上的调色课';copy='拿两支粉笔，在地上画出春天的颜色。';
+        go('school','bench');break;
       case 'table':{
         title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
 
@@ -55,7 +81,7 @@
         copy=l.letter==='sent'?'谢谢你，小满！信里说我的老朋友要来小镇玩。':l.letter==='bag'?'是给我的信吗？咱们对一对信封上的名字。':'我是林奶奶，住在街角。今天有我的信吗？';
         if(l.letter==='bag')add('give','把信交给林奶奶','收信人 · 林奶奶',false,true);
         if(l.letter==='post')go('postman');
-        go('child','fair');break;
+        go('neighborHome','home','child','fair');break;
       case 'postman':
         copy=l.letter==='sent'?'今天的信送到了，辛苦啦。':l.letter==='bag'?'信放在小篮子里了，找林奶奶签收吧。':'给林奶奶的信到了。愿意跟我一起送过去吗？';
         if(l.letter==='post')add('letter','接过信封','收信人 · 林奶奶',false,true);
@@ -90,6 +116,7 @@
     const reset=()=>{packed={};change=false;orderDay=0;note=0;};
     function view(id){
       const s=stateOf(),l=s.life;
+      if(activities[id])return activities[id].map(kind=>activityCard(s,kind)).join('');
       if(id==='piano'){
         return '<div class="song">小星星　'+melody.map((n,i)=>'<b class="'+(i===note?'next-note':i<note?'done-note':'')+'">'+(n+1)+'</b>').join('')+'</div><div class="keyboard">'+Array.from({length:7},(_,i)=>'<button data-v-action="note:'+i+'">'+(i+1)+'</button>').join('')+'</div>';
       }
@@ -107,7 +134,7 @@
           if(!count&&!['porridge','water'].includes(k))return '';
           return plate(({water:'喝水',porridge:'家里的粥'})[k]||rules.names[k]+' × '+count,art(k),k==='water'?'sip':'taste:'+k+':1',k==='water'?l.water===100:dirty||full&&k!=='milk');
         }).join('');
-        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
+        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'快饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
       }
       if(id==='orchard')return '<div class="apple-tree">'+Array.from({length:l.fruit},(_,i)=>'<button data-v-action="pluck" aria-label="摘苹果 '+(i+1)+'">'+art('apple')+'</button>').join('')+'</div>';
       if(id==='telescope')return '<div class="lens">'+art(rules.rains(s)?'rain':l.minute>=1170?'moon':'home')+'</div>';
@@ -130,7 +157,9 @@
     function handle(id,action,arg,count){
       const s=stateOf();
       function save(code){const result=commit(code);setMessage(result.message);return result.ok;}
-      if(id==='table'){
+      if(action==='outing'&&activities[id]?.includes(arg)){
+        if(save('outing:'+arg+':'+count))setMessage('已经写进手记啦！');
+      }else if(id==='table'){
         if(action==='clean')save('wash');
         else if(action==='sip')save('drink');
         else if(action==='taste')save('eat:'+arg+':'+count);

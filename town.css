@@ -141,3 +141,55 @@ body:has(#interact:not([hidden])) #life-thought{display:none}
 .feeling i{display:block;background:#ed9741;height:100%;border-radius:12px}
 #world-vignette .table-tray>button{display:flex;align-items:center;width:100%;justify-content:center;gap:12px;background:#d9f1ee;color:#225d51;margin-bottom:6px}
 #world-vignette .table-tray>button svg{font-size:32px;margin:0}
+
+/* The music control also stays in reach outside the settings page. */
+#music-toggle{color:var(--evergreen)}
+#music-toggle[aria-pressed="true"] .mute-line{display:none}
+#music-toggle[aria-pressed="false"]{color:#887761}
+.sound-options,.save-options,#care-actions{display:grid;gap:8px}
+.sound-options button,.save-options,#care-actions button{align-items:center}
+.sound-options button,#care-actions button{display:flex;gap:12px;padding:9px 14px;text-align:left}
+.sound-options span{margin-left:auto;padding:3px 11px;font-size:.86rem;border-radius:20px;background:#efe6d5;color:#66533d}
+.sound-options [aria-pressed="true"] span{background:var(--evergreen);color:white}
+.save-card{margin:18px 0 12px;padding:15px;border-radius:18px;background:#f6ecd4}
+.save-card p{font-size:.93rem;margin:0 0 10px}
+.save-card small,.save-card strong,#care-actions small{display:block}
+.save-card small,#care-actions small{color:var(--muted);font-weight:500;line-height:1.5}
+.save-card small:not(:first-child){margin-top:10px}
+.save-options{grid-template-columns:1fr 1fr}
+.play-help{font-size:.93rem}
+.play-help summary{cursor:pointer;font-weight:600;padding:6px}
+.restart-link{margin-right:auto;background:transparent;border:0;color:var(--cinnabar);font-size:.9rem}
+#care-actions .town-art{font-size:46px}
+#care-actions button{background:#fff2d8;border-color:#e7c896}
+#care-actions button:hover{background:#f6e2bc}
+#care-actions [data-act="drink"],#care-actions [data-act="wash"]{background:#e2f3f6;border-color:#aacfd4}
+#care-actions [data-act="pause"]{background:#ede8fa;border-color:#c4b9de}
+#care .dialog-actions{justify-content:space-between}
+#care .dialog-actions button{font-size:.9rem;background:transparent;border:0;color:var(--evergreen)}
+@media(max-width:360px){
+  .pockets button{min-inline-size:32px}
+  .pockets [data-tool="ledger"] .town-art{display:none}
+}
+
+.outing-card{padding:12px 14px;background:#fff5da}
+.outing-card header,.outing-choices,.chalk-colors{display:flex;align-items:center;gap:8px}
+.outing-card header small{margin-left:auto;font-weight:600}
+.outing-card header svg{font-size:36px}
+.outing-card p{font-size:.92rem;line-height:1.6;margin:6px 0 0}
+.outing-choices{margin-top:10px}
+.outing-choices button{flex:1;padding:6px 4px;font-size:.89rem;background:#fffdf3;color:#364e41}
+.outing-choices button:hover{background:#ffedac}
+#interact[data-object="school"] #world-vignette{border:4px solid #c99662}
+#interact[data-object="school"] .outing-card{background:#285d4d;color:#fffced}
+#interact[data-object="school"] .outing-card+.outing-card{border-top:1px dashed #fff6ce8c}
+#interact[data-object="school"] .outing-card small{color:#ffdc8b}
+.outing-card.completed{background:#e7efd9}
+.chalk-colors{justify-content:center;gap:14px;margin:10px auto;font-weight:700}
+.chalk-colors i{width:28px;height:28px;border:2px solid #60402c52;border-radius:50%;box-shadow:inset 0 2px 1px #fff6}
+@media(min-width:821px) and (max-width:980px){
+  #districts button{padding:5px 8px}
+}
+@media(max-width:360px){
+  #districts .town-art{font-size:28px}
+}

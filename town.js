@@ -4,7 +4,7 @@
 
   window.makeEastTown = function ({
     T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
-    walkable,clearLine,findPath,passAround,approachAngle,begin,feet
+    walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor
   }) {
     const pi=Math.PI, tau=2*pi, sides=[-1,1], floor=.12;
     const blocks=[], spots={}, residents=new Map(), walkers=[], cutaways=[];
@@ -349,10 +349,12 @@
     solid(19,-2.85,2.63,1.074);
     spots.fair={stand:[19,-3.86],yaw:0,anchor:[19,1.15,-2.81]};
 
-    // Two walk-in cottages. The front walls and roof lift together, leaving
+    // A cottage and a schoolhouse. The front walls and roof lift together, leaving
     // a fully furnished floor at lawn height, with a 2.06-wide doorway.
     function cottage(x,kids) {
-      const z=5.58, inside=piece(world,x,0,z), shell=piece(world,x,0,z);
+      const id=kids?'school':'neighborHome';
+      const z=5.58, inside=piece(world,x,0,z,id), shell=piece(world,x,0,z,id);
+      spots[id]={stand:[x,z+.82],yaw:kids?pi:-2.02,anchor:[x,2.86,z+1.72]};
       const roof=kids?'#4e8789':'#bc5741', tile=kids?'#72a7a3':'#df7959';
       const trim=kids?'#dea046':'#88a875', walls=kids?'#fce6ad':'#ffe2c3';
       cover(shell,x,z,4.91,3.43,3.67);
@@ -361,7 +363,7 @@
       box(inside,0,.118,.54,2.42,.009,1.48,trim);
       box(inside,0,.126,.54,2.24,.007,1.29,kids?'#85beb8':'#f1ac8d');
       for (const i of [-1,0,1]) box(inside,i*.65,.132,.54,.269,.004,.269,C.cream).rotation.y=pi/4;
-      const back=piece(world,x,0,z);
+      const back=piece(world,x,0,z,id);
       cover(back,x,z-1.34,4.58,.41,2.51);
       box(back,0,1.26,-1.46,4.58,2.34,.17,walls);
       box(back,0,1.56,-1.34,1.75,1.15,.087,C.edge);
@@ -412,7 +414,39 @@
       box(shell,chimney,3.82,-.82,.57,.15,.65,C.cream,.027);
       cyl(shell,0,2.862,1.57,.333,.333,.13,trim,18).rotation.x=pi/2;
       cyl(shell,0,2.862,1.65,.24,.24,.067,'#ffefb5',18).rotation.x=pi/2;
-      for (const angle of [0,pi/2]) box(shell,0,2.862,1.7,.05,.524,.055,trim).rotation.z=angle;
+      if(kids){
+        // A clock and swallowtail flag distinguish the school from the neighbour's house.
+        cyl(shell,0,2.86,1.74,.434,.434,.12,C.edge,24).rotation.x=pi/2;
+        cyl(shell,0,2.86,1.82,.37,.37,.08,chalk,24).rotation.x=pi/2;
+        for(let i=0;i<12;i++)bead(shell,.31*Math.sin(i*pi/6),2.86+.31*Math.cos(i*pi/6),1.87,.022,.022,.02,C.edge);
+        twig(shell,[0,2.86,1.89],[0,3.12,1.89],.028,.028,C.edge);
+        twig(shell,[0,2.86,1.89],[-.18,2.74,1.89],.032,.032,C.edge);
+        bead(shell,0,2.86,1.9,.055,.055,.031,berry);
+        cyl(shell,0,4.29,.35,.035,.05,1.53,C.oak);
+        bead(shell,0,5.08,.35,.103,.103,.103,C.gold);
+        for(let j=-4;j<=4;j++){
+          const w=.82+Math.abs(j)*.072;
+          box(shell,w/2,4.59+j*.073,.35,w,.076,.049,berry);
+        }
+        const crest=group(shell,.36,4.59,.39);
+        crest.rotation.x=pi/2;flower(crest,0,0,0,.2,butter);
+        box(back,0,1.62,-1.078,2.03,1.27,.12,C.oak,.04);
+        box(back,0,1.62,-1,1.86,1.10,.045,'#32665b');
+        box(back,0,1.04,-.92,2.08,.073,.22,C.lightWood);
+        // White chalk: 1 + 1 = 2.
+        for(const u of [-.72,-.02])box(back,u,1.64,-.965,.048,.39,.018,chalk);
+        for(const angle of [0,pi/2])box(back,-.37,1.64,-.965,.043,.24,.018,chalk).rotation.z=angle;
+        for(const v of [1.58,1.7])box(back,.29,v,-.965,.21,.042,.018,chalk);
+        for(const v of [1.46,1.64,1.82])box(back,.67,v,-.965,.24,.043,.018,butter);
+        for(const s of sides)box(back,.67+s*.10,1.64+s*.09,-.965,.043,.19,.018,butter);
+        box(inside,0,.77,-.49,1.24,.10,.64,C.lightWood,.032);
+        for(const s of sides)box(inside,.49*s,.42,-.49,.11,.67,.51,C.oak);
+        apple(inside,.30,.972,-.48,berry);
+        box(inside,-.23,.86,-.47,.40,.075,.32,denim,.02).rotation.y=-.2;
+        solid(x,z-.49,1.24,.64);
+      }else{
+        for (const angle of [0,pi/2]) box(shell,0,2.862,1.7,.05,.524,.055,trim).rotation.z=angle;
+      }
       // A reading chair, a low shelf, and a different collection in each room.
       box(inside,-1.43,.424,-.84,.99,.46,.91,trim,.104);
       box(inside,-1.43,.787,-1.144,1.01,1.09,.289,trim,.107);
@@ -478,7 +512,8 @@
     box(mail,0,1.29,.229,.43,.064,.029,C.darkWood);
     box(mail,0,1.12,.231,.201,.112,.022,chalk);
     solid(14.39,8.49,.61,.445);
-    const bench=group(green,15.26,0,10.99);
+    const bench=piece(world,15.26,0,10.99,'bench');
+    spots.bench={stand:[15.26,11.96],yaw:pi,anchor:[15.26,.74,11.04]};
     for (const s of sides) {
       for (const z of [-.217,.217]) box(bench,s*.91,.35,z,.123,.51,.108,C.jade);
       box(bench,s*.91,.76,-.219,.118,.923,.094,C.jade);
@@ -488,6 +523,12 @@
       box(bench,0,.969+i*.163,-.16,2.325,.133,.078,C.plank,.022);
     }
     solid(15.26,10.99,2.33,.66);
+    for(const s of sides){
+      const page=group(bench,s*.18,.70,.07);page.rotation.z=s*.18;
+      box(page,0,0,0,.365,.06,.426,berry,.018);
+      box(page,0,.05,0,.344,.06,.394,chalk);
+      for(const v of [-.09,0,.09])box(page,0,.084,v,.232,.009,.022,denim);
+    }
     // The kennel has a matching little tiled roof and a refillable bowl.
     const kennel=group(green,17.61,.091,12.46);
     box(kennel,0,.467,0,1.25,.934,1.19,C.lightWood,.036);
@@ -503,10 +544,12 @@
     water.visible=false;
     solid(18.74,13.25,.56,.56,.12);
     // Chalk in the play yard is flat. Children and pets can cross it freely.
-    pavingFlower(green,21.79,12.44,1.16,'#d8837c');
+    const chalkCourt=piece(world,0,0,0,'chalk');
+    spots.chalk={stand:[21.79,13.71],yaw:pi,anchor:[21.79,.13,12.44]};
+    pavingFlower(chalkCourt,21.79,12.44,1.16,'#d8837c');
     for (let i=0;i<9;i++) {
       const a=i*tau/9;
-      const petal=box(green,21.79+1.51*Math.sin(a),.106,12.44+1.51*Math.cos(a),.27,.024,.27,[chalk,butter,mint][i%3]);
+      const petal=box(chalkCourt,21.79+1.51*Math.sin(a),.106,12.44+1.51*Math.cos(a),.27,.024,.27,[chalk,butter,mint][i%3]);
       petal.rotation.y=a+pi/4;
     }
 
@@ -680,11 +723,34 @@
       friend.spot.anchor[0]=x;friend.spot.anchor[2]=z;
       friend.wait=1.1;friend.path.length=0;friend.next=1;
     }
-    function step(dt,time,still,target) {
-      if(invited && friend.stops===streetStops && girl.position.x<2 && target!=='child')meetInYard(true);
-      let moved=false;
+    // Borrow the resident's existing model for the scene. Keep their route paused
+    // and put them back at the same waypoint when Xiaoman leaves the room.
+    let hostChoice,visit=null;
+    function updateVisit(room,target){
+      if(visit&&target===visit.person.id)return false;
+      const id=room==='neighborHome'?'neighbor':room==='home'?['neighbor','child'][hostChoice]:null;
+      if(!visit&&!id||visit&&visit.room===room&&visit.person.id===id)return false;
+      if(visit){
+        const {person,position,yaw}=visit;
+        person.root.position.copy(position);person.root.rotation.y=yaw;
+        person.spot.anchor=[position.x,person.height,position.z];
+        visit=null;
+      }
+      if(id){
+        const person=residents.get(id),p=person.root.position;
+        visit={room,person,position:p.clone(),yaw:person.root.rotation.y};
+        if(room==='home')p.set(-2.68,houseFloor,.48);
+        else p.set(15.08,floor,5.99);
+        person.root.rotation.y=Math.atan2(girl.position.x-p.x,girl.position.z-p.z);
+        person.spot.anchor=[p.x,p.y-floor+person.height,p.z];
+      }
+      return true;
+    }
+    function step(dt,time,still,target,room) {
+      let moved=updateVisit(room,target);
+      if(invited && friend.stops===streetStops && girl.position.x<2 && target!=='child'&&visit?.person!==friend)meetInYard(true);
       for (const a of walkers) {
-        const engaged=a.id && target===a.id, p=a.root.position;
+        const engaged=a.id && (target===a.id||visit?.person===a), p=a.root.position;
         const resting=a===puppy && water.visible && !engaged && Math.hypot(p.x-byBowl[0],p.z-byBowl[1])<.02;
         const travel=still || engaged || resting?0:advance(a,dt);
         if (travel && a.id) moved=true;
@@ -761,6 +827,7 @@
       return selected;
     }
     function update(life) {
+      hostChoice=life?.outings?.host;
       invited=!!life?.friend;played=!!life?.played;
       if(!invited && friend.stops===playStops)meetInYard(false);
       postman.letter.visible=!life || life.letter==='post';

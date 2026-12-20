@@ -7,7 +7,7 @@
   const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const read=name=>{try{return localStorage.getItem(name);}catch{return null;}};
   const save=(name,value)=>{try{localStorage.setItem(name,value);return true;}catch{return false;}};
-  let prefs={voice:false,sound:false,picture:false,started:false,assisted:false};
+  let prefs={voice:false,sound:false,music:true,picture:false,started:false,assisted:false};
   try {const stored=JSON.parse(read(prefsKey));for(const name of Object.keys(prefs)) if(typeof stored?.[name]==='boolean')prefs[name]=stored[name];} catch {}
   let lastRaw=read(key);
   let state=lastRaw===null?game.firstMorning():game.restore(lastRaw), place='home', tab='buy', animalTab='yard', notice='', scene=null, graphicsFailed=false;
@@ -20,7 +20,8 @@
     ['二楼与阁楼',['stairs','piano','attic','telescope','downstairs']],
     ['花园',['orchard','well','laundry','hopscotch','ball','ginger','tux']],
     ['沿街店铺和集市',['fair','market','produce','poultry','bakery','dairy','grain','fruit','fish']],
-    ['街坊邻居',['postman','neighbor','child','puppy']],
+    ['学校和操场',['school','chalk','bench']],
+    ['街坊邻居',['neighborHome','postman','neighbor','child','puppy']],
     ['田地和农场',['coop','pasture','can',...Array.from({length:game.plotCount},(_,i)=>'bed'+i)]]
   ];
   const assistPlace=id=>/^bed\d+$/.test(id)?'garden':({ginger:'cats',tux:'cats',chair:'home',sofa:'home',table:'home'})[id]||id;
@@ -34,6 +35,18 @@
   const button=(tool,label,primary=false)=>'<button data-tool="'+tool+'"'+(primary?' class="primary"':'')+'>'+label+'</button>';
   const phase=()=>game.phase(state);
   const storePrefs=()=>save(prefsKey,JSON.stringify(prefs));
+  const playMusic=window.makeTownMusic();
+  const musicButton=byId('music-toggle');
+  let interacted=false;
+  function updateMusic(){
+    musicButton.setAttribute('aria-pressed',String(prefs.music));
+    musicButton.title=prefs.music?'关闭背景音乐':'开启背景音乐';
+    playMusic(interacted&&prefs.music&&prefs.started&&!document.hidden);
+  }
+  document.addEventListener('visibilitychange',updateMusic);
+  window.addEventListener('pagehide',()=>playMusic(false));
+  window.addEventListener('pageshow',updateMusic);
+  updateMusic();
   let audio=null, momentTimer=null;
   function feedback(type,value){
     const phrases={greet:value==='ginger'?'🐾 蹭蹭你的手':'🐾 慢慢眨眼睛',water:'💧 泥土湿润了',sow:'🌱 种子睡下了',harvest:'🧺 收成进篮啦',feed:'🌾 添好了水和谷子',collect:'🥚 放进篮子',buy:'🧺 放进篮子',sell:'👛 收到零钱',rest:game.rains(state)?'☂ 新的一天 · 春雨':'☀ 新的一天 · 晴',table:'🥢 三副碗筷',adopt:'🏡 欢迎回家',prep:state.cooking?'🍳 一起做饭':'🍽 上桌啦'};
@@ -88,10 +101,11 @@
     }catch{}
   }
   function guide(){
+    const need=game.life.needs(state.life)[0];
+    if(need)return [need==='energy'?'bedroom':'table','先'+game.life.careNames[need]+'，身体舒服了再出发。'];
     if(state.cooking) return ['kitchen','系好围裙，接着做'+game.recipes[state.cooking.kind].name+'。'];
     if(state.life.clean<=60 && (state.life.full<25 || Object.values(state.life.portions).some(Boolean)))return ['table','回餐桌洗手，再尝一小份。'];
     if(Object.values(state.life.portions).some(Boolean)&&state.life.full<65)return ['table','菜做好啦！到餐桌尝一小份，看看肚子有什么感觉。'];
-    if(state.life.full<18)return ['table','肚子饿了。先回餐桌吃一小份家里的粥吧。'];
     if(state.finished) return ['garden','故事讲完了，院子还在。今天种点自己喜欢的吧。'];
     if(phase()==='tomatoEgg'){
       if(!game.available(state,'tomato')){
@@ -200,12 +214,13 @@
   }
   const art=window.townArt;
   const areas={
-    home:['我家','table',['table','kitchen','fridge','bedroom','bath','study','toys']],
+    home:['我家','table',['table','kitchen','bedroom','home','fridge','bath','study','toys']],
     yard:['花园','orchard',['orchard','well','laundry','ginger','tux','hopscotch','ball']],
     fields:['农田','bed8',['market','can','bed0','bed6','bed8','coop']],
     coop:['农场','pasture',['pasture','coop','market','produce','poultry','can']],
     market:['集市','fair',['fair','bakery','dairy','grain','fruit','fish','produce','poultry','market']],
-    street:['街坊','neighbor',['neighbor','postman','child','puppy']]
+    street:['街坊','neighbor',['neighborHome','neighbor','postman','child','puppy']],
+    school:['学校','school',['school','chalk','bench']]
   };
   const groups=Object.entries(areas);
   const needs=[['full','hunger','饱腹','table'],['water','water','饮水','drink'],['energy','energy','精神','bedroom'],['clean','clean','清洁','bath']];
@@ -221,7 +236,7 @@
     for(const btn of document.querySelectorAll('[data-area]:is(button)'))btn.setAttribute('aria-pressed',String(btn.dataset.area===area));
     for(const btn of document.querySelectorAll('[data-level]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.level)===level));
     const ids=level===2?['piano','attic','downstairs']:level===3?['telescope','downstairs']:areas[area][2];
-    byId('routes').innerHTML=ids.map(id=>'<button data-visit="'+id+'">'+world.labels[id]+'</button>').join('');
+    byId('routes').innerHTML=ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
   }
   function track(id){
@@ -229,7 +244,7 @@
     if(floor>1)return areaDisplay('home',floor);
     if(!id){
       const [x,z]=(byId('yard').dataset.position||'').split(',').map(Number);
-      if(Number.isFinite(z))areaDisplay(x>10?(z>1?'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
+      if(Number.isFinite(z))areaDisplay(x>10?(z>1?x>20?'school':'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
       return;
     }
     if(/^bed\d+$/.test(id)||id==='can')return areaDisplay('fields');
@@ -243,10 +258,15 @@
   function jumpArea(area){
     useWorld();world.dismiss();
     const [name,id]=areas[area];
+    if(area==='school'){
+      areaDisplay(area);
+      if(!prefs.picture&&!graphicsFailed){scene?.setFloor(1);scene?.goDistrict(id);}
+      world.travel(id);return;
+    }
     if(prefs.picture||graphicsFailed){areaDisplay(area);byId('world-guide').textContent='画册里的'+name+'，点上方地点就能去。';return;}
     if(Number(byId('yard').dataset.floor)>1)scene?.setFloor(1);
     if(!scene?.goDistrict(id)){world.travel(id);return;}
-    areaDisplay(area);byId('world-guide').textContent=({home:'点餐桌吃饭，点楼层去二楼和阁楼。',fields:state.day===1&&state.plots[8]?.growth===4?'溪边 9 号的番茄红啦。摘一颗，和鸡蛋一起炒吧。':'点土垄选一块地。种子和水壶都要自己拿。',coop:'点小牧场照料动物，点上面的鸡舍去捡蛋。',market:'点摊位买东西，点中间的小推车摆摊。',yard:'点苹果树摘果子，还能晾衣服、踢球。',street:'找邮递员取信，送到林奶奶手里。'})[area];
+    areaDisplay(area);byId('world-guide').textContent=({home:'到餐桌吃饭，或请邻居来家里做客。',fields:state.day===1&&state.plots[8]?.growth===4?'溪边 9 号的番茄红啦。摘一颗，和鸡蛋一起炒吧。':'点土垄选一块地。种子和水壶都要自己拿。',coop:'点小牧场照料动物，点上面的鸡舍去捡蛋。',market:'点摊位买东西，点中间的小推车摆摊。',yard:'点苹果树摘果子，还能晾衣服、踢球。',street:'红屋顶是林奶奶家，挂小旗的绿屋顶是学校。'})[area];
   }
   function visit(id){
     useWorld();
@@ -261,30 +281,68 @@
     areaDisplay('home',level);
     byId('world-guide').textContent=['','一楼有厨房、卧室，沿木廊可去书房。','坐到琴前，试试弹一首小星星。','把望远镜转向夜空，找找星星。'][level];
   }
+  const care=byId('care');
+  care.addEventListener('cancel',event=>event.preventDefault());
+  function updateCare(low){
+    if(!prefs.started||!low.length){
+      if(care.open){
+        care.close();
+        byId('world-guide').textContent=notice||'现在舒服啦，可以接着玩了。';
+      }
+      return;
+    }
+    if(byId('book').open)return;
+    const l=state.life,buttons=[];
+    const offer=(code,icon,label,detail)=>buttons.push('<button data-act="'+code+'">'+art(icon)+'<span>'+label+'<small>'+detail+'</small></span></button>');
+    const title=low.length>1?'先照顾一下我吧':({full:'咕噜，肚子饿啦！',water:'我口渴了！',energy:'我有点困了…'})[low[0]];
+    const copy='我需要'+low.map(k=>game.life.careNames[k]).join('、')+'。等我舒服了，我们再接着玩吧。';
+    if(low.includes('water'))offer('drink','water','喝水','喝一杯凉白开');
+    if(low.includes('full')){
+      if(l.clean<=60)offer('wash','clean','先洗手','洗掉小手上的泥，就能吃饭了');
+      else{
+        offer('eat:porridge','porridge','吃一碗白粥','家里一直有，不花零钱');
+        for(const [kind,count] of Object.entries(l.portions)){
+          if(count&&kind!=='lemonade')offer('eat:'+kind,'hunger','吃'+game.recipes[kind].name,'还剩 '+count+' 份');
+        }
+        for(const kind of ['bread','apple']){
+          const count=game.available(state,kind);
+          if(count)offer('eat:'+kind,kind,'吃'+game.names[kind],'还剩 '+count+' 份');
+        }
+      }
+    }
+    if(low.includes('energy'))offer('pause','moon','休息一会儿','小睡半小时');
+    byId('care-title').textContent=title;
+    byId('care-copy').textContent=copy;
+    byId('care-actions').innerHTML=buttons.join('');
+    if(!care.open){care.showModal();say(title+copy);}
+    else byId('care-actions').firstElementChild.focus();
+  }
   function updateLife(){
     const l=state.life,night=l.minute>=1170,rain=game.rains(state);
+    const low=game.life.needs(l);
     const sky=rain?'rain':night?'moon':'time';
     if(lastSky!==sky){byId('sky').innerHTML=art(sky);lastSky=sky;}
     byId('town-time').textContent=game.life.time(l.minute);
     byId('town-day').textContent='第 '+state.day+' 天 · '+(rain?'雨':night?'夜':'晴');
     byId('money').textContent=state.coins+' 元';
     const status={
-      full:l.full<18?'饿啦':l.full<42?'有点饿':l.full>=85?'饱啦':'饱腹',
-      water:l.water<26?'渴啦':'饮水',
-      energy:l.energy<25?'困啦':'精神',
+      full:low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹',
+      water:low.includes('water')?'渴啦':'饮水',
+      energy:low.includes('energy')?'困啦':'精神',
       clean:l.clean<=60?'洗洗手':'清洁'
     };
     for(const [k,,label] of needs){
       const el=document.querySelector('[data-need="'+k+'"]');
       el.querySelector('em').style.width=l[k]+'%';el.querySelector('b').textContent=status[k];
-      el.classList.toggle('need-low',k==='clean'?l.clean<=60:l[k]<26);
+      el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
       el.setAttribute('aria-label',label+' '+l[k]+'，'+({full:'到餐桌吃饭',water:'喝一杯水',energy:'去休息',clean:'去洗澡'})[k]);
     }
-    const text=l.minute>=1250?'天晚了，去卧室睡一觉吧。':l.full<23?'咕噜，肚子饿了。去餐桌看看吧。':l.water<23?'口渴了，点水杯喝口水。':l.energy<23?'有点累了，想休息一会儿。':l.clean<=60?'小手沾了泥，吃饭前要洗干净。':'';
+    const text=l.minute>=1250?'天晚了，去卧室睡一觉吧。':l.full<28?'快饿了，去餐桌看看吧。':l.water<34?'点水杯喝口水吧。':l.energy<32?'有点累了，想休息一会儿。':l.clean<=60?'小手沾了泥，吃饭前要洗干净。':'';
     const thought=byId('life-thought');
     thought.hidden=!text;thought.firstElementChild.textContent=text;
-    thought.firstElementChild.dataset.needAction=l.minute>=1250?'bedroom':l.full<23?'table':l.water<23?'drink':l.energy<23?'bedroom':'bath';
+    thought.firstElementChild.dataset.needAction=l.minute>=1250?'bedroom':l.full<28?'table':l.water<34?'drink':l.energy<32?'bedroom':'bath';
     byId('today-label').textContent='今天 · '+state.age+' 岁';
+    updateCare(low);
   }
   function todaysPage(){
     const l=state.life,[who,line,needs,pay]=game.life.order(state);
@@ -298,6 +356,13 @@
       [l.line==='folded',game.rains(state)&&l.line!=='line'?'piano':'laundry',game.rains(state)&&l.line!=='line'?'雨天听琴':'帮忙收衣服',game.rains(state)?'雨天留在屋里弹一支曲子。':'晾好衣服，过一个小时来收。']
     ];
     if(game.rains(state)&&l.line!=='line')todo[4][0]=l.music;
+    const done=id=>Object.hasOwn(l.outings,id);
+    todo.splice(1,0,
+      [done('math')&&done('nature'),'school','去学校上课','小兔班有数学课和自然课，已上 '+(Number(done('math'))+Number(done('nature')))+' / 2 节。'],
+      [done('visit'),'neighborHome','去林奶奶家串门','翻开旧相册，听奶奶讲小时候的故事。'],
+      [done('host'),'home','请邻居来做客','招待林奶奶，或和朵朵一起折纸。'],
+      [done('drawing'),'chalk','在操场画彩粉笔画','两种颜色叠在一起，会有什么变化？'],
+      [done('reading'),'bench','树下读绘本','在长椅上给小兔的故事选一个结尾。']);
     if(state.day===1){
       const veggie=game.available(state,'tomato')>0,egg=game.available(state,'egg')>0;
       const here=state.cooking?'kitchen':!veggie&&state.plots[8]?.kind==='tomato'?'bed8':!egg&&state.eggs?'coop':'kitchen';
@@ -366,12 +431,75 @@
     byId('book-kicker').textContent=kicker;byId('book-title').textContent=title;byId('book-body').innerHTML=body;byId('book-actions').innerHTML=buttons;
     if(!byId('book').open)byId('book').showModal();
   }
+  const fileInput=byId('save-file');
+  let pendingSave=null;
+  const summary=s=>'第 '+s.day+' 天 · '+game.life.time(s.life.minute)+' · '+s.age+' 岁 · '+s.coins+' 元';
   function settings(){
-    book('小满的生活小镇','按自己的节奏来','<p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p><p>玩的时候，5 秒约是小镇的 5 分钟，做家务也要花时间。睡一晚到明早，28 个小镇日过一次生日，长到十岁。离开时家人代为照料，不会越放越饿。</p><p>萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。游戏时间和身体状态都经过简化。</p>'+actions(action('voice','故事朗读 '+(prefs.voice?'开':'关'),'使用设备的中文声音。'),action('sound','动作音效 '+(prefs.sound?'开':'关'),'买卖、浇水和上菜的回响。'),action('restartAsk','从第一天重新开始','需要再确认。')));
+    pendingSave=null;
+    const toggles=[['music','背景轻音乐'],['sound','动作音效'],['voice','故事朗读']].map(([key,name])=>
+      '<button data-act="'+key+'" aria-pressed="'+prefs[key]+'">'+name+'<span>'+(prefs[key]?'开':'关')+'</span></button>').join('');
+    book('小满的生活小镇','设置与存档',
+      '<div class="sound-options">'+toggles+'</div>'+
+      '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
+      '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
+      '<small id="file-status" role="status">换设备时，把导出的 JSON 文件带到新设备上导入。</small></section>'+
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p><p>玩的时候，5 秒约是小镇的 5 分钟。饿了要吃饭，渴了要喝水，困了要休息。照顾好小满才能继续玩。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
+  }
+  function downloadSave(){
+    const status=byId('file-status');
+    try{
+      const file=new Blob([game.exportSave(state)],{type:'application/json'});
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(file);
+      link.download='小满的生活小镇-第'+state.day+'天-'+game.life.time(state.life.minute).replace(':','')+'.json';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      status.textContent='已请求下载。请保存好这份 JSON 文件。';
+    }catch{status.textContent='无法导出，请检查浏览器的下载设置。';}
+  }
+  fileInput.addEventListener('change',async()=>{
+    const file=fileInput.files[0],status=byId('file-status');
+    fileInput.value='';
+    if(!file||!status)return;
+    if(file.size>1024*1024){status.textContent='无法导入，存档文件太大了。请选择小满导出的 JSON 文件。';return;}
+    let next=null;
+    try{next=game.importSave(await file.text());}catch{}
+    if(!status.isConnected||!byId('book').open)return;
+    if(!next){status.textContent='无法导入，文件损坏或版本不兼容。原来的进度没有改变。';return;}
+    pendingSave=next;
+    book('导入存档','要换成这份进度吗？',
+      '<div class="save-card"><small>当前进度</small><strong>'+summary(state)+'</strong><small>即将导入</small><strong>'+summary(next)+'</strong></div>'+
+      '<p>确认后会覆盖本机的游戏进度，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',
+      button('settings','取消')+'<button class="primary" data-act="confirmImport">确认导入</button>');
+  });
+  byId('book').addEventListener('close',()=>{
+    if(!byId('book').open){pendingSave=null;updateCare(game.life.needs(state.life));}
+  });
+  function confirmImport(){
+    if(!pendingSave)return;
+    pendingSave.tick=Date.now();
+    const raw=JSON.stringify(pendingSave);
+    if(!save(key,raw)){
+      settings();byId('file-status').textContent='无法导入，请允许浏览器保存数据或腾出空间。原来的进度没有改变。';return;
+    }
+    state=pendingSave;lastRaw=raw;pendingSave=null;
+    selectedMeal=phase();place='home';tab='buy';animalTab='yard';activeSeconds=0;
+    byId('book').close();
+    world.dismiss();
+    if(scene?.floor>1)scene.setFloor(1);
+    scene?.goDistrict('table');areaDisplay('home');
+    notice='已导入第 '+state.day+' 天的存档，欢迎回家！';
+    byId('world-guide').textContent=notice;
+    render();
   }
   function perform(encoded){
     syncSave();
     const [type,value,index]=encoded.split(':');
+    if(type==='music'){tool('music');settings();return;}
+    if(type==='exportSave'){downloadSave();return;}
+    if(type==='importSave'){fileInput.click();return;}
+    if(type==='confirmImport'){confirmImport();return;}
     if(type==='go'){move(value);return;}
     if(type==='shop'||type==='barn'||type==='recipe'){
       if(type==='shop')tab=value;else if(type==='barn')animalTab=value;else selectedMeal=value;
@@ -386,7 +514,7 @@
     const result=game.act(state,type,value,slot);
     notice=result.message;
     if(result.ok){state=result.state;persist();feedback(type,value);}
-    render();say(notice);
+    render();if(!care.open)say(notice);
     if(type==='prep'&&result.ok&&!state.cooking){
       selectedMeal=phase();
       if(prefs.assisted)move('table');
@@ -417,7 +545,9 @@
   }
   function tool(name){
     const dialog=byId('book');
-    if(name==='start'){prefs.started=true;storePrefs();byId('welcome').close();persist();say('推开院门，这是我的第一个春天。');}
+    if(name==='start'){prefs.started=true;storePrefs();byId('welcome').close();persist();say('推开院门，这是我的第一个春天。');updateLife();}
+    else if(name==='music'){prefs.music=!prefs.music;storePrefs();}
+    else if(name==='hearCare')say(byId('care-title').textContent+byId('care-copy').textContent,true);
     else if(name==='close')dialog.close();
     else if(name==='today')todaysPage();
     else if(name==='ledger'){
@@ -425,7 +555,10 @@
       book('第 '+state.day+' 天 · 小账本','还有 '+state.coins+' 元','<div class="stats"><span>早上 '+(state.coins-l.earned+l.spent)+' 元</span><span>收到 '+l.earned+' 元</span><span>花了 '+l.spent+' 元</span></div><h3>今天的足迹</h3>'+l.log.map(line=>'<div class="memory">'+esc(line)+'</div>').join(''),button('walk-fair','去摆摊')+button('close','合上',true));
     }
     else if(name==='read')say(byId('panel').innerText.replace('听一听 ♪',''),true);
-    else if(name==='hear')say(byId('world-title').textContent+'。'+byId('world-copy').textContent,true);
+    else if(name==='hear'){
+      const prompts=Array.from(document.querySelectorAll('.outing-card'),card=>card.innerText).join('。');
+      say(byId('world-title').textContent+'。'+byId('world-copy').textContent+prompts,true);
+    }
     else if(name==='hearHint')say(guide()[1],true);
     else if(name==='bag'){
       syncSave();
@@ -474,6 +607,8 @@
     else if(control.dataset.act)perform(control.dataset.act);
     else if(control.dataset.tool)tool(control.dataset.tool);
   });
+  // Start only after a user gesture and after any preference change from that click.
+  for(const event of ['click','keydown'])document.addEventListener(event,()=>{interacted=true;updateMusic();});
   // On the printed map some objects lie closer together than a finger width.
   // Resolve a tap to the nearest illustrated object, even between two pins.
   const pictureMap=byId('picture').querySelector('.pinboard');

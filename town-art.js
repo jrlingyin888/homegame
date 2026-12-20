@@ -317,6 +317,17 @@
     line('M15 21v4M26 21v4M38 21v4M49 21v4', ink, 2.6) +
     line('M10 19l5 -8M32 12v4', '#ffbb80', 2.9);
 
+  art.school = shadow(26,58) +
+    line('M31 18V4',ink,3) +
+    shape('M32 4L48 7L43 10L48 14L32 12Z','#eb7151',2.6) +
+    shape('M7 34H57V56H7Z','#ffd386') +
+    shape('M4 35L9 25H55L60 35Z','#60b0a3') +
+    shape('M19 30L32 18L45 30V56H19Z','#ffeeb6') +
+    shape('M15 29L32 14L49 29Q50 35 44 34L32 23L20 34Q14 35 15 29Z','#4d9a90') +
+    dot(32,33,6.5,light,2.2) + line('M32 29V33L35 34',ink,2) +
+    shape('M26 56V47Q26 40 32 40Q38 40 38 47V56Z','#d37b50',2.7) +
+    shape('M11 41H15V48H11ZM49 41H53V48H49Z','#a4dfeb',2.1);
+
   art.street = shadow(26, 57) +
     dot(24, 15, 9, '#ffd05a', 2.8) +
     line('M19 14l2 -3', '#fff3b5', 2.8) +

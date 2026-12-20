@@ -13,6 +13,10 @@ async function play(browser, picture) {
     offline:true, hasTouch:picture, reducedMotion:picture?'reduce':'no-preference'
   });
   const page = await context.newPage();
+  // Several days of farm work now include meals, water and rest.
+  await page.addLocatorHandler(page.locator('#care[open]'),async dialog=>{
+    while(await dialog.isVisible())await dialog.locator('#care-actions button').first().click();
+  });
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(30000);

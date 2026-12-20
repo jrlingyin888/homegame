@@ -335,7 +335,43 @@ test('the whole town connects the staircase, gardens, 14 plots, pasture and all 
     visit('piano');visit('attic');assert.equal(y.api.floor,3);
     visit('telescope');visit('downstairs');assert.equal(y.api.floor,1);
     for(const id of ['orchard','well','laundry','pasture',...Array.from({length:14},(_,i)=>'bed'+i),
-      'market','poultry','produce','bakery','dairy','grain','fruit','fish','fair','neighbor','child','puppy','postman'])visit(id);
+      'market','poultry','produce','bakery','dairy','grain','fruit','fish','fair','neighbor','child','puppy','postman',
+      'school','neighborHome','chalk','bench','home'])visit(id);
+  }finally{y.api.dispose();}
+});
+
+test('neighbours appear in the room for a visit and return to the street afterwards',()=>{
+  const y=yard({town:true,reduced:true});
+  const state=require('../rules.js').firstMorning(0);
+  function enter(place,guest){
+    assert.ok(y.api.goDistrict(place));
+    assert.ok(y.api.approach(place));
+    y.untilIdle();y.frame();
+    const person=y.api.project(guest),girl=y.api.project('girl');
+    assert.ok(person&&Math.hypot(person.x-girl.x,person.y-girl.y)<.16,guest+' is in the room');
+    y.api.goDistrict('neighbor');y.frame();
+    assert.ok(y.api.project(guest),guest+' returned to the street');
+  }
+  try{
+    y.api.update(state);
+    enter('neighborHome','neighbor');
+    state.life.outings.host=0;y.api.update(state);
+    enter('home','neighbor');
+    state.life.outings.host=1;y.api.update(state);
+    enter('home','child');
+  }finally{y.api.dispose();}
+});
+
+test('the school clock, red cottage, book and chalk flower can be tapped from the street',()=>{
+  const y=yard({town:true});
+  try{
+    for(const id of ['school','neighborHome','bench','chalk']){
+      y.api.goDistrict('neighbor');y.frame();
+      const point=y.api.project(id);
+      assert.ok(point,id+' should be visible from the street');
+      y.pointer('click',point);
+      assert.equal(y.starts.at(-1),id);
+    }
   }finally{y.api.dispose();}
 });
 

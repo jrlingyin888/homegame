@@ -92,8 +92,10 @@
     return state;
   }
   function act(input,type,value,slot,now=Date.now()) {
-    const state=clone(input);
     const no=message=>({state:input,ok:false,message});
+    const reason=life.blocked(input.life,type,value);
+    if(reason)return no(reason);
+    const state=clone(input);
     let message='';
     const plot=Number.isInteger(slot)?state.plots[slot]:null;
     switch(type) {
@@ -249,9 +251,13 @@
       && Object.keys(value).length===Object.keys(expected).length
       && Object.keys(expected).every(key=>has(value,key));
   }
-  function restore(raw,now=Date.now()) {
+  function parseState(raw,portable=false) {
     try {
-      const state=JSON.parse(raw);
+      let state=JSON.parse(raw);
+      if(portable&&has(state,'format')){
+        if(state.format!=='xiaoman-town'||state.version!==1||!sameKeys(state.state,fresh()))return null;
+        state=state.state;
+      }
       for (const item of ['carrotSeed','eggplantSeed']) if (!has(state.bag,item)) state.bag[item]=0;
       // Add zero counts for produce introduced after the original version-one saves.
       for(const inventory of [state.bag,state.stores?.pantry,state.stores?.fridge]) {
@@ -260,12 +266,14 @@
         }
       }
       if(!has(state,'life'))state.life=life.fresh(recipes);
+      if(!has(state.life,'outings'))state.life.outings={};
       for(const [inv,items] of [[state.bag,life.names],[state.stores?.fridge,life.stores.fridge],[state.stores?.pantry,life.stores.pantry],[state.meals,life.recipes]]){
         if(inv)for(const k of Object.keys(items))if(!has(inv,k))inv[k]=0;
       }
-      if (state.version!==1 || ![6,7,8,9,10].includes(state.age) || !life.valid(state.life,recipes) || !number(state.day) || state.day<1 || !number(state.tick)
+      if (state.version!==1 || ![6,7,8,9,10].includes(state.age) || !number(state.day) || state.day<1 || !number(state.tick) || !life.valid(state.life,recipes,state.day)
         || ![state.coins,state.sold,state.eggs].every(number) || ![state.fed,state.finished,state.table].every(bool)
-        || !Object.keys(names).every(key=>number(state.bag[key])) || !Object.keys(recipes).every(key=>number(state.meals[key]))
+        || !sameKeys(state.bag,names)||!Object.values(state.bag).every(number)
+        || !sameKeys(state.meals,recipes)||!Object.values(state.meals).every(number)
         || !Array.isArray(state.plots) || ![2,6,plotCount].includes(state.plots.length)
         || !state.plots.every(plot=>plot===null||(typeof plot.kind==='string'&&has(capacity,plot.kind)
           &&number(plot.growth)&&plot.growth<=capacity[plot.kind]&&bool(plot.watered)
@@ -273,24 +281,35 @@
         || state.animals.hen!==true || !bool(state.animals.duck) || !(state.animals.chickAge===null||number(state.animals.chickAge))
         || !bool(state.cats.ginger)||!bool(state.cats.tux) || !state.farm || typeof state.farm!=='object' || Array.isArray(state.farm)
         || !Object.entries(state.farm).every(([kind,pet])=>has(farmNames,kind)&&number(pet.growth)&&bool(pet.cared))
-        || !(state.cooking===null||(has(recipes,state.cooking.kind)&&[0,1,2].includes(state.cooking.step)))
-        || !Array.isArray(state.memories)||!state.memories.every(text=>typeof text==='string')) return fresh(now);
+        || !(state.cooking===null||(typeof state.cooking.kind==='string'&&has(recipes,state.cooking.kind)&&[0,1,2].includes(state.cooking.step)))
+        || !Array.isArray(state.memories)||!state.memories.every(text=>typeof text==='string')) return null;
       if (!has(state,'held')) state.held=null;
-      if (state.held!==null && !canHold(state.bag,state.held)) return fresh(now);
+      if (state.held!==null && !canHold(state.bag,state.held)) return null;
       const defaults=emptyStores();
       if (!has(state,'stores')) state.stores=defaults;
       else {
-        if (!sameKeys(state.stores,defaults)) return fresh(now);
+        if (!sameKeys(state.stores,defaults)) return null;
         for (const [slot,foods] of Object.entries(defaults)) {
           const store=state.stores[slot];
-          if (!sameKeys(store,foods) || !Object.values(store).every(number)) return fresh(now);
+          if (!sameKeys(store,foods) || !Object.values(store).every(number)) return null;
         }
       }
       while (state.plots.length<plotCount) state.plots.push(null);
-      return catchUp(state,now);
-    } catch {return fresh(now);}
+      return state;
+    } catch {return null;}
   }
-  const api = {life,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,catchUp,rains,available};
+  function restore(raw,now=Date.now()){
+    const state=parseState(raw);
+    return state?catchUp(state,now):fresh(now);
+  }
+  const exportSave=state=>JSON.stringify({format:'xiaoman-town',version:1,state},null,2);
+  function importSave(raw,now=Date.now()){
+    // A file is a deliberate snapshot. Only automatic saves accrue days while away.
+    const state=parseState(raw,true);
+    if(state)state.tick=now;
+    return state;
+  }
+  const api = {life,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.YardRules=api;
 })(globalThis);

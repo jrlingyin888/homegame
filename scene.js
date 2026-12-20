@@ -1833,7 +1833,7 @@
     const pasture=window.makePasture?.({T,C,world,piece,group,box,oval,cyl,twig,leaf,rosette,flower,eyes});
     const town=window.makeEastTown?.({
       T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
-      walkable,clearLine,findPath,passAround,approachAngle,begin,feet
+      walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low
     });
     bake(world);
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
@@ -2077,7 +2077,7 @@
       can: {stand:[variant2D?.18:.40,3.44], yaw:-pi/2, anchor:[-.52,.41,3.44]},
       table: {stand:[-2.68,.48], yaw:pi, anchor:[-3.24,1.65,-.67]},
       coop: {stand:[1.80,-.42], yaw:-2.88, anchor:[1.45,1.58,-2.30]},
-      home: {stand:[-1.39,-1.19], yaw:1.75, anchor:[-.86,2.02,-1.28]},
+      home: {stand:[-1.39,-1.19], yaw:-.66, anchor:[-.86,2.02,-1.28]},
       bath: {stand:[-10.36,-8.25], yaw:pi, anchor:[-10.36,1.00,-9.32]},
       study: {stand:[-6.08,-8.64], yaw:pi, anchor:[-6.08,1.43,-9.47]},
       toys: {stand:[-2.55,-8.13], yaw:pi, anchor:[-2.55,.98,-9.25]},
@@ -2776,7 +2776,7 @@
       let lean=.58*pet-.10*sit, crouch=.23*pet, reach=0, otherArm=0, spread=0;
       let pulse=still?.6:.5+.5*Math.sin(time*5);
       pasture?.step(dt,time,still);
-      if (town?.step(dt,time,still,intent?.id || arrived)) catHintsDirty=true;
+      if (town?.step(dt,time,still,intent?.id || arrived,arrived)) catHintsDirty=true;
       animateCats(dt,time,still,pet,pulse);
       if (gesture) {
         gestureTime+=dt;

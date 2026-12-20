@@ -9,6 +9,9 @@ const key='xiaoman.courtyard.2d.v1';
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const mobile=process.env.TOUCH_TOWN==='1';
   const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1180,height:820},hasTouch:mobile,offline:true});
+  await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
+    while(await dialog.isVisible())await dialog.locator('#care-actions button').first().click();
+  });
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e);});
   p.on('console',msg=>{if(!mobile && msg.text().includes('场景载入失败'))console.log(msg.text().slice(0,450));});
