@@ -32,6 +32,7 @@
   <div class="pockets"><button data-tool="ledger"><i data-art="coin"></i><b id="money"></b></button>
    <button data-tool="bag"><i data-art="bag"></i><span>随身篮</span><small id="held-tool"></small></button>
    <button data-tool="diary"><i data-art="diary"></i><span>手记</span></button>
+   <button id="music-toggle" data-tool="music" aria-label="背景音乐" aria-pressed="true" title="关闭背景音乐"><svg viewBox="0 0 26 26" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 6 22 3v15h-2V9L10 11v9H8z"/><ellipse cx="6" cy="20" rx="4" ry="3.2"/><ellipse cx="18" cy="18" rx="4" ry="3.2"/><path class="mute-line" d="m3 3 20 20" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/></svg></button>
    <button data-tool="settings" aria-label="设置" title="设置">⚙</button>
   </div>
  </header>
@@ -53,8 +54,14 @@
  <div class="notice" role="status" id="notice" hidden></div><div id="panel"></div></aside></main>
  <footer class="foot"><span>小满的生活小镇　·　春日篇</span><span id="save-label">进度保存在这台设备</span></footer>
  <dialog id="welcome" aria-labelledby="welcome-title"><div class="dialog-in"><div class="welcome-art" role="img" aria-label="暖阳下的小满和两只猫"></div><div class="welcome-copy"><span class="kicker">小满的生活手记 · 春日篇</span><h2 id="welcome-title">早呀，今天想做点什么？</h2><p>小满的肚子咕噜响了。桌上有热粥，花园里还有两颗红苹果。今天面包铺想烤苹果派，一起去摆个小摊吧。</p><button class="primary" data-tool="start" autofocus>开始小满的一天 →</button></div></div></dialog>
- <dialog id="book" aria-labelledby="book-title"><div class="dialog-in"><span class="kicker" id="book-kicker"></span><h2 id="book-title"></h2><div id="book-body"></div><div class="dialog-actions" id="book-actions"></div></div></dialog>
+ <dialog id="care" aria-labelledby="care-title" aria-describedby="care-copy"><div class="dialog-in">
+  <span class="kicker">小满的心里话</span><h2 id="care-title"></h2><p id="care-copy" role="status"></p>
+  <div id="care-actions"></div>
+  <div class="dialog-actions"><button data-tool="settings">设置与存档</button><button data-tool="hearCare">听一听</button></div>
+ </div></dialog>
+ <dialog id="book" aria-labelledby="book-title"><div class="dialog-in"><span class="kicker" id="book-kicker"></span><h2 id="book-title"></h2><div id="book-body"></div><div class="dialog-actions" id="book-actions"></div>
+ <input type="file" id="save-file" accept=".json,application/json" aria-label="选择小满的存档" hidden></div></dialog>
  <noscript>请开启浏览器的 JavaScript，以便进入院子并保存进度。</noscript>
  <script>window.YardPicturePoints={"home":[0.5304,0.4132],"chair":[0.3409,0.4395],"sofa":[0.3928,0.3636],"table":[0.4546,0.4163],"bedroom":[0.2591,0.3413],"bath":[0.3713,0.1578],"study":[0.4946,0.1848],"toys":[0.5915,0.2497],"kitchen":[0.5379,0.3772],"fridge":[0.4721,0.3491],"pantry":[0.3703,0.4978],"ginger":[0.4737,0.5293],"tux":[0.4457,0.5191],"can":[0.4754,0.5979],"bed0":[0.5752,0.5993],"bed1":[0.667,0.6363],"bed2":[0.5214,0.6924],"bed3":[0.6132,0.7294],"bed4":[0.4775,0.7684],"bed5":[0.5693,0.8055],"coop":[0.6097,0.4343],"market":[0.7385,0.4778],"produce":[0.711,0.2827],"poultry":[0.8387,0.3354],"ball":[0.345,0.6353],"hopscotch":[0.191,0.6094]};</script>
- <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="town-play.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="app.js"></script>
+ <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="town-play.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="music.js"></script><script src="app.js"></script>
 </body></html>
