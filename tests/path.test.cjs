@@ -22,7 +22,10 @@ function yard({width=1080,height=650,reduced=true,town=false}={}) {
   const document={hidden:false,addEventListener:(name,fn)=>events[name]=fn,
     removeEventListener:name=>delete events[name]};
   if(town){
-    for(const script of ['town.js','pasture.js'])vm.runInNewContext(fs.readFileSync(require.resolve('../'+script),'utf8'),{window,document});
+    for(const script of ['campus.js','town.js','pasture.js']){
+      const file=__dirname+'/../'+script;
+      vm.runInNewContext(fs.readFileSync(file,'utf8'),{window,document});
+    }
   }
   vm.runInNewContext(sceneSource,{window,document,requestAnimationFrame:fn=>(tick=fn,1),
     cancelAnimationFrame:()=>{tick=null;}});
@@ -355,6 +358,7 @@ test('neighbours appear in the room for a visit and return to the street afterwa
   try{
     y.api.update(state);
     enter('neighborHome','neighbor');
+    enter('duoduoHome','child');
     state.life.outings.host=0;y.api.update(state);
     enter('home','neighbor');
     state.life.outings.host=1;y.api.update(state);
@@ -362,10 +366,10 @@ test('neighbours appear in the room for a visit and return to the street afterwa
   }finally{y.api.dispose();}
 });
 
-test('the school clock, red cottage, book and chalk flower can be tapped from the street',()=>{
+test('the restored green cottage, red cottage, book and chalk flower can be tapped from the street',()=>{
   const y=yard({town:true});
   try{
-    for(const id of ['school','neighborHome','bench','chalk']){
+    for(const id of ['duoduoHome','neighborHome','bench','chalk']){
       y.api.goDistrict('neighbor');y.frame();
       const point=y.api.project(id);
       assert.ok(point,id+' should be visible from the street');
@@ -373,6 +377,57 @@ test('the school clock, red cottage, book and chalk flower can be tapped from th
       assert.equal(y.starts.at(-1),id);
     }
   }finally{y.api.dispose();}
+});
+
+test('walk east from the original green cottage, cross only on the bridge and visit both school floors',()=>{
+  const y=yard({town:true,reduced:false});
+  const {api,canvas}=y;
+  const position=()=>canvas.dataset.position.split(',').map(Number);
+  const visit=id=>{
+    assert.ok(api.approach(id),id+' is reachable');
+    y.untilIdle(()=>{
+      const [x,z]=position();
+      if(x>25.6&&x<29.4)assert.ok(Math.abs(z-9.35)<1.25,'stay on the bridge');
+    });
+    assert.equal(y.arrivals.at(-1),id);
+  };
+  try{
+    assert.ok(api.goDistrict('duoduoHome'));
+    assert.deepEqual(position(),[22.04,6.4]);
+    visit('bridge');
+    const front=y.scene.getObjectByName('schoolFront');
+    assert.equal(front?.visible,true,'school has a street-facing facade');
+    visit('school');y.frame();
+    assert.equal(front.visible,false,'entering opens the school');
+    assert.ok(position()[0]>32);
+    for(const id of ['locker','nurse','musicRoom','artRoom','natureRoom','school','camphor','library','canteen',
+      'greenhouse','track','cinema','kitePark','postOffice','repair','swapMeet','duoduoHome']){
+      visit(id);
+      assert.equal(api.floorHeight>3,['musicRoom','artRoom','natureRoom'].includes(id),id);
+    }
+    const state=require('../rules.js').firstMorning(0);
+    api.update(state);y.frame();
+    const prop=name=>y.scene.getObjectByName(name);
+    for(const name of ['blueBall','riverFilm','forestFilm','yellowUmbrella']){
+      assert.equal(prop(name)?.visible,false,name+' starts hidden');
+    }
+    Object.assign(state.journal,{ball:2,film:2,umbrella:2});
+    state.journal.daily.movie=3;
+    api.update(state);visit('bridge');y.frame();
+    assert.ok(prop('blueBall').visible&&prop('forestFilm').visible&&prop('yellowUmbrella').visible);
+    assert.equal(prop('riverFilm').visible,false);
+    assert.equal(typeof api.showCampus,'function');
+    api.showCampus();y.frame();
+    assert.equal(canvas.dataset.motion,'idle');
+    for(const id of ['bridge','school','track','camphor','library','greenhouse','canteen','cinema']){
+      const point=api.project(id);assert.ok(point,id+' in the school panorama');
+      y.pointer('click',point);
+      assert.equal(y.starts.at(-1),id,'can click '+id);
+      api.showCampus();y.frame();
+    }
+    api.resetView();y.frame();
+    for(const id of ['school','bridge','duoduoHome','track','library','home'])assert.ok(api.project(id),id);
+  }finally{api.dispose();}
 });
 
 test('district shortcuts cancel walking without starting an interaction or moving the camera with footsteps',()=>{

@@ -1,10 +1,10 @@
 (function(){
   'use strict';
   const rules=window.YardRules,life=rules.life;
-  const labels={school:'小镇学校',neighborHome:'林奶奶家',chalk:'彩粉笔画',bench:'读书长椅',
+  const labels={...window.TownAlbum.labels,school:'小兔班',neighborHome:'林奶奶家',chalk:'彩粉笔画',bench:'读书长椅',
     stairs:'二楼楼梯',attic:'阁楼楼梯',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
     bakery:'麦香面包铺',dairy:'鲜奶铺',grain:'米铺',fruit:'水果摊',fish:'鲜鱼摊',fair:'我的小摊',neighbor:'林奶奶',child:'朵朵',postman:'邮递员',puppy:'小花狗'};
-  const symbols={school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
+  const symbols={...window.TownAlbum.symbols,school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
     stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
     bakery:'🍞',dairy:'🥛',grain:'🌾',fruit:'🍎',fish:'🐟',fair:'🧺',neighbor:'👵',child:'👧',postman:'✉️',puppy:'🐕'};
   const dishArt=kind=>({soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
@@ -32,7 +32,7 @@
       case 'school':
         title='小兔班的课堂';
         copy=activities.school.every(key=>Object.hasOwn(l.outings,key))?'放学啦！一起去操场画画吧。':'上课啦！选一节喜欢的课，点一点你的答案。';
-        go('chalk','bench');break;
+        go('locker','musicRoom','artRoom','natureRoom','track','chalk','bench');break;
       case 'neighborHome':
         title='到林奶奶家串门';copy='“小满来啦！快进来，坐到奶奶身边。”';
         go('neighbor','home');break;
@@ -106,7 +106,7 @@
         add('mode:'+(mode==='sell'?'main':'sell'),mode==='sell'?'看小订单':'零卖我的收成');
         break;
       }
-      default:return null;
+      default:return window.TownAlbum.content(id,s,card,route);
     }
     return {title,copy,cards};
   }
@@ -118,7 +118,9 @@
       const s=stateOf(),l=s.life;
       if(activities[id])return activities[id].map(kind=>activityCard(s,kind)).join('');
       if(id==='piano'){
-        return '<div class="song">小星星　'+melody.map((n,i)=>'<b class="'+(i===note?'next-note':i<note?'done-note':'')+'">'+(n+1)+'</b>').join('')+'</div><div class="keyboard">'+Array.from({length:7},(_,i)=>'<button data-v-action="note:'+i+'">'+(i+1)+'</button>').join('')+'</div>';
+        const tune=s.journal.tune;
+        const song=tune?'<button class="replay-tune" data-v-action="replay">♫ 播放我的雨滴小曲　'+tune.split('').join(' ')+'</button>':'';
+        return song+'<div class="song">小星星　'+melody.map((n,i)=>'<b class="'+(i===note?'next-note':i<note?'done-note':'')+'">'+(n+1)+'</b>').join('')+'</div><div class="keyboard">'+Array.from({length:7},(_,i)=>'<button data-v-action="note:'+i+'">'+(i+1)+'</button>').join('')+'</div>';
       }
       if(id==='table'){
         const dishes=Object.entries(l.portions).filter(([,n])=>n);
@@ -154,6 +156,15 @@
       }
       return '';
     }
+    function tone(n,delay=0){
+      try{
+        audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+        const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+delay;
+        osc.frequency.value=[262,294,330,349,392,440,494][n];osc.type='triangle';
+        gain.gain.setValueAtTime(.12,start);gain.gain.exponentialRampToValueAtTime(.001,start+.52);
+        osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.53);
+      }catch{}
+    }
     function handle(id,action,arg,count){
       const s=stateOf();
       function save(code){const result=commit(code);setMessage(result.message);return result.ok;}
@@ -165,14 +176,10 @@
         else if(action==='taste')save('eat:'+arg+':'+count);
         else return false;
       }else if(id==='orchard'&&action==='pluck')save('pluck');
-      else if(id==='piano'&&action==='note'){
-        try{
-          audio=audio||new (window.AudioContext||window.webkitAudioContext)();
-          const osc=audio.createOscillator(),gain=audio.createGain();
-          osc.frequency.value=[262,294,330,349,392,440,494][arg];osc.type='triangle';
-          gain.gain.setValueAtTime(.12,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.52);
-          osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.53);
-        }catch{}
+      else if(id==='piano'&&action==='replay'){
+        [...s.journal.tune].forEach((n,i)=>tone(Number(n)-1,i*.38));
+      }else if(id==='piano'&&action==='note'){
+        tone(Number(arg));
         if(Number(arg)===melody[note])note++;
         if(note===melody.length){save('activity:piano');note=0;}
       }else if(id==='fair'&&['trade','pack','change'].includes(action)){
@@ -186,7 +193,7 @@
       }else return false;
       draw();return true;
     }
-    return {reset,handle,view};
+    return {reset,handle,view,tone};
   }
   window.TownPlay={labels,symbols,content,create,art};
 })();

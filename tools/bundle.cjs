@@ -29,7 +29,7 @@ for(const [entry,output] of releases){
       html=html.replace('<title>小满的院子','<title>小满 C 版试玩');
     }
   }
-  html=html.replace(/(?:\.\/)?assets\/(supper|yard|welcome|market-goods|market-produce|courtyard-map)\.webp/g,(_,name)=>image(name+'.webp'));
+  html=html.replace(/(?:\.\/)?assets\/(supper|yard|welcome|market-goods|market-produce|courtyard-map|campus-map|school-rooms|umbrella)\.webp/g,(_,name)=>image(name+'.webp'));
   html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read(file).replace(/<\/script/gi,'<\\/script')+'</script>');
   if(variant==='2d'){
     const sprite=JSON.parse(read('assets/xiaoman-2d.json'));

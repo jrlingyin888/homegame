@@ -209,7 +209,9 @@
     const sun = new T.DirectionalLight(0xffe6bd,2.05);
     sun.position.set(-16,32,18);
     sun.castShadow = true;
-    Object.assign(sun.shadow.camera,{left:-27,right:29,top:24,bottom:-24,near:.1,far:75});
+    const extended=!!(window.makeCampus&&window.makeEastTown);
+    Object.assign(sun.shadow.camera,extended?{left:-28,right:62,top:42,bottom:-27,near:.1,far:95}:
+      {left:-27,right:29,top:24,bottom:-24,near:.1,far:75});
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.mapSize.set(2048,2048);
     sun.shadow.bias = -.00035;
@@ -239,7 +241,7 @@
       return part(p,g,c,x,y,z);
     }
     const wingWidth=4.2, baseX=-wingWidth/2;
-    const lawnBounds=[-18.20,-12.40,25.50,17.35];
+    const lawnBounds=[-18.20,-12.40,extended?57.60:25.50,17.35];
     const lawnX=(lawnBounds[0]+lawnBounds[2])/2, lawnZ=(lawnBounds[1]+lawnBounds[3])/2;
     const lawnW=lawnBounds[2]-lawnBounds[0], lawnD=lawnBounds[3]-lawnBounds[1];
     slab(world,lawnX,-.67,lawnZ,lawnW-.05,lawnD-.05,.17,.55,C.edge);
@@ -1989,7 +1991,12 @@
     // Clip the continuous segment against each padded footprint. Checking
     // entire segments also prevents diagonal corner cutting during redirects.
     function clearLine(a,b,level=1) {
+      // The school doubles the number of distant pairs in the visibility
+      // graph. Skip buildings entirely outside the segment's bounding box.
+      const left=Math.min(a[0],b[0]),right=Math.max(a[0],b[0]);
+      const back=Math.min(a[1],b[1]),front=Math.max(a[1],b[1]);
       return !floorBlocks[level].some(rect=>{
+        if(right<rect[0]||front<rect[1]||left>rect[2]||back>rect[3])return false;
         let enter=0, leave=1;
         for (let axis=0;axis<2;axis++) {
           const delta=b[axis]-a[axis], lo=rect[axis], hi=rect[axis+2];
@@ -2096,6 +2103,8 @@
     }
     function floorAt(x,z,level=1) {
       if (level>1) return floorY[level];
+      if (town?.campus?.upstairs&&inside([x,z],[33,-10.55,51,-4.65]))return town.campus.height;
+      if (extended&&x>25.14&&x<29.86&&Math.abs(z-9.35)<1.33)return .16;
       if (raisedFloors.some(bounds=>inside([x,z],bounds))) return low;
       if (x>=annexBounds[0] && x<=annexBounds[2] && z>annexBounds[3] && z<annexBounds[3]+.45)
         return low-(low-.12)*(z-annexBounds[3])/.45;
@@ -2164,11 +2173,13 @@
     function setFloor(level) {
       if (disposed || !Number.isInteger(level) || level<1 || level>3) return false;
       if (level===currentFloor) return true;
+      delete canvas.dataset.view;
       stopGesture();
       route=[]; intent=arrived=mount=dismount=groundNearby=null;
       weight=gait=spriteSpeed=characterWeight=0; settle=dropPhase=1;
       destination.visible=hover.visible=false;
       currentFloor=level;
+      town?.campus?.setUpper(false);
       spots.downstairs=floorExits[level] || floorExits[2];
       musicRoom.visible=level===2;
       loft.visible=level===3;
@@ -2213,6 +2224,11 @@
     function begin(id,end,path=findPath(feet(),end,currentFloor),tile=null) {
       if (disposed) return false;
       if (!path) return false;
+      if(canvas.dataset.view==='campus'){
+        delete canvas.dataset.view;
+        districtView=true;
+        frameCamera();
+      }
       if (intent?.crossing) {
         const [x,z]=feet();
         girl.position.set(x,floorAt(x,z,currentFloor),z);
@@ -2287,6 +2303,10 @@
       if (spots[id].to && intent?.id===id) return true;
       if (spots[id].to===currentFloor) return true;
       setFloor(spots[id].floor || 1);
+      // Switch at the school landing, then walk along the gallery. The
+      // villa keeps its own staircase and separate upper-floor graphs.
+      if(town?.campus && town.campus.upstairs!==!!spots[id].upper)
+        goDistrict(spots[id].upper?'artRoom':'locker');
       if (activity?.id===id) {
         if(['piano','telescope','orchard','laundry','well'].includes(id))onArrive?.(id);
         return true;
@@ -2823,7 +2843,7 @@
       shirts.visible=!state.life?.line || state.life.line==='line';
       foldedStack.visible=!shirts.visible;
       foldedStack.rotation.y=state.life?.line==='basket'?.11:0;
-      town?.update(state.life);
+      town?.update(state.life,state);
       pasture?.update(state);
       held=state.held ?? null;
       showEquipment();
@@ -2903,19 +2923,22 @@
         fitHalf=Math.max((top-bottom)*.5,(right-left)*.5/aspect)*(aspect<1?1.055:1.082);
         fitWidth=width; fitHeight=height; framedTilt=tilt;
       }
-      if(districtView)zoom=T.MathUtils.clamp(fitHalf/Math.max(currentFloor===1?5.9:4.25,(aspect<1?5.3:currentFloor===1?8.9:7.4)/aspect),1.95,11);
+      if(districtView)zoom=T.MathUtils.clamp(fitHalf/Math.max(currentFloor===1?5.9:4.25,(aspect<1?5.3:currentFloor===1?8.9:7.4)/aspect),1.95,16);
+      const campus=canvas.dataset.view==='campus';
+      if(campus)zoom=fitHalf/Math.max(14.95,19.8/aspect);
       const halfH=fitHalf/zoom;
       const follow=Math.min(1,(zoom-1)/.9);
       framedPlayerX=girl.position.x; framedPlayerZ=girl.position.z;
       const centerRoom=currentFloor>1&&districtView&&aspect>=1;
       const lookX=centerRoom?villaX:framedPlayerX,lookZ=centerRoom?villaZ:framedPlayerZ;
-      const u=midX+follow*(c*lookX-s*lookZ-midX);
-      const eyeLine=currentFloor===1?followHeight:floorY[currentFloor]+.8;
-      const w=midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY);
+      const u=campus?c*41-s*2.5:midX+follow*(c*lookX-s*lookZ-midX);
+      const eyeLine=town?.campus?.upstairs?town.campus.height+.8:currentFloor===1?followHeight:floorY[currentFloor]+.8;
+      const w=campus?v*2.6-h*(s*41+c*2.5):midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY);
       camera.left=-halfH*aspect; camera.right=halfH*aspect;
       camera.top=halfH; camera.bottom=-halfH;
       target.set(c*u-s*h*w,v*w,-s*u-c*h*w);
-      camera.position.set(target.x+44*s*v,target.y+44*h,target.z+44*c*v);
+      const distance=extended?54:44;
+      camera.position.set(target.x+distance*s*v,target.y+distance*h,target.z+distance*c*v);
       camera.lookAt(target);
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
       revealVilla();
@@ -2933,25 +2956,37 @@
     }
     function magnify(factor) {
       if (!Number.isFinite(factor) || factor<=0) return;
+      delete canvas.dataset.view;
       districtView=false;zoom=T.MathUtils.clamp(zoom*factor,1,Math.max(5,fitHalf/3.0));
       frameCamera();
     }
     function resetView() {
+      delete canvas.dataset.view;
       angle=wantedAngle=homeAngle; districtView=false;tilt=0; zoom=1; frameCamera();
+    }
+    function showCampus(){
+      if(!town?.campus||disposed)return false;
+      setFloor(1);
+      if(!goDistrict('camphor'))return false;
+      canvas.dataset.view='campus';
+      districtView=false;tilt=.075;
+      frameCamera();return true;
     }
     // Area shortcuts never trigger the action at the landing point.
     function goDistrict(id) {
       if (disposed || !Object.hasOwn(spots,id))return false;
       const spot=spots[id],point=[spot.stand,...(spot.sides||[])].find(walkable);
       if(!point)return false;
+      delete canvas.dataset.view;
       stopGesture();
       route=[];intent=null;arrived=null;mount=null;weight=0;dismount=null;
       spriteSpeed=0;dropPhase=1;groundNearby=null;
       destination.visible=false;hover.visible=false;
       figure.position.set(0,0,0);figure.rotation.set(0,.2,0);
+      town?.campus?.setUpper(spot.upper);
       girl.position.set(point[0],floorAt(...point),point[1]);
       canvas.dataset.motion='idle';canvas.dataset.target='';stampPosition();
-      angle=wantedAngle=homeAngle;tilt=0;districtView=true;
+      angle=wantedAngle=point[0]>29?.12:homeAngle;tilt=0;districtView=true;
       shadowDirty=true;frameCamera();
       return true;
     }
@@ -2992,6 +3027,10 @@
     }
     function floorHit() {
       const r=ray.ray;
+      if(town?.campus?.upstairs){
+        upperPlane.constant=-town.campus.height;
+        if(r.intersectPlane(upperPlane,surface)&&inside([surface.x,surface.z],[33,-10.55,51,-4.65]))return true;
+      }
       if (currentFloor>1) {
         upperPlane.constant=-floorY[currentFloor];
         return !!r.intersectPlane(upperPlane,surface) && inside([surface.x,surface.z],annexBounds);
@@ -3132,7 +3171,10 @@
       if (ignoreClick || e.button>0) return;
       const hit=pick(e.clientX,e.clientY,e.pointerType==='touch');
       if (hit?.id) approach(hit.id,hit.tile);
-      else if (hit) begin(null,hit.end);
+      else if (hit) {
+        if(town?.campus?.upstairs&&floorAt(...hit.end)<3)goDistrict('locker');
+        begin(null,hit.end);
+      }
     }
     const events={pointerdown:pointerDown,pointermove:pointerMove,pointerup:pointerUp,pointerleave:pointerLeave,
       pointercancel:pointerCancel,lostpointercapture:pointerCancel,keydown:cameraKey,click};
@@ -3198,6 +3240,7 @@
         character.removeFromParent();rigPlayer.dispose();
       }
       sprite?.dispose();
+      town?.campus?.dispose();
       canPickMaterial?.dispose();
       const buffers=new Set(geometries.values());
       scene.traverse(o=>{ if (o.geometry) buffers.add(o.geometry); });
@@ -3207,7 +3250,7 @@
       renderer.dispose();
       scene.clear(); geometries.clear(); colors.clear();
     }
-    return {update,focus,turn,goDistrict,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
+    return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

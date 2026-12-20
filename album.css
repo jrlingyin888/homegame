@@ -1,0 +1,84 @@
+/* The two maps are shared by the printed fallback and the full town atlas. */
+#book:has(.illustrated-map,.idea-lists){width:min(880px,96vw)}
+#book:has(.illustrated-map,.idea-lists) .dialog-in{padding:clamp(12px,2vw,24px)}
+#book:has(.illustrated-map,.idea-lists) h2{font-size:clamp(1.12rem,2.8vw,1.62rem);margin:4px 0 12px}
+.atlas-tabs,.outings-row,.story-options,.more-stories{display:flex;gap:7px;flex-wrap:wrap}
+.atlas-tabs{position:sticky;top:-2px;z-index:1;padding:6px 0;background:var(--page)}
+.atlas-tabs button,.outings-row button{flex:auto;font-size:.9rem;min-height:40px;padding:6px}
+.atlas-tabs [data-tool=close]{flex:0 0 60px}
+.illustrated-map{width:100%;aspect-ratio:1586/992;background:center/cover no-repeat;border-radius:16px;position:relative;isolation:isolate}
+.illustrated-map.outside{background-image:url(assets/campus-map.webp)}
+.illustrated-map.inside{background-image:url(assets/school-rooms.webp)}
+.illustrated-map button{position:absolute;transform:translate(-50%,-50%);padding:5px 12px;min-height:34px;line-height:1.4;white-space:nowrap;font-weight:700;font-size:.9rem;background:#fffdf4f7;border:2px solid #fff8dc;color:#245641;box-shadow:0 3px 9px #6e3a134a}
+.illustrated-map button::after{content:'';position:absolute;bottom:-5px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);background:inherit}
+.illustrated-map button:hover,.illustrated-map button:focus-visible,.illustrated-map button[data-tool=walk-school]{color:white;background:#205841}
+#east-picture{display:none}
+body:is([data-area=school],[data-area=street]) #picture .pinboard{display:none}
+body:is([data-area=school],[data-area=street]) #east-picture{display:block;width:min(100%,calc((100cqh - 142px) * 1.59));position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#east-picture button{pointer-events:auto}
+.outings-row{margin:12px 0}
+.all-places{columns:2;column-gap:22px}
+.all-places section{break-inside:avoid;display:inline-block;vertical-align:top;width:100%}
+.storybook{display:flex;padding:0;border:0;overflow:hidden;align-items:center;text-align:left;width:100%;gap:22px;color:#244e3f;background:#e5edd9}
+.storybook:hover,.day-idea:hover{background:#fbe9bf}
+.scene-art{aspect-ratio:1586/992;background:url(assets/umbrella.webp) no-repeat 0 0/201% auto;display:block}
+.frame-1{background-position:100% 0}.frame-2{background-position:0 100%}.frame-3{background-position:100% 100%}
+.storybook .scene-art{width:clamp(104px,24%,204px);flex:none}
+.storybook b{font:900 clamp(20px,2.2vw,26px)/1.5 var(--serif)}
+.storybook small,.day-idea small{font-size:.82rem;display:block;line-height:1.6;color:#66705b}
+.idea-lists{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.idea-lists h3{font-size:1.01rem;font-weight:700;color:var(--evergreen);margin:0 0 10px}
+.day-idea{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:10px;margin-top:6px;padding:11px 9px;color:var(--ink);background:#fffaed;border:1px solid #dfd2b4;box-shadow:0 2px #eaddbd}
+.day-idea span:first-child{font-size:1.5rem}.day-idea b{font-size:.91rem;display:block}
+.day-idea i{font-style:normal;font-size:25px;margin-left:auto;color:#568160}
+.story-panel{background:#fff8e6;color:#4c412e}
+.story-words{padding:10px 12px 13px}
+.story-panel header{display:flex;align-items:center;gap:4px;justify-content:space-between;color:#245541}
+.story-panel header small{font-weight:700;color:#946327}
+.story-panel p{font-size:.93rem;line-height:1.65;margin:5px 0}
+.story-options button,.more-stories button,.replay-tune{min-height:42px;flex:1 1 auto;padding:6px 10px;font-size:.9rem}
+.story-options button{background:#2b6955;color:white;border:1px solid #2b6955}
+.story-options button:hover{background:#204f3d}
+.story-options .delivery-map button{font-size:.81rem;padding:5px 8px;min-height:36px;background:#fffdf4;color:#245641;border:1px solid #fff2cb}
+#world-vignette .delivery-map button:not(:disabled):active{transform:translate(-50%,calc(-50% + 2px))}
+.story-options .delivery-map button:disabled{opacity:1;background:#245641;color:white}
+.post-route{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 2px;font-size:.8rem;font-weight:700;color:#305b43;background:#e2edd2}
+.post-route .current{background:#285e4a;color:white;border-radius:16px;padding:4px 7px}
+.more-stories{padding:9px;background:#edf3e1}
+.more-stories button,.replay-tune{color:#295841;background:#fffdf2;border-color:#c4d1b3}
+.replay-tune{width:100%}
+.story-items,.rain-song{background:linear-gradient(135deg,#f4e4ae,#ffeecf);text-align:center;padding:8px;font-size:1.45rem;line-height:1.4;color:var(--evergreen)}
+.rain-song{display:flex;justify-content:center;gap:12px}
+.rain-song i{font-weight:700;font-style:normal;border:1px solid #d8b986;border-radius:50%;background:#fffbec;width:36px}
+#routes button.primary{background:#245e49;color:white}
+.world-first #interact:has(.story-panel):not(.docked){max-height:min(83%,590px)}
+#districts{gap:clamp(2px,.7vw,14px)}
+#districts button{padding-inline:clamp(6px,1.1vw,18px)}
+@media(min-width:821px) and (max-width:1100px){
+  #districts{gap:2px}#districts button{font-size:.92rem;gap:3px;padding-inline:5px}
+  #districts .town-art{font-size:36px}
+}
+@media(max-width:820px){
+  #districts button{padding-inline:0}#districts{gap:0}
+  #districts .town-art{font-size:clamp(27px,8.5vw,40px)}
+  .day-idea{padding:9px;gap:7px}
+  .idea-lists{grid-template-columns:1fr;gap:12px}
+  .idea-lists section{display:grid;grid-template-columns:repeat(2,1fr);column-gap:6px}
+  .idea-lists h3{grid-column:1/-1;margin:4px 0}
+  .day-idea b{font-size:.86rem}.day-idea small{font-size:.73rem}
+  .day-idea i{display:none}.day-idea span:first-child{font-size:1.15rem}
+  .all-places{columns:1}
+  .storybook{gap:10px}.storybook small{font-size:.73rem}
+}
+@media(max-width:570px){
+  .illustrated-map button{font-size:11px;padding:4px 6px;min-height:26px;border-width:1px;min-inline-size:0}
+  .atlas-tabs{gap:3px}.atlas-tabs button,.outings-row button{font-size:.77rem;padding:3px}
+  .atlas-tabs [data-tool=close]{flex:1}
+  .outings-row button{flex:1 1 41%}
+  .day-idea{padding:7px 4px;gap:4px}
+  .story-options button,.more-stories button{font-size:.86rem;min-height:44px}
+}
+@media(max-width:360px){
+  .illustrated-map button{font-size:10px;min-height:24px;padding:3px 4px}
+  .day-idea b{font-size:.78rem}.day-idea span:first-child{font-size:1rem}
+}

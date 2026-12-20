@@ -9,8 +9,13 @@ const key='xiaoman.courtyard.2d.v1';
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
   const mobile=process.env.TOUCH_TOWN==='1';
   const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1180,height:820},hasTouch:mobile,offline:true});
+  let careWashes=0;
   await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
-    while(await dialog.isVisible())await dialog.locator('#care-actions button').first().click();
+    while(await dialog.isVisible()){
+      const action=dialog.locator('#care-actions button').first();
+      if(await action.getAttribute('data-act')==='wash')careWashes++;
+      await action.click();
+    }
   });
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e);});
@@ -31,6 +36,15 @@ const key='xiaoman.courtyard.2d.v1';
   const pick=id=>click('#interact [data-v-action="'+id+'"]');
   const area=id=>click('button[data-area="'+id+'"]');
   const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  // Foreground time may trigger the care prompt while we cook. The
+  // dirty-hands button disappears when the player washes in that dialog.
+  const cleanHands=async()=>{
+    if((await read()).life.clean<=60){
+      await click('#interact [data-v-action="clean"], #interact [data-world-action="wash"]');
+    }else assert.ok(careWashes>0,'expected a wash in the care prompt');
+    assert.ok((await read()).life.clean>60);
+    careWashes=0;
+  };
   const panel=id=>p.waitForSelector('#interact[data-object="'+id+'"]:visible');
   const close=()=>click('#interact [data-world-close]');
   const visit=async id=>{
@@ -89,7 +103,7 @@ const key='xiaoman.courtyard.2d.v1';
     for(let i=0;i<3;i++)await click('[data-sow-mark="'+i+'"]');
     await act('compost::0');await photo('town-farm');
     assert.equal((await read()).plots[0].composted,true);
-    await close();await area('home');await visit('table');await pick('clean');await pick('taste:bread:1');
+    await close();await area('home');await visit('table');await cleanHands();await pick('taste:bread:1');
     assert.equal((await read()).bag.bread,0);
     await close();await area('street');await visit('child');await act('invite');await act('walk:ball');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).life.played,key);
@@ -108,7 +122,7 @@ const key='xiaoman.courtyard.2d.v1';
     await close();await area('home');await visit('kitchen');await pick('cook:tomatoEgg');
     for(let i=0;i<3;i++){await pick('take');await pick('use');}
     await act('walk:table');await panel('table');
-    await pick('clean');await photo('town-supper');
+    await cleanHands();await photo('town-supper');
     const before=await read();await pick('taste:tomatoEgg:1');
     const after=await read();assert.equal(after.life.portions.tomatoEgg,1);
     assert.ok(after.life.full>before.life.full);assert.equal(after.bag.tomato,2);assert.equal(after.bag.egg,0);
