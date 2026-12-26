@@ -236,8 +236,53 @@
     return svg(back,'0 0 280 290','pk-back')+'<span class="pk-inside"></span>'+svg(front,'0 0 280 290','pk-front');
   }
 
+  // A checklist can remember an empty container. Only the town knows whether
+  // it holds food or water and whether it was packed at the table or stove.
+  function carried(items,p){
+    const ids=new Set(items);
+    if(p.packedLunch)ids.add('lunch');
+    else if(p.meals.length)ids.delete('lunch');
+    if(p.packedWater)ids.add('water');
+    else if(p.cups)ids.delete('water');
+    return [...ids];
+  }
+  function contents(p){
+    return {
+      lunch:p.meals.length?'饭盒 '+p.meals.length+' 份 · '+p.meals.join('、'):'空饭盒',
+      water:p.cups?'水壶 '+p.cups+' 杯水':'空水壶'
+    };
+  }
+  function provisionsRow(p,items,interactive=false){
+    const row=document.createElement('div'),text=contents(p);
+    row.className='pk-provisions';
+    for(const id of ['lunch','water']){
+      const el=document.createElement(interactive?'button':'span'),title=document.createElement('span'),note=document.createElement('small');
+      const has=items.includes(id),ready=id==='lunch'?p.meals.length:p.cups;
+      el.dataset.provision=id;
+      el.innerHTML=picture(id);
+      let name=text[id],hint;
+      if(id==='lunch'){
+        if(ready)name='饭盒 '+p.meals.length+' 份';
+        hint=ready?p.meals.join('、'):'回餐桌装饭';
+      }else{
+        if(ready)name='水壶';
+        hint=ready?'剩 '+p.cups+' 杯水':p.packedWater?'最后一杯已倒好':'去灶台装水';
+      }
+      title.textContent=(interactive?'':has?'已带':ready?'未带':'')+name;
+      note.textContent=hint;
+      title.append(note);
+      if(interactive){
+        el.type='button';
+        el.setAttribute('aria-pressed',String(has));
+      }
+      el.append(title);
+      row.append(el);
+    }
+    return row;
+  }
+
   let current;
-  function open({bag={},day=1,packed=[],draft=null,onSeal,onDone,onClose}={}){
+  function open({bag={},day=1,packed=[],draft=null,provisions,onSeal,onDone,onClose}={}){
     if(current?.isConnected)return;
     day=Number.isSafeInteger(day)&&day>0?day:1;
     const {required,weather,lessons}=info(day);
@@ -246,7 +291,8 @@
     const resuming=Array.isArray(draft);
     const saved=resuming?draft:Array.isArray(packed)?packed:[];
     const available=resuming||required.every(id=>saved.includes(id))?supplies:required;
-    const selected=new Set(saved.filter(id=>available.includes(id)));
+    const kept=saved.filter(id=>available.includes(id));
+    const selected=new Set(resuming?kept:carried(kept,provisions));
     const dialog=current=document.createElement('dialog');
     dialog.className='pack-desk';
     dialog.setAttribute('aria-label','收拾书包');
@@ -282,6 +328,11 @@
         </button>
       </section>`;
     const find=s=>dialog.querySelector(s);
+    const kit=provisionsRow(provisions,[...selected],true);
+    find('.pk-bar').after(kit);
+    const detail=contents(provisions);
+    find('[data-pack-item=lunch] b').textContent=provisions.meals.length?'饭盒·'+provisions.meals.length+'份':'空饭盒';
+    find('[data-pack-item=water] b').textContent=provisions.cups?'水壶·'+provisions.cups+'杯':'空水壶';
     find('.pk-name').textContent=bag.name||'小满的书包';
     const status=find('[role="status"]'),zip=find('.pk-zip'),target=find('.pk-bag'),inside=find('.pk-inside');
     const itemButtons=[...dialog.querySelectorAll('[data-pack-item]')];
@@ -305,7 +356,11 @@
       for(const btn of itemButtons){
         const id=btn.dataset.packItem,has=selected.has(id);
         btn.setAttribute('aria-pressed',String(has));
-        btn.setAttribute('aria-label',(has?'拿出':'放入')+labels[id]);
+        btn.setAttribute('aria-label',(has?'拿出':'放入')+(detail[id]||labels[id]));
+      }
+      for(const btn of kit.children){
+        const id=btn.dataset.provision,has=selected.has(id);
+        btn.setAttribute('aria-pressed',String(has));
       }
       const columns=selected.size<=3?3:selected.size<=8?4:selected.size<=10?5:Math.max(5,Math.ceil(selected.size/3));
       inside.style.setProperty('--pk-columns',columns);
@@ -362,7 +417,11 @@
       }
       sealing=true;
       // Commit once, before the success animation. A refresh must not undo the zip.
-      onSeal?.([...selected]);
+      if(onSeal?.([...selected])===false){
+        sealing=false;
+        status.textContent='饭盒或水壶有变化，返回后再整理一次吧。';
+        return;
+      }
       dialog.classList.add('pk-sealing');
       status.textContent='背好书包，出发啦！';
       zip.querySelector('b').textContent='收好啦';
@@ -453,7 +512,7 @@
       if(el.dataset.packNeed)hint(el.dataset.packNeed);
       else if(el===zip)seal();
       else if(el.classList.contains('pk-exit'))finish(false);
-      else toggle(el.dataset.packItem||el.dataset.packRemove);
+      else toggle(el.dataset.packItem||el.dataset.packRemove||el.dataset.provision);
     };
     dialog.oncancel=e=>{e.preventDefault();if(!sealing)finish(false)};
     dialog.onclose=()=>{if(!sealing)finish(false)};
@@ -463,5 +522,5 @@
     dialog.showModal();
     dialog.focus({preventScroll:true});
   }
-  window.Packing=Object.freeze({open,info,labels,bagArt,patch:id=>svg(patchArt(id))});
+  window.Packing=Object.freeze({open,info,labels,bagArt,carried,provisionsRow,patch:id=>svg(patchArt(id))});
 })();

@@ -36,7 +36,7 @@ body.studio-active{touch-action:auto}
 #atelier .a-switch button[aria-pressed=true]{background:var(--a-green);color:white}
 #atelier #a-rotate{inset:auto auto 1.32em 50%;transform:translateX(-50%);padding:.35em 1em;background:#fffdfa99;color:#775442}
 #atelier #a-rotate svg{width:1.8em}
-#a-toast{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);min-width:max-content;max-width:95%;border-radius:20px;padding:.5em 1em;background:#29513fee;color:white;pointer-events:none;opacity:0;transition:opacity .2s;font-size:.9em}
+#a-toast{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center;border-radius:20px;padding:.5em 1em;background:#29513fee;color:white;pointer-events:none;opacity:0;transition:opacity .2s;font-size:.9em}
 #a-toast.visible{opacity:1}
 .a-shelf{padding:1em 1.3em}
 #atelier #a-next,#atelier #a-delete{color:var(--a-green);box-shadow:none;border:none;background:none;padding:0 .25em}
@@ -71,6 +71,11 @@ body.studio-active{touch-action:auto}
 #atelier #a-art svg{width:clamp(34px,3.4vw,52px);height:clamp(34px,3.4vw,52px)}
 #atelier #a-charm button{font-size:.87em;gap:.25em}
 #atelier #a-charm svg{width:1.74em;height:1.74em}
+#atelier .pk-provisions{display:flex;align-items:center;justify-content:space-between;gap:.5em;
+ font-size:.91em;line-height:1.45;color:var(--a-green);border-block:1px dashed var(--a-line);padding:.5em 0}
+#atelier [data-provision]{display:flex;align-items:center;gap:.32em}
+#atelier [data-provision=water]{min-width:8em}
+#atelier [data-provision] svg{width:2em;height:2em;flex:none}
 #atelier .a-buttons{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:.78em}
 #atelier .a-buttons button{font-size:1em;padding:.7em .2em;color:#835330;border:1.5px solid #e9cba3;box-shadow:0 3px 0 #ead4b3}
 #atelier #a-pack{background:#ffdf83;border-color:#edb451;box-shadow:0 3px 0 #e8aa4b}
@@ -127,6 +132,8 @@ body.studio-active{touch-action:auto}
 }
 @media(max-height:510px) and (max-width:830px){.a-stage{position:relative;top:auto;height:245px}#atelier{scroll-padding-top:0}}
 @media(max-width:500px){
+ #atelier .pk-provisions{font-size:12px}
+ #atelier [data-provision] svg{width:1.7em;height:1.7em}
  #atelier .a-brand svg{display:none}.a-brand b{font-size:18px}
  #atelier .a-links button{padding:0 6px}
  #atelier .a-grid button{font-size:12px}

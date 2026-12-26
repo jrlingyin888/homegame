@@ -1,6 +1,7 @@
 window.makeStudio=function(env,optionsForStudio){
  'use strict';
  const {leave,song,collection}=optionsForStudio;
+ const host=window.frameElement.school;
  const $=id=>document.getElementById(id),root=$('atelier'),canvas=$('a-view'),T=env.T;
  let store=collection.store(),packDraft=null;
  if(env.flat){
@@ -9,7 +10,17 @@ window.makeStudio=function(env,optionsForStudio){
   canvas.setAttribute('aria-label','我的书包');
   canvas.tabIndex=-1;
  }
- const bag=()=>store.bags[store.selected],packed=()=>!packDraft&&Packing.info(store.day).required.every(key=>store.packed.includes(key));
+ const bag=()=>store.bags[store.selected];
+ function packed(){
+  const items=Packing.carried(store.packed,host.provisions());
+  return !packDraft&&Packing.info(store.day).required.every(key=>items.includes(key));
+ }
+ function provisionsNote(){
+  const p=host.provisions(),items=Packing.carried(store.packed,p);
+  const meal=p.meals.length?'饭盒里有 '+p.meals.length+' 份饭菜（'+p.meals.join('、')+'）':'带了空饭盒';
+  const water=p.cups?'水壶里有 '+p.cups+' 杯水':p.packedWater?'最后一杯水已倒好':'带了空水壶';
+  return (items.includes('lunch')?meal:'没带饭盒')+'，'+(items.includes('water')?water:'没带水壶')+'。';
+ }
  let draft=bag(),yaw=-.46,drag=null,model,fitting,fitPromise,tryOn=false,timer,spin=0,epoch=0;
  let scene,camera,renderer,pivot,cache=new Map(),raf=0;
  const svg=body=>'<svg viewBox="0 0 40 40" fill="#fff4da" stroke="#714931" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';
@@ -155,6 +166,9 @@ window.makeStudio=function(env,optionsForStudio){
  }
  function packLabel(){
   $('a-pack').textContent=packed()?'✓ 已整理好':packDraft?'继续整理':'整理书包';
+  const p=host.provisions();
+  root.querySelector('.pk-provisions')?.remove();
+  root.querySelector('.a-buttons').before(Packing.provisionsRow(p,Packing.carried(store.packed,p)));
  }
  function populate(){
   $('a-list').replaceChildren();$('a-total').textContent=store.bags.length+' 只';
@@ -223,15 +237,19 @@ window.makeStudio=function(env,optionsForStudio){
  $('a-town').onclick=()=>close('town');
  $('a-pack').onclick=()=>{
   keep();populate();
-  Packing.open({bag:bag(),day:store.day,packed:store.packed,draft:packDraft,onSeal(items){
+  const provisions=host.provisions();
+  Packing.open({bag:bag(),day:store.day,packed:store.packed,draft:packDraft,provisions,onSeal(items){
+   const lunch=items.includes('lunch')&&provisions.meals.length>0;
+   const water=items.includes('water')&&provisions.cups>0;
+   if(!host.packProvisions(lunch,water))return false;
    packDraft=null;store.packed=items;persist();
   },onDone(){
    populate();
-   const cups=window.frameElement.school.flask;
-   toast(cups?'收好啦，随身壶里有 '+cups+' 杯水。':'书包收好啦！壶空了，去灶台装水吧。');
+   if(!volatile)toast('收好啦！'+provisionsNote());
   },onClose(items){
    // Back/Escape keeps work in this page only. Only zipping changes the saved contents.
-   const unchanged=items.length===store.packed.length&&items.every(id=>store.packed.includes(id));
+   const saved=Packing.carried(store.packed,host.provisions());
+   const unchanged=items.length===saved.length&&items.every(id=>saved.includes(id));
    packDraft=unchanged?null:items;
    packLabel();render();
   }});
@@ -242,8 +260,8 @@ window.makeStudio=function(env,optionsForStudio){
   spin=0;switchMode(false);populate();
  }
  function nextDay(){packDraft=null;store.day++;store.packed=[];persist()}
- const api={show,bag,thumb,packed,nextDay,day:()=>store.day,
-   packedNames:()=>packDraft?[]:store.packed.filter(id=>Object.hasOwn(Packing.labels,id)).map(id=>Packing.labels[id])};
+ const api={show,bag,thumb,packed,nextDay,provisionsNote,day:()=>store.day,
+   packedNames:()=>packDraft?[]:store.packed.filter(id=>id!=='water'&&id!=='lunch'&&Object.hasOwn(Packing.labels,id)).map(id=>Packing.labels[id])};
  const stage=env.flat?null:window.makeRecess(env,api);
  $('a-stage-show').onclick=()=>{switchMode(false);stage(Shelf.clean(draft))};
  return api;

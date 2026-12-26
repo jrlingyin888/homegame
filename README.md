@@ -37,6 +37,8 @@ cd homegame
 - 点底部星星「生活」选[十二件小事](docs/小满的生活小镇.md#十二件小事)，或打开「小黄伞书签」。试着把学校借的绘本带回家，睡前接着读。
 - 饿了、渴了只在状态栏标出。点饭碗去灶台，选「香米饭」从米缸舀米，淘洗、请大人煮熟、盛到餐桌。做好的饭菜在餐桌上，洗净手就能吃。小满困了会停下来小睡。
 - 在家点「灶台 → 小鸭壶」，接水、和大人一起烧开晾温，再装进能装四杯水的随身壶。出门点上方的「饮水」，先倒进小花杯再喝。水喝完了回家重新烧。壶和杯子的状态随进度保存，旧存档第一次打开时都是空的。
+- 在立体视角，小满会亲手接水、提壶、倒水、捧杯、洗菜、搅拌和盛饭。按住画面左右拖动可以控制动作进度，松手后继续，点「完成」可跳过。画册视角保留做饭和装包流程，省略立体动作。
+- 在「我家 → 餐桌」把做好的饭菜装进双格饭盒，每格一份。可以点「饭盒和水壶一起放进书包」，也可以进「书包屋」选好饭盒和水壶，拉上拉链。到校后在小兔班、门厅或小食堂打开午餐，选一道菜吃，或打开随身壶倒水喝。食物和水量都跟随存档，空饭盒和空水壶需要回家补充。
 - 背景轻音乐默认开启，第一次点击或按键后开始。点右上角的音符随时开关，切到后台会暂停。齿轮里还可以单独控制动作音效和朗读。
 - 左上角时钟打开当天可做的事。点水杯查看剩余水量，点闪电去卧室，点肥皂去洗澡。荷包里有进出账记录。点「随身篮」拿种子和查看食材。想听说明可以点「听一听」。
 - 从家中点击「二楼」「阁楼」切换房间，也可以走到楼梯上下楼。菜地要自己选种、播种、浇水，想多收一份可以用落叶堆肥。跳格子、踢球、摸猫和坐下直接点实物，想去别处就点别处。
@@ -70,6 +72,11 @@ node --test tests/*.test.cjs
 node tools/bundle.cjs --school
 node tests/school-browser.cjs
 TOUCH_TOWN=1 node tests/school-browser.cjs
+node tests/packed-day-browser.cjs
+TOUCH_TOWN=3d node tests/packed-day-browser.cjs
+TOUCH_TOWN=1 node tests/packed-day-browser.cjs
+node tests/school-provisions-browser.cjs
+TOUCH_TOWN=1 node tests/school-provisions-browser.cjs
 node tests/expanded-world-browser.cjs
 node tests/town-browser.cjs
 TOUCH_TOWN=1 node tests/town-browser.cjs
@@ -80,6 +87,6 @@ TOUCH_TOWN=1 node tests/campus-browser.cjs
 node tests/daily-browser.cjs
 ```
 
-浏览器回归使用 Playwright Chromium。可用 `PLAYWRIGHT_MODULE` 指定 playwright-core 位置，`CHROME_BIN` 指定 Chrome 或 Chromium 可执行文件，`SCREENSHOT_DIR` 指定已有的截图目录。`TOUCH_TOWN=1` 在上学日测试中使用触控和 WebGL，在原有小镇测试中验证画册后备流程。校园与生活测试支持用 `TOWN_URL` 指定已部署的页面。历史 3D 版页面和对应脚本留作比对。
+浏览器回归使用 Playwright Chromium。可用 `PLAYWRIGHT_MODULE` 指定 playwright-core 位置，`CHROME_BIN` 指定 Chrome 或 Chromium 可执行文件，`SCREENSHOT_DIR` 指定已有的截图目录。`TOUCH_TOWN=1` 在上学日测试中使用触控和 WebGL，在原有小镇测试中验证画册后备流程。随身午餐测试用 `TOUCH_TOWN=3d` 检查手机触控下的立体动作，用 `TOUCH_TOWN=1` 检查画册模式。校园与生活测试支持用 `TOWN_URL` 指定已部署的页面。历史 3D 版页面和对应脚本留作比对。
 
 Three.js r160 随包附带 MIT 许可证。食材和人物图集沿用院子版，新增的物品、状态和导航插图见 town-art.js。

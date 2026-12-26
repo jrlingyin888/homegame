@@ -1,0 +1,23 @@
+.lunch-tray{margin:6px 0 9px;padding:10px;background:#fdf4dd;border:1px solid #e6d4ae;border-radius:17px;color:#63452e}
+.lunch-tray header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.lunch-tray p{font-size:14px;line-height:1.4;margin:6px 0}
+.bento{display:grid;grid-template-columns:1fr 1fr;background:#e48161;border:2px solid #bc644a;box-shadow:0 3px 0 #c76549,inset 0 2px #ffc4a4;border-radius:20px;padding:6px;gap:6px;margin:7px auto 13px}
+.bento-well{display:grid;place-items:center;min-height:64px;background:#fff7e4;box-shadow:inset 0 2px 3px #83461c36;border-radius:13px;font-size:13px;padding:4px}
+.bento-well.empty{color:#976e4e;background:#ffebce}
+.bento-well .meal-art,.bento-well svg{width:56px;height:40px;display:block;margin:0;border-radius:12px}
+.bento-tools{display:flex;flex-wrap:wrap;gap:6px}
+.bento-tools button{flex:1 1 auto;color:#27604c;background:#fffdf5;min-height:42px;font-size:14px;padding:7px;line-height:1.4}
+.bento-tools :is([data-lunch-action^="packMeal:"],[data-lunch-action^="eatBox:"], [data-lunch-action^="schoolBag:"]:not([data-lunch-action$="none"])){background:#276654;color:#fffced}
+body:has(#routine[open]){overflow:hidden}
+#routine{inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden;padding:0;margin:0;background:#c0d7b0;color:#fffdef;touch-action:none;user-select:none}
+#routine #yard,#routine-touch{inset:0;width:100%;height:100%;position:absolute;touch-action:none}
+#routine-touch{cursor:grab;z-index:1}
+#routine-touch:active{cursor:grabbing}
+#routine header,#routine footer{position:absolute;z-index:2;display:flex;align-items:center;gap:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:8px 10px 8px 18px;border-radius:38px;background:#234f43f5;box-shadow:0 4px 18px #32230e25}
+#routine header{top:max(13px,env(safe-area-inset-top));font-size:clamp(16px,2vw,21px)}
+#routine footer{bottom:max(14px,env(safe-area-inset-bottom));padding:11px 18px;display:grid;gap:6px;justify-items:center;pointer-events:none;font-size:14px}
+#routine progress{width:100%;height:6px;border:0;background:#598477;border-radius:10px;overflow:hidden;appearance:none}
+#routine progress::-webkit-progress-bar{background:#598477}
+#routine progress::-webkit-progress-value{background:#ffd776}
+#routine button{min-width:62px;min-height:39px;border-radius:28px;font-size:15px;background:#ffedba;color:#513e22;box-shadow:none;border:0}
+@media (max-height:480px){#routine header{top:5px;left:6px;transform:none;font-size:14px}#routine footer{bottom:5px;left:auto;right:5px;transform:none;font-size:12px}}

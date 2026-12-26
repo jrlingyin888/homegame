@@ -45,7 +45,7 @@
       case 'table':{
         title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
 
-        if(l.clean>60&&l.full<95&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n))copy='还没有做好的饭菜。到灶台选香米饭，淘米、煮饭，再端上来。';
+        if(l.clean>60&&l.full<95&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n))copy='还没有做好的饭菜。到灶台选香米饭，淘米、煮饭，再端上来。';
         if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
         go('kitchen');
         if(l.clean>60)add('wash','洗洗手');

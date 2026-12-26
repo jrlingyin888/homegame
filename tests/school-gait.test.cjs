@@ -8,6 +8,8 @@ require('../school/gait.js');
 const vec=(...v)=>new T.Vector3(...v),quat=()=>new T.Quaternion();
 const modelPromise=new GLTFLoader().parseAsync(Uint8Array.from(fs.readFileSync(path.join(__dirname,'../assets/xiaoman-school.glb'))).buffer,'');
 const range=values=>Math.max(...values)-Math.min(...values);
+const degrees=radians=>radians*180/Math.PI;
+const bend=(a,b,c)=>degrees(a.clone().sub(b).angleTo(b.clone().sub(c)));
 
 async function record(speed,{held=false,run=false,ageScale=1,baseline=false,fps=120}={}){
  const model=await modelPromise,player=XiaomanCharacter.player(model),bones={};
@@ -25,9 +27,15 @@ async function record(speed,{held=false,run=false,ageScale=1,baseline=false,fps=
   const feet=['.L','.R'].map(s=>{
    const ankle=point('foot'+s),q=bones['foot'+s].getWorldQuaternion(quat()).multiply(inv);
    const soles=[-.079,.193].map(z=>vec(0,-.091,z).applyQuaternion(q).add(ankle));
-   return {ankle,knee:point('shin'+s),soles,lowest:Math.min(...soles.map(v=>v.y))};
+   const hip=point('thigh'+s),knee=point('shin'+s);
+   const thigh=degrees(Math.atan2(knee.z-hip.z,hip.y-knee.y));
+   return {ankle,hip,knee,thigh,flex:bend(hip,knee,ankle),soles,lowest:Math.min(...soles.map(v=>v.y))};
   });
-  frames.push({feet,head:point('head'),pelvis:point('pelvis'),left:point('hand.L'),right:point('hand.R')});
+  const head=point('head'),pelvis=point('pelvis'),left=point('hand.L'),right=point('hand.R');
+  const shoulder=point('upper_arm.L'),elbow=bend(shoulder,point('forearm.L'),left);
+  const twist=shoulder.z-point('upper_arm.R').z;
+  const lean=degrees(Math.atan2(head.z-pelvis.z,head.y-pelvis.y));
+  frames.push({feet,head,pelvis,left,right,elbow,twist,lean});
  }
  gait?.reset();player.dispose();
  return frames;
@@ -47,6 +55,78 @@ test('running includes alternating footfalls, an airborne phase and higher knees
  assert.ok(flight>.14&&flight<.50,'running flight fraction '+flight);
  assert.ok(Math.max(...run.map(f=>f.feet[0].knee.y))-Math.max(...walk.map(f=>f.feet[0].knee.y))>.07);
  assert.ok(Math.min(...run.map(f=>f.left.y))>.82);
+});
+
+test('the planted thigh extends behind the hip and the recovering foot clears without marching',async()=>{
+ const fps=240;
+ for(const speed of [.86,1.3,1.76,2.95]){
+  const run=speed>2,frames=await record(speed,{run,fps});
+  for(const side of [0,1]){
+   const feet=frames.map(f=>f.feet[side]),support=feet.filter(f=>f.lowest<.001);
+   assert.ok(Math.min(...support.map(f=>f.thigh))<(run?-10:-5),'trailing leg at '+speed);
+   assert.ok(Math.max(...feet.map(f=>f.thigh))<(run?68:35),'excess knee lift at '+speed);
+   assert.ok(Math.min(...feet.map(f=>f.flex))>6,'locked knee at '+speed);
+   const clearance=Math.max(...feet.map(f=>f.lowest));
+   assert.ok(run?clearance>.14&&clearance<.235:clearance>.018&&clearance<.060,'clearance '+clearance);
+   // A hard switch between the heel and toe pivots used to snap the
+   // knee when the recovering shoe passed through level in the air.
+   let snap=0;
+   for(let i=2;i<feet.length;i++){
+    const change=feet[i].flex-2*feet[i-1].flex+feet[i-2].flex;
+    snap=Math.max(snap,Math.abs(change)*fps*fps);
+   }
+   assert.ok(snap<60000,'knee acceleration '+snap+' at '+speed);
+  }
+ }
+});
+
+test('the torso loads on each step while shoulders and arms counter the leading hip',async()=>{
+ for(const speed of [1.3,2.95]){
+  const run=speed>2,frames=await record(speed,{run});
+  const lean=frames.map(f=>f.lean);
+  assert.ok(Math.min(...lean)>(run?8:2)&&Math.max(...lean)<(run?20:11));
+  assert.ok(range(lean)>(run?4:2),'stiff trunk at '+speed);
+  assert.ok(range(frames.map(f=>f.elbow))>12,'elbow stays fixed');
+  for(const [i,f] of frames.entries()){
+   const [a,b]=f.feet,hip=a.hip.z-b.hip.z;
+   if(Math.abs(hip)>.02)assert.ok(f.twist*hip<0,'chest and hips turn together');
+   if(!i)continue;
+   for(const side of [0,1]){
+    if(f.feet[side].lowest>.00001||frames[i-1].feet[side].lowest<=.00001)continue;
+    const wrists=[f.left,f.right];
+    assert.ok(wrists[side].z<wrists[1-side].z-.30,'opposite arm leads at foot strike');
+   }
+  }
+ }
+});
+
+test('bank into a running turn across ±π and recover upright without changing the camera',async()=>{
+ const model=await modelPromise,player=XiaomanCharacter.player(model),bones={};
+ model.scene.traverse(b=>{if(b.isBone)bones[b.userData.name||b.name]=b});
+ const figure=new T.Group();figure.add(model.scene);
+ const dt=1/60,gait=makeGait(T,model);
+ function follow(direction){
+  const offsets=[];
+  for(let i=1;i<=150;i++){
+   const time=i*dt,angle=direction*(2.92+1.6*T.MathUtils.clamp(time-1,0,.6));
+   figure.rotation.y=Math.atan2(Math.sin(angle),Math.cos(angle));
+   player.sample('Walk',time*2.95%1,time*.35%1);
+   gait.sample({moved:2.95*dt,dt,time,run:true,held:false,weight:1,scale:1});
+   const local=bone=>figure.worldToLocal(bone.getWorldPosition(vec()));
+   offsets.push(local(bones.head).x-local(bones.pelvis).x);
+  }
+  gait.reset();
+  return offsets;
+ }
+ try{
+  const straight=follow(0);
+  for(const sign of [-1,1]){
+   const turn=follow(sign).map((offset,i)=>(offset-straight[i])*sign);
+   assert.ok(turn[90]>.060&&turn[90]<.120,'lean toward the inside of the bend');
+   assert.ok(Math.abs(turn.at(-1))<.001,'release the lean on the straight');
+   assert.ok(turn.every((v,i)=>!i||Math.abs(v-turn[i-1])<.02),'discontinuous turn');
+  }
+ }finally{figure.remove(model.scene);player.dispose()}
 });
 
 test('contact feet lock to the ground at different speeds, character sizes and loads',async()=>{

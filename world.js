@@ -379,9 +379,10 @@
           const missing=Object.entries(recipe.needs).filter(([item,count])=>rules.available(state,item)<count);
           const destinations=new Set(missing.map(([item])=>Object.keys(stalls).find(k=>stalls[k].includes(item))));
           copy=missing.length?'还差'+missing.map(([item,count])=>(count-rules.available(state,item))+'份'+rules.names[item]).join('、')+'。':'食材齐了，点砧板开始做菜。';
-          if(Object.values(state.life.portions).some(Boolean))cards.push(card('walk:table','','去餐桌尝尝','',false,true));
+          if(Object.values(state.life.portions).some(Boolean))cards.push(card('walk:table','','去餐桌吃饭或装饭盒','',false,true));
           if(kind==='plainRice')copy='米缸里有米，点砧板开始淘米吧。';
-          if(kind==='lemonade'&&!state.life.flask)copy='还需要一杯凉白开，先把水烧好，装进随身壶。';
+          if(kind==='lemonade'&&state.life.packedWater)copy='随身壶装在书包里，去餐桌取出来吧。';
+          else if(kind==='lemonade'&&!state.life.flask)copy='还需要一杯凉白开，先把水烧好，装进随身壶。';
           if(kind==='saltChicken'&&!state.table){copy='先去餐桌摆好三副碗筷吧。';cards.push(route('table'));}
           for(const destination of destinations)cards.push(route(destination));
           if(missing.some(([item])=>item==='egg')&&state.eggs)cards.unshift(route('coop'));
@@ -627,7 +628,7 @@
     function kitchenView(state){
       const kind=kitchenKind(state),recipe=rules.recipes[kind],needs=Object.entries(recipe.needs);
       if(!state.cooking){
-        const ready=(kind!=='lemonade'||state.life.flask>0)&&needs.every(([item,n])=>rules.available(state,item)>=n)&&!(kind==='saltChicken'&&!state.table);
+        const ready=(kind!=='lemonade'||state.life.flask>0&&!state.life.packedWater)&&needs.every(([item,n])=>rules.available(state,item)>=n)&&!(kind==='saltChicken'&&!state.table);
         const mise=kind==='plainRice'?'<span class="board-item" data-ready="true">'+food('rice')+'<b>家里的米缸</b></span>':needs.map(([item,n])=>{
           const have=rules.available(state,item);
           return `<span class="board-item" data-ready="${have>=n}">${food(item)}<b>${rules.names[item]} ${have} / ${n}</b></span>`;
@@ -657,7 +658,13 @@
       else if(harvested||ripe)html=harvestView(harvested?.kind||ripe,harvested?.count||rules.harvestCount(plot));
       else if(target==='kitchen')html=window.TownWater.link(state.life,true)+kitchenView(state);
       else html=local.view(target);
-      if(['table','locker','canteen','nurse'].includes(target))html+=window.TownWater.link(state.life,false);
+      if(window.SchoolLunch&&['table','school','canteen','locker'].includes(target)){
+        const box=window.SchoolLunch.tray(state.life,target==='table');
+        html=target==='table'?html+box:box+html;
+      }
+      if(target==='table'||target==='nurse'||['locker','canteen'].includes(target)&&!state.life.packedWater){
+        html+=window.TownWater.link(state.life,false,target!=='table'&&!state.life.packedWater);
+      }
       const extra=album.panel(state,target,story,labels);
       html=story?extra:html+extra;
       vignette.hidden=!html;
@@ -718,12 +725,12 @@
         const key=cooking.kind+':'+cooking.step,station=cookingStations[cooking.kind][cooking.step];
         if(action==='take'){cookPhase=key;message=station[4]+' 接下来，'+station[3]+'。';}
         else if(cookPhase===key){
-          cookPhase='';sceneOf()?.pose?.(station[5]);
+          cookPhase='';if(!sceneOf()?.performRoutine)sceneOf()?.pose?.(station[5]);
           const result=commit('prep');
           if(!target)return;
           if(result?.ok&&!stateOf().cooking){
             bubble.scrollTop=0;
-            message=rules.recipes[cooking.kind].name+'上桌啦。去餐桌尝一小份吧。';
+            message=rules.recipes[cooking.kind].name+'上桌啦。'+(cooking.kind==='lemonade'?'去餐桌尝一杯吧。':'去餐桌尝一份，也可以装进饭盒带去学校。');
             meal=cooking.kind;
           }else message=result?.ok?'':result?.message;
         }
