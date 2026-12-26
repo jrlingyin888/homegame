@@ -404,7 +404,7 @@
     }
     box(fridge,.17,1.65,.57,.27,.29,.02,C.oat).rotation.z=-.08;
     oval(fridge,.17,1.77,.59,.038,.038,.017,C.coral,true);
-    const counter = group(kitchen,-1.99,low,-3.04);
+    const counter = piece(kitchen,-1.99,low,-3.04,'kitchen');
     counter.scale.x=.70;
     box(counter,0,.53,0,2.79,1.04,1.02,C.honey,.05);
     box(counter,0,1.10,0,2.94,.14,1.13,C.tile,.04);
@@ -438,10 +438,12 @@
       kettle.name='electricKettle';
       cyl(kettle,0,.035,0,.234,.249,.07,teal,20);
       lathe(kettle,0,.07,0,[[0,0],[.18,0],[.213,.018],[.235,.065],[.237,.255],
-        [.213,.353],[.174,.408],[0,.408]],lemon);
-      cyl(kettle,0,.486,0,.176,.187,.036,ivory,20);
-      oval(kettle,0,.505,0,.161,.043,.161,lemon);
-      oval(kettle,0,.571,0,.066,.046,.066,orange);
+        [.213,.353],[.174,.408],[.148,.408],[.146,.34],[0,.34]],lemon);
+      cyl(kettle,0,.437,0,.14,.145,.012,teal,24);
+      const kettleLid=piece(kettle,0,0,0);kettleLid.name='kettleLid';
+      cyl(kettleLid,0,.486,0,.176,.187,.036,ivory,20);
+      oval(kettleLid,0,.505,0,.161,.043,.161,lemon);
+      oval(kettleLid,0,.571,0,.066,.046,.066,orange);
       twig(kettle,[-.144,.405,0],[-.35,.448,0],.037,.047,teal);
       twig(kettle,[-.35,.448,0],[-.39,.217,0],.046,.04,teal);
       twig(kettle,[-.39,.217,0],[-.206,.134,0],.04,.035,teal);
@@ -479,9 +481,10 @@
       cyl(flask,0,.05,0,.161,.148,.10,teal,18);
       cyl(flask,0,.29,0,.153,.156,.425,'#72d7be',18);
       cyl(flask,0,.491,0,.123,.153,.064,ivory,18);
-      cyl(flask,0,.546,0,.145,.144,.071,teal,18);
-      oval(flask,0,.581,0,.141,.048,.141,orange);
-      box(flask,0,.557,.15,.095,.096,.043,ivory,.019);
+      const flaskCap=piece(flask,0,0,0);flaskCap.name='flaskCap';
+      cyl(flaskCap,0,.546,0,.145,.144,.071,teal,18);
+      oval(flaskCap,0,.581,0,.141,.048,.141,orange);
+      box(flaskCap,0,.557,.15,.095,.096,.043,ivory,.019);
       box(flask,0,.284,.146,.114,.343,.023,ivory,.011);
       const level=piece(flask,0,.133,.162);
       level.name='flaskWater';
@@ -1921,7 +1924,7 @@
       walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low,cycling,rideOnly
     });
     bake(world);
-    let steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
+    let routine=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
     let characterName='', characterWeight=0, walkPhase=0, dismount=null, mountHeading=0;
@@ -1964,6 +1967,20 @@
         model.scene.traverse(node=>{
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
+        if(schoolTown&&window.makeRoutine){
+          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,
+            piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:kitchen.getObjectByName('waterShelf'),resize,
+            prepare(){
+              stopGesture();steps.reset();trip.clear();
+              for(const prop of Object.values(equipment))prop.visible=false;
+              carryBasket.visible=false;
+            },
+            finish(){
+              showEquipment();sampleCharacter(0,elapsed,0,figure.rotation.y);
+              shadowDirty=projectionDirty=true;last=0;
+            }
+          });
+        }
         figure.add(model.scene);character=model.scene;rigPlayer=player;
         if(schoolTown)sampleCharacter(0,0,0,figure.rotation.y);
         canvas.dataset.character='blender';shadowDirty=true;
@@ -3430,6 +3447,10 @@
       if (disposed) return;
       raf=requestAnimationFrame(render);
       if (document.hidden || !width || !height) { last=0; return; }
+      if(routine?.active){
+        try{routine.frame(now)}catch(err){console.error(err);routine.dispose();routine=null;}
+        return;
+      }
       const pause=trip&&(canvas.hidden||document.querySelector('dialog[open]'));
       if(pause){
         if(!paused){trip.clear();trip.layout();paused=true;}
@@ -3476,7 +3497,7 @@
       if (disposed) return;
       disposed=true;
       if(!rideOnly){
-        trip?.dispose();cancelAnimationFrame(raf);
+        routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
         document.removeEventListener('visibilitychange',resetClock);
         for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
         pointerLeave();
@@ -3507,6 +3528,11 @@
       scene.clear(); geometries.clear(); colors.clear();
     }
     return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
+      performRoutine:schoolTown?data=>{
+        if(!routine||disposed||canvas.hidden||routine.active)return;
+        if(trip.riding||trip.approaching)stopTrip();
+        routine.play(data);
+      }:null,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

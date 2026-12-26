@@ -12,7 +12,7 @@ function updateMusic(){
 const chime=host.ring;
 updateMusic();
 if(host.flat){
- const studio=makeStudio({T:window.THREE,flat:true},{song,collection:host.collection,leave:to=>host.leave({school:to==='school'})});
+ const studio=makeStudio({T:window.THREE,flat:true},{song,collection:host.collection,leave(to){if(to==='school')studio.nextDay();host.leave({school:to==='school'})}});
  studio.show();document.body.dataset.ready='yes';return;
 }
 const env=parent.makeYard(canvas,()=>{},{rideOnly:true});
@@ -24,7 +24,7 @@ BagModel.syncSkin(scene,cycle.body);
 const vec=(...v)=>new T.Vector3(...v),pi=Math.PI,tau=2*pi,{sin,cos,hypot}=Math,clamp=T.MathUtils.clamp;
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 let s=host.routeState||Ride.start(),wide=false,portraitZoom=false,paused=false,width=0,height=0;
-let overlay=false,toSchool=false,parked=0,worn,dayOver=false;
+let overlay=false,toSchool=false,parked=0,worn,dayOver=false,rideStarted=false;
 const keys=new Set(),input={x:0,z:0,brake:false};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stiff=(x,b,t,dt)=>x+(b-x)*(1-Math.exp(-t*dt));
@@ -319,6 +319,7 @@ function hold(){
  clearMotion();overlay=true;last=null;
 }
 function resume(){
+ rideStarted=true;
  clearMotion();overlay=false;last=null;canvas.focus();
 }
 function openStudio(){hold();studio.show()}
@@ -329,12 +330,16 @@ function route(school){
 function visit(school,spot){
  hold();host.leave({school,spot});
 }
+// A previous trip may have ended at school. Reopening the studio from home
+// uses the town's location until this ride actually starts.
+window.ridingOnCampus=()=>rideStarted&&s.x>29;
 window.saveRide=()=>({...s,v:0,cadence:0,foot:1,gift:null});
 function arrive(){
  hold();chime(true);
  const b=studio.bag(),day=studio.day(),info=Packing.info(day);
  $('a-souvenir').src=studio.thumb(b);
- $('a-memory').textContent='第 '+day+' 天，背着「'+b.name+'」到校。'+(studio.packed()?'书包里装好了'+studio.packedNames().join('、')+'。':'今天上'+info.lessons.join('和')+'课。');
+ $('a-memory').textContent='第 '+day+' 天，背着「'+b.name+'」到校。'+studio.provisionsNote()+
+   (studio.packed()?'书包里还有'+studio.packedNames().join('、')+'。':'今天上'+info.lessons.join('和')+'课。');
  studio.nextDay();dayOver=true;$('a-arrival').showModal();
 }
 $('a-enter').onclick=()=>{$('a-arrival').close();route(false);visit(true)};

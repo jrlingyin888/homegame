@@ -212,6 +212,7 @@
         const ingredients=Object.entries(recipe.needs);
         if (ingredients.some(([item,count])=>available(state,item)<count)) return no('食材还没备齐。');
         if (value==='lemonade') {
+          if (state.life.packedWater) return no('先从书包里取出随身壶，再来做柠檬水吧。');
           if (!state.life.flask) return no('做柠檬水需要一杯凉白开，先去厨房装满随身壶吧。');
           state.life.flask--;
         }
@@ -284,6 +285,8 @@
       if(!has(state.life,'outings'))state.life.outings={};
       // Older v1 kitchens had no kettle or pot of rice. Keep any dish already in progress.
       for(const key of ['kettle','flask','cup'])if(!has(state.life,key))state.life[key]=key==='cup'?false:0;
+      if(!has(state.life,'lunchBox'))state.life.lunchBox=[];
+      for(const key of ['packedLunch','packedWater'])if(!has(state.life,key))state.life[key]=false;
       if(!has(state.life.portions,'plainRice'))state.life.portions.plainRice=0;
       for(const [inv,items] of [[state.bag,life.names],[state.stores?.fridge,life.stores.fridge],[state.stores?.pantry,life.stores.pantry],[state.meals,life.recipes]]){
         if(inv)for(const k of Object.keys(items))if(!has(inv,k))inv[k]=0;

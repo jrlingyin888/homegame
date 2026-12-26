@@ -14,7 +14,7 @@ dialog.pack-desk {
   color:var(--ink);font:600 clamp(14px,1.42vw,18px)/1.4 "PingFang SC","Microsoft YaHei",sans-serif;
   overflow:auto;touch-action:pan-y;overscroll-behavior:none;
 }
-.pack-desk[open]{display:grid;grid-template-rows:auto minmax(208px,1fr) auto}
+.pack-desk[open]{display:grid;grid-template-rows:auto auto minmax(190px,1fr) auto}
 .pack-desk *{box-sizing:border-box;min-width:0;min-height:0}
 .pack-desk svg{margin:0;width:100%;height:100%;display:block;pointer-events:none}
 .pack-desk button {
@@ -36,6 +36,22 @@ dialog.pack-desk {
 .pack-desk .pk-bar span svg{width:2.1em;height:2.1em;margin-left:.5em}
 .pack-desk .pk-bar .pk-exit{font-size:.92em;border-radius:30px;border:1.5px solid #c2c9aa;padding:.54em 1em;box-shadow:0 2px 0 #82462626}
 .pack-desk .pk-exit svg{width:1.32em;height:1.32em}
+.pack-desk .pk-provisions{
+  display:flex;justify-content:center;gap:.7em;margin:.65em var(--edge) 0;
+  color:#684729;font-size:.92em;line-height:1.24
+}
+.pack-desk [data-provision]{
+  min-width:0;flex:0 1 auto;gap:.4em;background:#fff9e8;border:1.5px solid #c09158;
+  padding:.24em .85em .24em .45em;border-radius:1.2em;text-align:left;touch-action:manipulation
+}
+.pack-desk [data-provision] svg{flex:none;width:2em;height:2em}
+.pk-provisions small{display:block;font-size:.92em;font-weight:600;line-height:1.32}
+.pack-desk [data-provision]::after{
+  content:'';width:1.12em;height:1.12em;flex:none;line-height:1.12em;text-align:center;
+  border-radius:50%;border:1.5px solid #b69570;background:#fffdf6
+}
+.pack-desk [data-provision][aria-pressed=true]{color:#1f5743;background:#f3ffed;border-color:#298159}
+.pack-desk [data-provision][aria-pressed=true]::after{content:'✓';color:white;border-color:#298159;background:#298159}
 .pack-desk .pk-table {
   position:relative;display:grid;align-items:center;justify-self:center;gap:2%;
   grid-template-columns:23% 30% 43%;align-self:center;
@@ -163,6 +179,9 @@ dialog.pack-desk {
 @media(orientation:landscape) and (max-height:550px),(orientation:landscape) and (max-width:700px){
   dialog.pack-desk{font-size:clamp(11px,1.65vw,15px)}
   .pack-desk .pk-bar,.pack-desk .pk-controls{padding-block:5px}
+  .pack-desk .pk-provisions{margin-top:.36em}
+  .pack-desk [data-provision]{padding-block:.1em}
+  .pack-desk [data-provision] svg{width:1.6em;height:1.6em}
   .pack-desk .pk-table{grid-template-columns:25% 26% 45%;height:90%;width:min(calc(100% - 2 * var(--edge)),975px)}
   .pack-desk .pk-mat{padding:3%;border-radius:18px}
   .pack-desk .pk-list{height:96%;padding:5%}
@@ -179,7 +198,11 @@ dialog.pack-desk {
 }
 @media(orientation:portrait){
   dialog.pack-desk{font-size:clamp(12px,min(3.58vw,2.35vh),19px)}
-  .pack-desk[open]{grid-template-rows:auto minmax(365px,1fr) auto}
+  .pack-desk[open]{grid-template-rows:auto auto minmax(365px,1fr) auto}
+  .pack-desk .pk-provisions{gap:.4em}
+  .pack-desk [data-provision]{padding:.35em .46em;gap:.3em;border-radius:1em}
+  .pack-desk [data-provision=water]{min-width:9.3em}
+  .pack-desk [data-provision] svg{width:1.8em;height:1.8em}
   .pack-desk .pk-bar,.pack-desk .pk-controls{padding-block:1.1vh}
   .pack-desk .pk-bar{padding-top:max(1.1vh,env(safe-area-inset-top))}
   .pack-desk .pk-bar .pk-exit{padding:.6em}

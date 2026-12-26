@@ -68,7 +68,7 @@
   const careNames={full:'吃饭',water:'喝水',energy:'休息'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
   const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','table','cook','prep','eat',
-    'fillKettle','boil','fillFlask','pour','drink']);
+    'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
     if(!low.length)return '';
@@ -83,11 +83,13 @@
   const fresh=all=>({
     minute:450,full:38,water:70,energy:96,clean:100,portions:zero(all),
     kettle:0,flask:0,cup:false,
+    lunchBox:[],packedLunch:false,packedWater:false,
     eaten:0,glasses:0,spent:0,earned:0,fruit:2,line:'basket',dryAt:0,
     letter:'post',friend:false,order:false,played:false,helped:false,music:false,
     log:[],outings:{}
   });
   const has=(o,k)=>Object.hasOwn(o,k);
+  const boxDish=(all,kind)=>typeof kind==='string'&&kind!=='lemonade'&&has(all,kind);
   function valid(data,all,day=1){
     if(!data||typeof data!=='object')return false;
     const count=x=>Number.isSafeInteger(x)&&x>=0;
@@ -95,7 +97,9 @@
       &&data.minute>=450&&data.minute<=1320&&data.fruit<=2
       &&['full','water','energy','clean'].every(k=>count(data[k])&&data[k]<=100)
       &&[0,1,2].includes(data.kettle)&&count(data.flask)&&data.flask<=4&&typeof data.cup==='boolean'
-      &&['order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
+      &&Array.isArray(data.lunchBox)&&data.lunchBox.length<=2&&data.lunchBox.every(kind=>boxDish(all,kind))
+      &&['packedLunch','packedWater','order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
+      &&(!data.packedLunch||data.lunchBox.length>0)&&(!data.packedWater||data.flask>0||data.cup)
       &&['post','bag','sent'].includes(data.letter)&&['basket','line','folded'].includes(data.line)
       &&data.outings&&typeof data.outings==='object'&&!Array.isArray(data.outings)
       &&Object.entries(data.outings).every(([id,n])=>{
@@ -143,14 +147,15 @@
     s.life=fresh(all);
     const l=s.life;
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
+    l.portions=old.portions;l.lunchBox=old.lunchBox;
+    l.packedLunch=old.packedLunch;l.packedWater=old.packedWater;
+    if(l.lunchBox.length||Object.values(l.portions).some(Boolean))record(s,'昨晚的饭菜已由家人冷藏，吃前一起热好');
     if(!help){
       l.full=cap(old.full-18);
       l.water=cap(old.water-12);
       l.clean=old.clean;
       if(old.line==='line')l.line='line';
       if(old.letter==='bag')l.letter='bag';
-      l.portions=old.portions;
-      if(Object.values(l.portions).some(Boolean))record(s,'昨晚的饭菜已由家人冷藏，吃前一起热好');
     }else{
       // No needs decay while away. Family takes care of the household.
       l.full=Math.max(l.full,old.full);l.water=Math.max(l.water,old.water);
@@ -175,6 +180,7 @@
         pass(s,15);l.kettle=2;
         return note('大人帮忙烧开了水，晾温后可以装进随身壶了');
       case 'fillFlask':
+        if(l.packedWater)return no('先从书包里取出随身壶吧。');
         if(l.flask)return no('随身壶里还有水，喝完再装吧。');
         if(l.kettle!==2)return no('先把水烧开，再晾到温温的。');
         l.kettle=0;l.flask=4;
@@ -188,18 +194,54 @@
         if(!l.cup)return no(l.flask?'先从随身壶倒一杯水吧。':'随身壶空了，去厨房装水吧。');
         if(l.water>=100)return no('水已经喝够了。');
         pass(s,5);l.cup=false;l.water=cap(l.water+48);l.glasses++;
+        if(!l.flask)l.packedWater=false;
         return note('喝了一杯凉白开，喉咙舒服了');
+      case 'packMeal':
+      case 'unpackMeal':{
+        if(l.packedLunch)return no('先从书包里取出饭盒吧。');
+        if(!boxDish(recipes,value))return no('饭盒里只能放做好的饭菜。');
+        if(type==='packMeal'){
+          if(l.lunchBox.length>=2)return no('饭盒装满了，最多放两份。');
+          if(!l.portions[value])return no('桌上还没有这道菜，先去灶台做一份吧。');
+          l.portions[value]--;l.lunchBox.push(value);
+          return note('把一份'+recipes[value].name+'装进了饭盒');
+        }
+        const index=l.lunchBox.indexOf(value);
+        if(index===-1)return no('饭盒里没有这道菜。');
+        if(l.portions[value]===Number.MAX_SAFE_INTEGER)return no('餐桌上放不下了。');
+        l.lunchBox.splice(index,1);l.portions[value]++;
+        return note('把一份'+recipes[value].name+'放回了餐桌');
+      }
+      case 'schoolBag':{
+        if(!['both','lunch','water','none'].includes(value))return no('选好要带去学校的东西吧。');
+        const lunch=value==='both'||value==='lunch',water=value==='both'||value==='water';
+        if(lunch&&!l.lunchBox.length)return no('先把做好的饭菜装进饭盒吧。');
+        // The last poured cup belongs to an already packed flask until it is drunk.
+        if(water&&!l.flask&&!(l.packedWater&&l.cup))return no('随身壶空了，先去厨房装水吧。');
+        if(lunch===l.packedLunch&&water===l.packedWater)return ok('书包已经整理好啦。');
+        l.packedLunch=lunch;l.packedWater=water;
+        return note(({both:'饭盒和随身壶都装进了书包',lunch:'书包里带上了饭盒',water:'书包里带上了随身壶',none:'饭盒和随身壶都放回了家里'})[value]);
+      }
+      case 'eatBox':
       case 'eat':{
-        const dish=has(recipes,value),n=slot??1;
+        if(typeof value!=='string')return no('先选一道菜吧。');
+        const dish=has(recipes,value),n=slot??1,boxed=type==='eatBox';
         const snack={apple:15,bread:25,milk:14,lunch:36};
-        if(typeof value!=='string'||!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
+        if(!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
         const drink=value==='lemonade'||value==='milk';
-        if(value==='lunch'&&!s.journal.lunch)return no('先把班级菜圃的番茄送到食堂吧。');
-        if(dish?l.portions[value]<n:value!=='lunch'&&!available(s,value))return no('这一份还没准备好。');
+        if(boxed){
+          if(n!==1||!l.lunchBox.includes(value))return no('从饭盒里选一份饭菜吧。');
+        }else{
+          if(value==='lunch'&&!s.journal.lunch)return no('先把班级菜圃的番茄送到食堂吧。');
+          if(dish?l.portions[value]<n:value!=='lunch'&&!available(s,value))return no('这一份还没准备好。');
+        }
         if(!drink&&l.full>=95)return no('肚子已经舒服了，留着等饿了再吃。');
         if(drink&&l.water>=98&&l.full>=95)return no('可以把这杯留到等会儿。');
         if(l.clean<=60)return no('手上有泥，先搓泡泡洗手吧。');
-        if(dish)l.portions[value]-=n;
+        if(boxed){
+          l.lunchBox.splice(l.lunchBox.indexOf(value),1);
+          if(!l.lunchBox.length)l.packedLunch=false;
+        }else if(dish)l.portions[value]-=n;
         else if(value!=='lunch')ingredientSources(s,value).find(src=>src[value]>0)[value]--;
         const title=dish?recipes[value].name:value==='lunch'?'班级番茄炒蛋饭':names[value];
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
@@ -211,7 +253,7 @@
         if(value==='lunch')s.journal.lunch=0;
         l.eaten+=n;
         memory(s,'餐桌手记 · 我会听肚子的声音，想先尝一小份也可以。');
-        return note((drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
+        return note((boxed?'吃了饭盒里的':drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
       }
       case 'wash':pass(s,5);l.clean=100;return note('抹上肥皂，搓搓手心、手背和指缝，冲干净啦');
       case 'pause':pass(s,30);l.energy=cap(l.energy+35);return note('闭眼休息了半小时，精神好多了');

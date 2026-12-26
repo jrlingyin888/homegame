@@ -4,7 +4,7 @@ window.makeGait=function makeGait(T,model){
  const {sin,cos,PI,exp,sqrt}=Math,tau=PI*2;
  const V=(...xyz)=>new T.Vector3(...xyz),Q=()=>new T.Quaternion();
  const turn=(x=0,y=0,z=0)=>Q().setFromEuler(new T.Euler(x,y,z,'YXZ'));
- const {lerp,smoothstep}=T.MathUtils;
+ const {lerp,smoothstep,clamp}=T.MathUtils;
  const bone={},rest={},idle={},fingers=[];
  model.scene.traverse(b=>{
   for(const name of ['GripLeft','GripRight']){
@@ -31,7 +31,8 @@ window.makeGait=function makeGait(T,model){
    a:bone[shin].position.length(),b:bone[foot].position.length()};
  });
  const up=V(0,1,0);
- let phase=0,speed=0,running=0,active=false,bag=null,bagHeight=0;
+ let phase=0,speed=0,running=0,acceleration=0,bank=0,heading=0;
+ let active=false,bag=null,bagHeight=0;
  function reset(){
   if(!active)return;
   if(bag){
@@ -39,41 +40,51 @@ window.makeGait=function makeGait(T,model){
    bag.userData.charm.rotation.z=0;bag=null;
   }
   for(const curl of fingers)curl(0);
-  active=false;phase=speed=running=0;
+  active=false;phase=speed=running=acceleration=bank=0;
  }
  // Plant the heel, roll the sole flat and pivot off the toe. The planted
  // contact moves back by exactly the distance the figure has moved forward.
  // The swing Hermite curve matches this velocity at both ends of the stride.
- const walkSupport=.60,runSupport=.34;
- // Align the moment each ankle passes under its hip in both cycles. That
- // keeps a planted shoe in place when the child toggles running mid-step.
- const walkContact=walkSupport*.5,runContact=runSupport*.414;
+ const walkSupport=.592,runSupport=.329;
+ // Match the passing foot in both gaits when the child speeds up.
+ const walkContact=.268,runContact=.122;
  const alignment=walkContact-runContact;
  function step(p,stride,run){
-  const support=run?runSupport:walkSupport,heel=run?-.095:-.205,toe=run?.72:.47;
+  const support=run?runSupport:walkSupport,heel=run?-.108:-.213;
   const t=Math.max(0,(p-support)/(1-support));
-  let pitch=0,lift=0,z=stride*((run?runContact:walkContact)-p);
-  if(!t){
-   pitch=heel*(1-smoothstep(p,0,run?.066:.116))+toe*smoothstep(p,run?.191:.427,support);
-  }else{
-   const swing=smoothstep(t,0,1);
-   z+=stride*swing;
-   // Fold the lower leg early, then bring the knee forward under the
-   // chest. Keep a little more bend while reaching for the landing.
-   if(run)z+=.078*sin(PI*t)**2-.047*sin(PI*smoothstep(t,.60,1));
-   pitch=lerp(toe,heel,smoothstep(t,.13,.90))+(run?.32:.088)*sin(PI*smoothstep(t,0,.56));
-   lift=sin(PI*t)**2*(run?.231*(1-.064*sin(t*tau)):.070*(1+.37*sin(t*tau)));
+  let lift=0,z=stride*((run?runContact:walkContact)-p);
+  // Heel rise continues through toe-off, instead of stopping and
+  // restarting when the support phase ends.
+  const apex=run?.477:.680,tip=run?1.08:.467;
+  const pitch=p<apex ? heel*(1-smoothstep(p,0,run?.069:.115))+
+      tip*smoothstep(p,run?.164:.472,apex) :
+      lerp(tip,heel,smoothstep(p,apex,run?.902:.924));
+  if(t){
+   const arc=sin(PI*t)**2;
+   // Keep the heel behind a driving knee. Most of the recovery happens
+   // early, then the shin unfolds and the shoe skims forward to land.
+   z+=stride*smoothstep(t,0,1);
+   const lateSwing=Math.max(0,(t-.48)/.52);
+   z-=(run?.065:.017)*sin(PI*lateSwing**1.55)**2;
+   lift=arc*(run?.183+.050*sin(t*tau):.032+.014*sin(t*tau));
   }
   return {pitch,z,lift};
  }
- // Each shoe rotates around the farthest ground-side point of its sole.
+ // Heel and toe measured in the ankle frame of the school rig.
+ const heelZ=-.079,toeZ=.193,soleY=.091;
+ const middle=(heelZ+toeZ)/2,halfSole=(toeZ-heelZ)/2;
  function target(leg,p,stride,blend,weight){
   const a=step(p,stride,false),b=step((p+1-alignment)%1,stride,true);
-  const pitch=weight*lerp(a.pitch,b.pitch,blend),pivot=pitch<0?-.079:.193;
+  const pitch=weight*lerp(a.pitch,b.pitch,blend),pivot=pitch<0?heelZ:toeZ;
+  const lift=weight*lerp(a.lift,b.lift,blend);
+  // Round the heel/toe pivot change in the air. On the ground the
+  // clearance term vanishes and both contacts remain exact.
+  const margin=(.014+.01*blend)*smoothstep(lift,0,.028);
+  const height=soleY*cos(pitch)+middle*sin(pitch)+Math.hypot(halfSole*sin(pitch),margin);
   leg.pitch=pitch;
   leg.goal=V(leg.side*(.113-weight*(.017+.011*blend)),
-   .091*cos(pitch)+pivot*sin(pitch)+weight*lerp(a.lift,b.lift,blend),
-   weight*lerp(a.z,b.z,blend)+.091*sin(pitch)+pivot*(1-cos(pitch)));
+   height+lift,
+   weight*lerp(a.z,b.z,blend)+soleY*sin(pitch)+pivot*(1-cos(pitch)));
  }
  function pointAlong(id,direction){
   const bind=rest[id];
@@ -91,10 +102,12 @@ window.makeGait=function makeGait(T,model){
   bone[foot].quaternion.copy(lower).invert().multiply(turn(pitch)).multiply(rest[foot]);
  }
  function sample({moved,dt,time,run,held,weight,scale}){
+  const facing=model.scene.parent?.rotation.y??0;
   if(!active){
    // Begin on a passing step so one foot stays near the standing position
    // while the opposite knee lifts. Starting at heel strike splits both legs.
    phase=.283;
+   heading=facing;
    bag=bone.spine.getObjectByName('小满的书包');
    if(bag)bagHeight=bag.position.y;
    active=true;
@@ -103,14 +116,24 @@ window.makeGait=function makeGait(T,model){
   // the foot cycle when changing from walking to running mid-step.
   const distance=moved/scale,velocity=dt>0?distance/dt:speed;
   if(dt>0){
+   const previous=speed;
    speed+=(velocity-speed)*(1-exp(-dt*16));
+   acceleration+=((speed-previous)/dt-acceleration)*(1-exp(-dt*11));
    running+=((run?smoothstep(speed,1.05,2.46):0)-running)*(1-exp(-dt*12));
+   // Follow the figure's heading, independent of the camera. Round trips
+   // across ±π must lean the same way as any other corner.
+   const delta=facing-heading;
+   const yawRate=Math.atan2(sin(delta),cos(delta))/dt;
+   const leanIn=clamp(speed*yawRate*.055,-.20,.20);
+   bank+=(leanIn-bank)*(1-exp(-dt*10));
   }
+  heading=facing;
   const pace=smoothstep(speed,.52,1.93),r=running;
-  const stance=weight*(.36+.64*smoothstep(velocity,.04,.63));
-  const stride=lerp(.894+.302*pace,1.48+.39*smoothstep(speed,1.64,3.18),r);
+  const stance=weight*(.36+.64*smoothstep(speed,.04,.63));
+  const stride=lerp(.872+.252*pace,1.56+.396*smoothstep(speed,1.55,3.18),r);
   phase=(phase+distance/stride)%1;
-  const u=(phase-alignment*r)*tau,beat=sin(u-.116),swing=cos(u-.038),bounce=cos(2*u-.65);
+  const u=(phase-alignment*r)*tau,beat=sin(u-.04),swing=cos(u-.11);
+  const load=cos(2*u-lerp(.62,.95,r));
   const {tracks,duration}=idle[held?'CarryIdle':'Idle'],at=time*.35%1*duration;
   function pose(id,q,mix=weight){
    const joint=bone[id];
@@ -120,25 +143,30 @@ window.makeGait=function makeGait(T,model){
   }
   // The leading hip rotates toward the landing shoe. Shoulders turn the
   // other way, and the neck absorbs most of that motion to keep her gaze steady.
-  const yaw=(.093+.025*pace+.04*r)*swing;
-  const shoulders=(held?.036:.082+.075*r)*cos(u-.17);
-  const roll=(.049-.009*r)*beat;
-  pose('pelvis',turn(.043+.030*r,-yaw,roll));
-  pose('spine',turn(.025+.11*r+.016*bounce,yaw+shoulders,-1.59*roll));
-  pose('neck',turn(-.041-.072*r,-.65*shoulders,.46*roll));
-  pose('head',turn(-.023-.086*r+.020*sin(2*u-1.17),-.31*shoulders+.049*sin(time*2.1),.046*sin(u-.61)));
+  const yaw=(.115+.032*pace+.038*r)*swing;
+  const shoulders=(held?.034:.108+.08*r)*cos(u-.235);
+  const roll=(.059-.013*r)*sin(u+.38);
+  // Load the hip after landing. Lean into acceleration, then let the
+  // shoulders follow through while the head settles back over the feet.
+  const push=.008*clamp(acceleration,-8,9);
+  const lean=.084+.134*r+(.040+.032*r)*sin(2*u-.31)+push;
+  pose('pelvis',turn(.068+.053*r+.016*load+.38*push,-yaw,roll-.23*bank));
+  pose('spine',turn(lean,yaw+shoulders,-1.32*roll-.025*beat-.77*bank));
+  pose('neck',turn(-.089-.134*r-.014*load-.68*push,-.61*shoulders,.53*roll+.29*bank));
+  pose('head',turn(-.036-.047*r-.027*sin(2*u-.83)-.43*push,
+    -.30*shoulders+.035*sin(time*2.1)+.45*bank,.019*sin(u-.61)+.24*bank));
   const hips=bone.pelvis.position;
-  hips.fromArray(tracks['pelvis.position'].evaluate(at)).lerp(V((.029-.014*r)*beat,
-    lerp(.721-.024*bounce,.702-.046*cos(2*u-2.00),r),.006*sin(2*u-.38)),weight);
+  hips.fromArray(tracks['pelvis.position'].evaluate(at)).lerp(V((.034-.016*r)*beat+.066*bank,
+    lerp(.745-.009*pace-.015*load,.732-.029*load,r),.009*sin(2*u-.56)),weight);
   for(const leg of legs){
    target(leg,(phase+(leg.side===1?0:.5))%1,stride,r,stance);
    leg.hip=bone[leg.thigh].position.clone().applyQuaternion(bone.pelvis.quaternion);
    const dx=leg.goal.x-leg.hip.x-hips.x,dz=leg.goal.z-leg.hip.z-hips.z;
    // Lower the centre of mass slightly on a long step rather than stretching
    // bones or letting a knee flip through full extension.
-   const reach=leg.a+leg.b-.00032-.004*weight;
+   const reach=leg.a+leg.b-.00032-.0026*weight;
    const limit=leg.goal.y-leg.hip.y+sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
-   const radius=(.026+.012*r)*weight;
+   const radius=(.023+.02*r)*weight;
    hips.y=Math.min(hips.y,limit)-(radius?Math.max(0,radius-Math.abs(hips.y-limit))**2/(4*radius):0);
   }
   for(const leg of legs){
@@ -150,9 +178,10 @@ window.makeGait=function makeGait(T,model){
     bone[upper].quaternion.premultiply(turn(side*.048*swing*weight-.10*r*weight));
     continue;
    }
-   const drive=side*cos(u+.22*r);
-   const arm=(.034+.251*r)+drive*(.260+.112*pace+.319*r);
-   const elbow=arm-.266-1.421*r+(.145+.084*r)*side*cos(u-.57)-r*.176*sin(u+1.08)**2;
+   // The elbow leads on the backswing and the wrist trails its reversal.
+   const drive=side*cos(u-.08+.12*r);
+   const arm=(-.05+.215*r)+drive*(.339+.093*pace+.307*r);
+   const elbow=arm-.363-1.21*r+(.155+.025*r)*side*cos(u-.39)-.036*sin(2*u+.2);
    const wrist=elbow-.047+.123*side*cos(u-.83);
    const armQ=turn(arm,0,-side*(.012-.110*r)),foreQ=turn(elbow,-.16*side*r,-side*(.082+.03*r));
    const handQ=turn(wrist,-side*(.13+.13*r),-side*.14);

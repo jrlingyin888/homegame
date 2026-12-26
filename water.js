@@ -64,7 +64,8 @@ window.TownWater=(()=>{
       </section><p class="water-note" role="status">${note||hint}</p>
       <div class="water-row"><label>饮水 <meter min="0" max="100" value="${l.water}"></meter> ${l.water}%</label>${control(l,atStove)}</div>`;
   }
-  function link(l,atStove){
+  function link(l,atStove,forgot=false){
+    if(forgot)return '<button type="button" class="water-open" data-tool="flask">'+flask(0)+'<b>书包里没有水</b><small>回家准备</small> ›</button>';
     const text=!atStove?'打开随身壶':l.cup?'端杯喝水':l.flask?'倒一杯水':['接水烧水','烧开晾温','装入随身壶'][l.kettle];
     return `<button type="button" class="water-open" data-tool="${atStove?'boilWater':'flask'}">${atStove?kettle(l.kettle):flask(l.flask)}<b>${atStove?'小鸭壶 · ':''}${text}</b><small>${l.cup?'杯中有水':'还剩 '+l.flask+' 杯'}</small> ›</button>`;
   }
