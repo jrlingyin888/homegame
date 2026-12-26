@@ -1,12 +1,13 @@
 (function (root) {
   'use strict';
-  let asset;
+  let asset,defaultLook='b';
+  const validLook=value=>['a','b','c'].includes(value)?value:'b';
   function bytes(){
     if(!asset){
       const packed=document.getElementById('xiaoman-asset');
       asset=packed?.textContent.trim()
         ? Promise.resolve(Uint8Array.from(atob(packed.textContent.trim()),letter=>letter.charCodeAt(0)).buffer)
-        : fetch(new URL(document.body.dataset.variant==='school'?'assets/xiaoman-school.glb':'assets/xiaoman.glb',document.baseURI)).then(response=>{
+        : fetch(new URL(document.body.dataset.variant==='school'?'assets/xiaoman-wardrobe.glb':'assets/xiaoman.glb',document.baseURI)).then(response=>{
             if(!response.ok)throw new Error('无法读取小满的模型 ('+response.status+')');
             return response.arrayBuffer();
           });
@@ -15,8 +16,35 @@
     return asset;
   }
 
-  function load(){
-    return bytes().then(buffer=>new root.GLTFLoader().parseAsync(buffer,''));
+  // Only toggle the outfit and hair groups on the shared school skeleton.
+  // Never touch blinking, hand morphs, tools, or the player's backpack.
+  // Accept the GLTF, its scene, or a containing group such as cycle.body.
+  function applyLook(model,look,helmet){
+    const scene=model?.scene||model;
+    if(!scene?.traverse)return;
+    scene.traverse(node=>{
+      const state=node.userData;
+      if(!state?.schoolWardrobe)return;
+      if(look!==undefined)state.look=validLook(look);
+      if(helmet!==undefined)state.helmet=!!helmet;
+      for(const piece of node.children){
+        const {look:style,layer}=piece.userData;
+        if(layer!=='hair'&&layer!=='body')continue;
+        const selected=layer==='hair'&&state.helmet?'a':state.look;
+        piece.visible=style===selected;
+      }
+    });
+  }
+  function dress(model,look=defaultLook){
+    applyLook(model,look);
+  }
+  function helmet(model,on=true){
+    applyLook(model,undefined,on);
+  }
+  async function load(){
+    const model=await new root.GLTFLoader().parseAsync(await bytes(),'');
+    dress(model);
+    return model;
   }
 
   function player(character){
@@ -61,5 +89,8 @@
     return {sample,dispose,duration:name=>clips[name]?.duration};
   }
 
-  root.XiaomanCharacter={load,player};
+  root.XiaomanCharacter={load,player,dress,helmet,
+    get look(){return defaultLook},
+    set look(value){defaultLook=validLook(value)}
+  };
 })(window);

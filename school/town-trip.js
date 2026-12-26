@@ -5,7 +5,7 @@ window.makeTownTrip=function(env){
  const Ride=window.Ride,bar=document.getElementById('town-host');
  const $=id=>document.getElementById(id),tool=id=>bar.querySelector('#town-'+id);
  const {cos,sin,hypot,PI}=Math;
- const speeds={slow:.86,walk:1.3,fast:1.76,run:2.95},storeKey='xiaoman.town.pace';
+ const speeds=window.TownLife.paces;
  const buttons=Array.from(bar.querySelectorAll('[data-pace]'));
  const keys=new Set(),bikes=[];
  const stick=$('trip-stick'),knob=stick.firstElementChild,brake=$('trip-brake'),pin=$('ride-here');
@@ -16,16 +16,13 @@ window.makeTownTrip=function(env){
  let belling=0,autoBrake=false,style=school.bag(),pending=null;
  const point=new T.Vector3();
  const riding=()=>!!saddle;
- function speed(id){
-   mode=Object.hasOwn(speeds,id)?id:'walk';
+ function setOutfit({look,style,action}){
+   if(cycle&&look!==canvas.dataset.outfit)window.XiaomanCharacter.dress(cycle.body,look);
+   mode=action;
+   canvas.dataset.outfit=look;
+   canvas.dataset.gait=style;
    canvas.dataset.pace=mode;
-   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pace===mode));
  }
- try{speed(localStorage.getItem(storeKey))}catch{speed('walk')}
- for(const b of buttons)b.onclick=()=>{
-   speed(b.dataset.pace);try{localStorage.setItem(storeKey,mode)}catch{}
-   if(!menuOpen())canvas.focus({preventScroll:true});
- };
  function setHUD(){
    const active=riding();
    canvas.dataset.bike=active?'riding':coming?'approach':'parked';
@@ -263,6 +260,7 @@ window.makeTownTrip=function(env){
  async function load(){
    cycle=await window.makeCycle({...env,parkable:true,loadRider:window.XiaomanCharacter.load});
    if(env.stopped)return;
+   window.XiaomanCharacter.dress(cycle.body,window.XiaomanCharacter.look);
    wearBag(style);
    window.BagModel.syncSkin(scene,cycle.body);
    for(const [x,z] of [[-3.21,4.11],[12.41,9.56],[42.24,-2.62]]){
@@ -276,7 +274,10 @@ window.makeTownTrip=function(env){
  }
  load().catch(error=>{if(!env.stopped){console.error(error);hint('自行车暂时没装好，可以先走走。')}});
  return {
+   setOutfit,
    get speed(){return this.running?speeds.run:speeds[mode]},
+   get style(){return canvas.dataset.gait||'a'},
+   get action(){return this.running?'auto':mode},
    get running(){return mode==='run'||keys.has('ShiftLeft')||keys.has('ShiftRight')},
    get riding(){return riding()},get approaching(){return !!coming},
    aim(end){autoBrake=false;aimPoint=end},movement,approach:walkUp,hit,mount,cancel,clear,drive,layout,wearBag,parkBike,

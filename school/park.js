@@ -24,7 +24,7 @@ window.makeHappyPark=function makeHappyPark(env){
       <button data-pk="friend"></button><button data-pk="exit">回小镇</button></header>
     <nav class="pk-zones">${zones.map(([name],i)=>'<button data-zone="'+i+'">'+name+'</button>').join('')}</nav>
     <div class="pk-walk"><div class="pk-joystick" aria-label="移动小满"><i></i></div>
-      <div class="pk-info"><strong></strong><small>拖动画面转身 · 点地面走过去</small></div>
+      <div class="pk-info"><strong></strong><small>点地面走 · 摇杆拉远快跑</small></div>
       <button data-pk="board"></button></div>
     <div class="pk-ride" hidden>
       <div class="pk-status"><strong></strong><span></span><small role="status"></small></div>
@@ -229,7 +229,7 @@ window.makeHappyPark=function makeHappyPark(env){
   }
   function stopControls(){
     keys.clear();held.clear();drag=thumb=null;
-    stick.firstChild.style.transform='';
+    stick.firstChild.style.transform='';stick.classList.remove('sprint');
     for(const node of dialog.querySelectorAll('[data-move]'))node.classList.remove('pressed');
   }
   function board(r){
@@ -279,7 +279,10 @@ window.makeHappyPark=function makeHappyPark(env){
       if(len<.17)s.goal=null;
       else {x=dx/len;z=dz/len;}
     }else [x,z]=[x*cos(s.yaw)+z*sin(s.yaw),z*cos(s.yaw)-x*sin(s.yaw)];
-    const amount=dt*(keys.has('ShiftLeft')?4.6:3.3)/Math.max(1,hypot(x,z));
+    const shift=keys.has('ShiftLeft')||keys.has('ShiftRight');
+    const sprint=shift||!!thumb?.sprint;
+    const speed=shift?4.6:sprint?3.3:env.trip.speed*figure.scale.x;
+    const amount=dt*speed/Math.max(1,hypot(x,z));
     pos.x=clamp(pos.x+x*amount,-61.5,61.5);pos.z=clamp(pos.z+z*amount,-44,14.8);
     let closest=Infinity,choice;
     for(const r of attractions){
@@ -308,7 +311,8 @@ window.makeHappyPark=function makeHappyPark(env){
     s.walk=lerp(s.walk,moved>.0001?1:0,1-exp(-14*dt));s.phase=(s.phase+moved/.675)%1;
     if(s.walk>.014){
       player.sample('Walk',s.phase,idle,s.walk);
-      steps.sample({moved,dt,time:clock,run:true,held:false,weight:s.walk,scale:.675});
+      steps.sample({moved,dt,time:clock,run:sprint||env.trip.running,held:false,weight:s.walk,
+        scale:figure.scale.x,style:env.trip.style,action:sprint?'auto':env.trip.action});
     }else{
       steps.reset();player.sample('Idle',0,idle);
     }
@@ -460,17 +464,21 @@ window.makeHappyPark=function makeHappyPark(env){
   stick.onpointermove=e=>{
     if(thumb?.id!==e.pointerId)return;
     const x=e.clientX-thumb.cx,z=e.clientY-thumb.cy,len=Math.max(thumb.r,hypot(x,z));
+    // The full circle still gives the selected stride. Pull beyond its rim
+    // to cross long avenues quickly, with a little slack to avoid flicker.
+    thumb.sprint=len>thumb.r*(thumb.sprint?1.55:2);
+    stick.classList.toggle('sprint',thumb.sprint);
     thumb.x=x/len;thumb.z=z/len;
     stick.firstChild.style.transform='translate('+thumb.x*thumb.r+'px,'+thumb.z*thumb.r+'px)';
   };
-  stick.onlostpointercapture=stick.onpointercancel=()=>{thumb=null;stick.firstChild.style.transform=''};
+  stick.onlostpointercapture=stick.onpointercancel=()=>{thumb=null;stick.firstChild.style.transform='';stick.classList.remove('sprint')};
   for(const btn of dialog.querySelectorAll('[data-move]')){
     btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);held.set(e.pointerId,btn.dataset.move);btn.classList.add('pressed');};
     btn.onlostpointercapture=btn.onpointercancel=e=>{held.delete(e.pointerId);btn.classList.remove('pressed');};
   }
   dialog.onkeydown=e=>{
     if(!map.hidden||s?.fair||!s)return;
-    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','KeyS','KeyW','Space','ShiftLeft'].includes(e.code))return;
+    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','KeyS','KeyW','Space','ShiftLeft','ShiftRight'].includes(e.code))return;
     e.preventDefault();e.stopPropagation();keys.add(e.code);s.goal=null;
   };
   dialog.onkeyup=e=>keys.delete(e.code);

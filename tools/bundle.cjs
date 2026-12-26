@@ -42,7 +42,7 @@ for(const [entry,output] of releases){
     sprite.image=image('xiaoman-2d.webp');
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-sprite" type="application/json">'+JSON.stringify(sprite)+'</script>');
   }else{
-    const character=fs.readFileSync(path.join(root,'assets',variant==='school'?'xiaoman-school.glb':variant==='c'?'xiaoman-c.glb':'xiaoman.glb')).toString('base64');
+    const character=fs.readFileSync(path.join(root,'assets',variant==='school'?'xiaoman-wardrobe.glb':variant==='c'?'xiaoman-c.glb':'xiaoman.glb')).toString('base64');
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-asset" type="application/octet-stream">'+character+'</script>');
   }
   if(variant==='school'){

@@ -39,7 +39,14 @@ const key='xiaoman.courtyard.2d.v1';
       await point('touchMove',b.x+b.width*.88,b.y+b.height*.5);
     }else await p.keyboard.down('ArrowRight');
     await p.waitForFunction(b=>document.querySelector('#park').dataset.position!==b,before);
-    if(touch)await point('touchEnd');else await p.keyboard.up('ArrowRight');
+    if(touch){
+      const b=await p.locator('.pk-joystick').boundingBox();
+      await point('touchMove',b.x+b.width*1.32,b.y+b.height*.5);
+      await p.waitForSelector('.pk-joystick.sprint');
+      await point('touchMove',b.x+b.width*.8,b.y+b.height*.5);
+      await p.waitForSelector('.pk-joystick:not(.sprint)');
+      await point('touchEnd');
+    }else await p.keyboard.up('ArrowRight');
     await park('friend');
     assert.match(await p.locator('[data-pk=friend]').textContent(),/乐乐/);
     for(let i=5;i>=0;i--){

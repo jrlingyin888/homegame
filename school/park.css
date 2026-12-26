@@ -50,6 +50,8 @@
 #park [data-zone][aria-pressed=true]{background:#317768;color:white}
 #park .pk-joystick,#park [data-pk=board],#park .pk-info,#park .pk-panel{position:absolute;bottom:max(26px,env(safe-area-inset-bottom))}
 #park .pk-joystick{left:5%;display:grid;place-items:center;border-radius:50%;background:#24595064;width:108px;aspect-ratio:1;border:3px solid #fffde7;box-shadow:0 3px 16px #43683a38;cursor:move;touch-action:none}
+#park .pk-joystick.sprint{background:#386d51d9;border-color:#ffcf65}
+#park .pk-joystick.sprint::after{content:"快跑";position:absolute;color:#ffefad;font-size:14px;font-weight:800;text-shadow:0 1px 3px #50351f;pointer-events:none}
 #park .pk-joystick i{width:46%;aspect-ratio:1;background:#fff8e3;border:4px solid #87ac91;box-shadow:0 4px 5px #30544570;border-radius:50%}
 #park [data-pk=board]{right:5%;font-size:19px;padding:17px 28px;border:3px solid #fff6d2;box-shadow:0 4px 0 #af653b;border-radius:42px}
 #park .pk-info,#park .pk-status{left:50%;transform:translateX(-50%);padding:11px 22px;text-align:center;background:#21574ee6;border-radius:23px;pointer-events:none}
