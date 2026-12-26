@@ -1,0 +1,28 @@
+/* Kitchen and portable water kit. Keep the primary action above the fold. */
+.water-tray{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:6px;margin-top:16px;padding:10px;background:linear-gradient(#ecf1d9 51%,#f2d9af 51%);border-radius:22px}
+.water-tray figure{margin:0;padding:6px 0;text-align:center;min-width:0;border:2px solid transparent;border-radius:18px}
+.water-tray .next-vessel{background:#fffdf0ad;border-color:#e6ac50}
+.water-tray svg{width:100%;height:clamp(76px,23vw,137px);display:block}
+.water-tray figcaption{font-weight:800;color:#5a422b;font-size:clamp(13px,3.7vw,16px)}
+.water-tray small{display:block;font-weight:600;color:#79522f}
+.water-note{min-height:1.5em;margin:16px 0;color:#68472f;line-height:1.65}
+.water-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.water-row label{color:#306559;font-size:.92rem;font-weight:bold;white-space:nowrap}
+.water-row meter{width:74px;vertical-align:middle}
+.water-row .primary{min-height:50px;font-size:1rem}
+.water-open{display:flex;align-items:center;gap:6px;width:100%;margin:5px 0 9px;border:1px solid #c6dcc5;border-radius:14px;padding:4px 11px 4px 8px;color:#285d4b;background:#ecf5e4;line-height:1.3;min-height:52px}
+.water-open svg{flex:none;height:42px;width:42px}
+.water-open small{margin-left:auto;white-space:nowrap}
+@media(max-width:450px){.water-row .primary{width:100%}.water-tray{gap:2px;padding:6px}.water-row meter{width:100px}.water-open{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+  .water-tray .next-vessel svg{animation:set-vessel .34s ease-out}
+  .water-tray[data-step="fillFlask"] figure:first-child svg{animation:tip-kettle .75s ease}
+  .water-tray[data-step="pour"] figure:nth-child(2) svg{animation:tip-flask .75s ease}
+  .water-tray[data-step="drink"] figure:last-child svg{animation:sip .68s ease}
+  @keyframes tip-kettle{0%,100%{transform:scaleX(-1)}45%,65%{transform:translate(33%,-24%) rotate(50deg) scaleX(-1)}}
+  @keyframes tip-flask{45%,65%{transform:translate(46%,-16%) rotate(82deg)}}
+  @keyframes sip{45%,65%{transform:translateY(-19%) rotate(-19deg)}}
+  .steam{animation:warm-air 2.1s ease-in-out infinite}
+  @keyframes set-vessel{from{transform:translateY(-5px) rotate(-5deg)}}
+  @keyframes warm-air{50%{transform:translateY(-5px);opacity:.4}}
+}

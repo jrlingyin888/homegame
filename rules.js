@@ -206,11 +206,15 @@
         if (state.table) return no('餐桌已经有人照看啦。');
         state.table=true; message='三副碗筷摆好了。今天由小满邀请家人吃饭。'; break;
       case 'cook': {
-        const recipe=has(recipes,value)?recipes[value]:null;
+        const recipe=typeof value==='string'&&has(recipes,value)?recipes[value]:null;
         if (!recipe||state.age<recipe.age||state.cooking) return no('先完成手头这道菜吧。');
         if (value==='saltChicken' && !state.table) return no('先在家里摆好碗筷吧。');
         const ingredients=Object.entries(recipe.needs);
         if (ingredients.some(([item,count])=>available(state,item)<count)) return no('食材还没备齐。');
+        if (value==='lemonade') {
+          if (!state.life.flask) return no('做柠檬水需要一杯凉白开，先去厨房装满随身壶吧。');
+          state.life.flask--;
+        }
         for (const [item,count] of ingredients) {
           let remaining=count;
           for (const source of ingredientSources(state,item)) {
@@ -278,6 +282,9 @@
       }
       if(!has(state,'life'))state.life=life.fresh(recipes);
       if(!has(state.life,'outings'))state.life.outings={};
+      // Older v1 kitchens had no kettle or pot of rice. Keep any dish already in progress.
+      for(const key of ['kettle','flask','cup'])if(!has(state.life,key))state.life[key]=key==='cup'?false:0;
+      if(!has(state.life.portions,'plainRice'))state.life.portions.plainRice=0;
       for(const [inv,items] of [[state.bag,life.names],[state.stores?.fridge,life.stores.fridge],[state.stores?.pantry,life.stores.pantry],[state.meals,life.recipes]]){
         if(inv)for(const k of Object.keys(items))if(!has(inv,k))inv[k]=0;
       }

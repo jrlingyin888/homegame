@@ -1,5 +1,5 @@
 // The town owns the save slots, music and avatar. Only mount the workshop while in use.
-window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMusic,canPlay}){
+window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMusic,canPlay,flask}){
   const panel=document.createElement('dialog');
   panel.id='school-panel';
   panel.setAttribute('aria-label','小满的上学日');
@@ -46,7 +46,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     frame=document.createElement('iframe');
     frame.id='school-frame';
     frame.title='小满的上学日';
-    frame.school={mode,routeState,collection,music:music(),setMusic,ring,leave,flat:document.body.classList.contains('picture-school')};
+    frame.school={mode,routeState,collection,flask:flask(),music:music(),setMusic,ring,leave,flat:document.body.classList.contains('picture-school')};
     if(source)frame.srcdoc=JSON.parse(source.textContent);
     else frame.src='school/frame.html';
     panel.showModal();
