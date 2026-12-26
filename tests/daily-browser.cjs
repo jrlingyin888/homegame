@@ -5,17 +5,21 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
 const key='xiaoman.courtyard.2d.v1';
+// Keep the fast touch run by default. TOUCH_TOWN=0 exercises the WebGL town.
+const touch=process.env.TOUCH_TOWN!=='0';
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
-  const p=await browser.newPage({viewport:{width:360,height:820},hasTouch:true,reducedMotion:'reduce',offline:!process.env.TOWN_URL});
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,
+    args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
+  const p=await browser.newPage({viewport:touch?{width:360,height:820}:{width:1360,height:840},
+    hasTouch:touch,reducedMotion:'reduce',offline:!process.env.TOWN_URL});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>{
+  if(touch)await p.addInitScript(()=>{
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(id,...args){return id.includes('webgl')?null:get.call(this,id,...args)};
   });
-  p.setDefaultTimeout(5000);
-  const tap=sel=>p.locator(sel).first().tap();
+  p.setDefaultTimeout(touch?12000:30000);
+  const tap=sel=>{const button=p.locator(sel).first();return touch?button.tap():button.click();};
   const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
   await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
     while(await dialog.isVisible())await tap('#care-actions button');
@@ -24,6 +28,7 @@ const key='xiaoman.courtyard.2d.v1';
   async function run(id,...seq){
     await menu();
     await tap('#book [data-tool="startStory-'+id+'"]');
+    await p.locator('#interact [data-story="'+id+'"]').waitFor();
     if(id==='post'){
       const pins=p.locator('#interact .delivery-map button:enabled');
       assert.equal(await pins.count(),3);
@@ -41,6 +46,7 @@ const key='xiaoman.courtyard.2d.v1';
       else if(n==='resume'){
         await p.waitForSelector('#interact .delivery-map button:disabled');
         await p.reload();await menu();await tap('#book [data-tool="startStory-post"]');
+        await p.waitForSelector('#interact .delivery-map button:disabled');
         assert.equal(await p.locator('#interact .delivery-map button:enabled').count(),2);
         assert.equal((await read()).journal.daily.firstStop,3);
       }
@@ -53,6 +59,17 @@ const key='xiaoman.courtyard.2d.v1';
   }
   try{
     await p.goto(url);await tap('[data-tool="start"]');
+    if(!touch){await tap('button[data-pace=run]');await p.locator('#yard[data-character=blender]').waitFor();}
+    // Prepare breakfast before the twelve activities consume the morning.
+    await tap('[data-visit=kitchen]');
+    await tap('#interact [data-world-action="meal:plainRice"]');
+    const pick=action=>tap('#interact [data-v-action="'+action+'"]');
+    await pick('cook:plainRice');
+    for(let i=0;i<3;i++){await pick('take');await pick('use');}
+    await tap('#interact [data-world-action="walk:table"]');
+    await pick('taste:plainRice:1');
+    assert.equal((await read()).life.portions.plainRice,1);
+    await tap('[data-world-close]');
     await run('shoes',1);
     await run('pack',1,2,3,'go',5,6);
     await run('savings',1,1,1,4);
@@ -70,7 +87,7 @@ const key='xiaoman.courtyard.2d.v1';
     assert.deepEqual((await read()).journal,before.journal);
     assert.equal(await p.locator('.day-idea small').filter({hasText:'✓'}).count(),12);
     assert.deepEqual(errors,[]);
-    console.log('All twelve completed and restored.');
+    console.log('All twelve completed and restored.',touch?'touch':'desktop');
   }catch(e){console.error(await p.locator('body').innerText().then(t=>t.slice(-900)),errors);throw e}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

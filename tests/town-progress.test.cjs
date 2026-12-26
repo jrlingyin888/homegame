@@ -46,55 +46,87 @@ test('import rejects incompatible or malformed files without substituting a new 
 
 test('each urgent need prevents unrelated activities until the right care is given',()=>{
   for(const [key,limit,phrase,solution] of [
-    ['full',18,/吃饭/,['eat','porridge']],['water',26,/喝水/,['drink']],['energy',25,/休息/,['pause']]
+    ['full',18,/吃饭/,['eat','plainRice']],['water',26,/喝水/,['drink']],['energy',25,/休息/,['pause']]
   ]){
     const s=game.firstMorning(0);
+    s.life.cup=true;
+    s.life.portions.plainRice=1;
     s.life[key]=limit;
     assert.equal(game.act(s,'activity','ball').ok,true);
     s.life[key]--;
-    for(const args of [['activity','ball'],['activity','bath'],['buy','apple'],['equip','can'],['greet','ginger'],
-      ['harvest',null,8],['pluck'],['letter'],['table'],['outing','math',1]]){
+    for(const args of [['activity','ball'],['activity','bath'],['buy','carrotSeed'],['checkout','apple=1,carrotSeed=1'],
+      ['equip','can'],['greet','ginger'],['letter'],['outing','math',1]]){
       assert.match(blocked(s,...args),phrase);
     }
-    for(const args of [['eat','porridge'],['drink'],['pause']]){
-      if(args[0]!==solution[0])assert.match(blocked(s,...args),phrase);
+    if(key!=='energy'){
+      blocked(s,'rest');blocked(s,'pause');
+    }else{
+      assert.equal(step(s,'rest').day,2);
+      blocked(s,'eat','plainRice');blocked(s,'drink');
     }
-    if(key!=='energy')blocked(s,'rest');
-    else assert.equal(step(s,'rest').day,2);
     const cared=step(s,...solution);
     assert.ok(cared.life[key]>=limit);
     assert.equal(step(cared,'letter').life.letter,'bag');
   }
 });
 
-test('several urgent needs and muddy hands can always be resolved with zero coins',()=>{
+test('an empty kitchen and purse cannot strand a tired, muddy child at closing time',()=>{
   let s=game.fresh(0);s.coins=0;
-  Object.assign(s.life,{full:0,water:25,energy:24,clean:0});
-  assert.match(blocked(s,'eat','porridge'),/洗手/);
-  s=step(s,'wash');
-  s=step(s,'eat','porridge');
-  assert.match(blocked(s,'invite'),/喝水/);
-  s=step(s,'drink');
-  assert.match(blocked(s,'invite'),/休息/);
+  Object.assign(s.life,{minute:1320,full:0,water:0,energy:0,clean:0,fruit:0});
   s=step(s,'pause');
+  blocked(s,'eat','porridge');blocked(s,'eat','lunch');blocked(s,'drink');
+  s=step(s,'cook','plainRice');
+  for(let i=0;i<3;i++){
+    blocked(s,'eat','plainRice');
+    s=step(s,'prep');
+  }
+  assert.equal(s.life.portions.plainRice,2);
+  assert.match(blocked(s,'eat','plainRice'),/洗手/);
+  s=step(s,'wash');
+  s=step(s,'eat','plainRice');
+  assert.equal(s.life.portions.plainRice,1);
+  assert.match(blocked(s,'invite'),/喝水/);
+  for(const action of ['fillKettle','boil','fillFlask','pour','drink'])s=step(s,action);
   assert.ok(step(s,'invite').life.friend);
   assert.equal(s.coins,0);
 });
 
-test('a clock tick interrupts work without losing the recipe or consuming ingredients twice',()=>{
+test('low food and water still allow food shopping, harvest, storage and cooking',()=>{
+  for(const key of ['full','water']){
+    let s=game.firstMorning(0);s.life[key]=0;
+    s=step(s,'harvest',null,8);
+    s=step(s,'collect');
+    s=step(s,'pluck');
+    s=step(s,'deposit','tomato','pantry');
+    s=step(s,'withdraw','tomato','pantry');
+    s=step(s,'buy','rice');
+    s=step(s,'checkout','carrot=1,apple=1');
+    s=step(s,'table');
+    s=step(s,'cook','tomatoEgg');
+    assert.equal(s.cooking.step,0);
+    assert.equal(s.bag.egg,0);
+    blocked(s,'activity','piano');
+  }
+});
+
+test('a clock tick during cooking cannot block the next step or charge ingredients twice',()=>{
   let s=game.fresh(0);
   s.bag.tomato=s.bag.egg=1;
   s=step(s,'cook','tomatoEgg');
   s.life.minute=455;s.life.full=18;
   s=step(s,'clock');
-  blocked(s,'prep');
-  s=step(s,'eat','porridge');
-  assert.equal(step(s,'prep').cooking.step,1);
+  assert.deepEqual(game.life.needs(s.life),['full']);
+  for(let i=0;i<3;i++)s=step(s,'prep');
+  assert.equal(s.bag.tomato+s.bag.egg,0);
+  assert.equal(s.life.portions.tomatoEgg,2);
+  assert.ok(step(s,'eat','tomatoEgg').life.full>=18);
 });
 
 test('school and the chalk court give hints, rotate questions, and mark each success once a day',()=>{
   for(const kind of ['math','nature','drawing']){
     let s=game.fresh(0);
+    s.life.portions.plainRice=4;
+    s.life.flask=4;
     for(let day=1;day<=4;day++){
       const card=game.life.outing(s,kind);
       const wrong=(card.answer+1)%card.choices.length;
@@ -107,7 +139,8 @@ test('school and the chalk court give hints, rotate questions, and mark each suc
       assert.ok(s.memories.at(-1).includes(card.name));
       blocked(s,'outing',kind,card.answer);
       if(s.life.clean<=60)s=step(s,'wash');
-      s=step(step(s,'eat','porridge'),'rest');
+      if(s.life.water<60)s=step(step(s,'pour'),'drink');
+      s=step(step(s,'eat','plainRice'),'rest');
       assert.deepEqual(s.life.outings,{});
       assert.notEqual(game.life.outing(s,kind).prompt,card.prompt);
     }

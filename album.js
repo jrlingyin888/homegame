@@ -41,9 +41,9 @@
     bridge:['umbrella'],neighborHome:['party','tree'],locker:['pack'],greenhouse:['beans'],piano:['music']};
   const descriptions={
     duoduoHome:'绿屋顶下有一只装满回忆的饼干盒。',bridge:'过桥往东走，钟楼下就是春芽小学。',camphor:'课间来长椅上坐一坐，树荫里很凉快。',
-    locker:'书包放进小柜子，水壶在这里接满。',nurse:'小床和干净的水都准备好了。休息过后，没做完的事还能接着做。',
+    locker:'书包放进小柜子，看看随身壶里还剩几杯水。',nurse:'小床已经铺好了。休息过后，没做完的事还能接着做。',
     musicRoom:'在木琴上试试不同的声音。',artRoom:'蜡笔、彩纸和画架都准备好了。',natureRoom:'窗边放着透明的小杯子。',
-    library:'借书可以带回家。记得把书签夹好。',canteen:'午饭免费，先洗净双手，再尝一份。',greenhouse:'小菜圃里，今天谁当小园丁？',
+    library:'借书可以带回家。记得把书签夹好。',canteen:'把班级菜圃的收成送来，就能尝一份番茄炒蛋饭。',greenhouse:'小菜圃里，今天谁当小园丁？',
     track:'接棒、跳绳、传球，想先玩哪一个？',kitePark:'跟朵朵一起站到草坡上。',swapMeet:'小布摊上，旧物也有新朋友。',repair:'木工爷爷来帮忙。',
     postOffice:'从红色邮筒出发，戴好头盔，和家人一起送信。',cinema:'夏夜放映会，今天由你选结局。'
   };
@@ -58,9 +58,8 @@
     const cards=[],l=s.life;
     if(id==='canteen'){
       if(l.clean<=60)cards.push(card('wash','','先洗手','',false,true));
-      else cards.push(card('eat:lunch','','吃校园午餐',s.journal.lunch?'班级番茄炒蛋饭':'免费 · 米饭和青菜',l.full>=95,true));
+      else if(s.journal.lunch)cards.push(card('eat:lunch','','吃校园午餐','班级番茄炒蛋饭',l.full>=95,true));
     }
-    if(['locker','canteen','nurse'].includes(id))cards.push(card('drink','','接水喝','',l.water>=100,true));
     if(id==='nurse')cards.unshift(card('pause','','小睡一会儿','半小时',false,true));
     cards.push(...routes[id].map(route));
     const extra=id==='library'&&journeys.away(s)?'朵朵找到了一本新书，正等你来读。':'';

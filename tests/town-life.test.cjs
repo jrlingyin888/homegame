@@ -11,7 +11,7 @@ function reject(s,...args){
   assert.equal(out.ok,false);
   assert.strictEqual(out.state,s);assert.deepEqual(s,before);
 }
-test('active play can leave Xiaoman hungry. Eating, drinking and washing need no coins',()=>{
+test('active play leaves Xiaoman hungry and she can prepare rice and drinking water with no coins',()=>{
   let s=g.fresh(0);s.coins=0;
   for(let i=0;i<4;i++)s=step(s,'activity','ball');
   assert.ok(s.life.full<18);assert.ok(s.life.water<50);
@@ -19,9 +19,11 @@ test('active play can leave Xiaoman hungry. Eating, drinking and washing need no
   const tired=s.life.energy;
   s.life.clean=50;
   reject(s,'eat','porridge');
-  s=step(step(s,'wash'),'eat','porridge');
+  s=step(s,'cook','plainRice');
+  for(let i=0;i<3;i++)s=step(s,'prep');
+  s=step(step(s,'wash'),'eat','plainRice');
   assert.ok(s.life.full>20);
-  s=step(s,'drink');
+  for(const action of ['fillKettle','boil','fillFlask','pour','drink'])s=step(s,action);
   assert.ok(s.life.water>55);
   assert.ok(step(s,'pause').life.energy>tired);
   assert.equal(s.coins,0);
@@ -31,10 +33,65 @@ test('active play can leave Xiaoman hungry. Eating, drinking and washing need no
   assert.ok(next.life.full<s.life.full);
   assert.ok(g.catchUp(s,g.DAY*7).life.full>=s.life.full);
 });
+test('the kettle, four-cup flask and cup each transfer water exactly once, even after reload',()=>{
+  let s=g.fresh(0);
+  const check=(kettle,flask,cup)=>{
+    const l=s.life;
+    assert.deepEqual([l.kettle,l.flask,l.cup],[kettle,flask,cup]);
+    assert.deepEqual(g.restore(JSON.stringify(s),0),s);
+    assert.deepEqual(g.importSave(g.exportSave(s),0),s);
+  };
+  check(0,0,false);
+  for(const action of ['boil','fillFlask','pour','drink'])reject(s,action);
+  s=step(s,'fillKettle');check(1,0,false);
+  for(const action of ['fillKettle','fillFlask','pour','drink'])reject(s,action);
+  s=step(s,'boil');check(2,0,false);
+  for(const action of ['fillKettle','boil','pour','drink'])reject(s,action);
+  s=step(s,'fillFlask');check(0,4,false);
+  reject(s,'fillFlask');reject(s,'drink');
+  for(let cups=3;cups>=0;cups--){
+    s=step(s,'pour');check(0,cups,true);
+    reject(s,'pour');
+    s.life.water=100;reject(s,'drink');
+    s.life.water=0;
+    s=step(s,'drink');check(0,cups,false);
+    assert.equal(s.life.glasses,4-cups);
+    assert.ok(s.life.water>=26);
+    reject(s,'drink');
+  }
+  reject(s,'pour');reject(s,'fillFlask');
+  s=step(step(step(s,'fillKettle'),'boil'),'fillFlask');check(0,4,false);
+});
+test('a partial flask cannot be topped up, and prepared water survives sleep and time away',()=>{
+  let s=g.fresh(0);
+  Object.assign(s.life,{kettle:2,flask:1,cup:true});
+  reject(s,'fillFlask');
+  for(const next of [step(s,'rest'),g.catchUp(s,g.DAY*2)]){
+    assert.deepEqual([next.life.kettle,next.life.flask,next.life.cup],[2,1,true]);
+  }
+  s=step(step(s,'drink'),'pour');
+  s=step(s,'fillFlask');
+  assert.deepEqual([s.life.kettle,s.life.flask,s.life.cup],[0,4,true]);
+});
+test('lemonade reserves one cup from the flask only when the recipe can begin',()=>{
+  let s=g.fresh(0);
+  s.life.flask=2;reject(s,'cook','lemonade');
+  s.bag.lemon=1;
+  s.life.flask=0;reject(s,'cook','lemonade');
+  s.life.flask=2;reject(s,'cook',['lemonade']);
+  s=step(s,'cook','lemonade');
+  assert.equal(s.life.flask,1);
+  assert.equal(s.bag.lemon,0);
+  reject(s,'cook','lemonade');
+  for(let i=0;i<3;i++)s=step(s,'prep');
+  assert.equal(s.life.flask,1);
+  assert.equal(s.life.portions.lemonade,2);
+});
 test('the kitchen makes two edible portions per recipe and supports saving after the first taste',()=>{
   for(const [kind,{needs}] of Object.entries(g.recipes)){
     let s=g.fresh(0);
     s.table=true;
+    if(kind==='lemonade')s.life.flask=1;
     Object.assign(s.bag,needs);
     const before=s.life.full;
     s=step(s,'cook',kind);
@@ -59,9 +116,11 @@ test('harvested produce has a complete sow, tend, harvest, storage and meal path
     s=step(s,'compost',null,13);
     reject(s,'compost',null,13);
     s=step(s,'equip','can');
+    s.life.portions.plainRice=g.capacity[kind];s.life.flask=4;
     for(let i=0;i<g.capacity[kind];i++){
       if(s.life.clean<=60)s=step(s,'wash');
-      s=step(s,'eat','porridge');
+      s=step(s,'eat','plainRice');
+      if(s.life.water<60)s=step(step(s,'pour'),'drink');
       if(!g.rains(s))s=step(s,'water',null,13);
       s=step(s,'rest');
     }
@@ -92,8 +151,9 @@ test('change is credited just once, only for a complete fresh order. The purse b
 });
 test('mail, sunshine, promises and birthdays respond to what happened',()=>{
   let s=g.fresh(0);reject(s,'give');
+  s.life.portions.plainRice=1;
   s=step(s,'letter');s=step(s,'rest');s=step(s,'give');reject(s,'give');
-  s=step(s,'eat','porridge');
+  s=step(s,'eat','plainRice');
   s=step(s,'hang');reject(s,'fold');
   s=step(step(s,'pause'),'pause');s=step(s,'fold');
   s=step(step(s,'invite'),'activity','hopscotch');assert.ok(s.life.played);
@@ -102,6 +162,23 @@ test('mail, sunshine, promises and birthdays respond to what happened',()=>{
   const evening=g.fresh(0);
   for(let i=0;i<200;i++)g.life.act(evening,'clock',null,null,{});
   assert.equal(evening.life.minute,1320);
+});
+test('v1 local and exported saves keep old portions and in-progress lemonade, defaulting only missing fields',()=>{
+  const expected=g.fresh(0);
+  expected.life.portions.tomatoEgg=1;
+  expected.cooking={kind:'lemonade',step:1};
+  const old=structuredClone(expected);
+  delete old.meals.plainRice;delete old.life.portions.plainRice;
+  for(const field of ['kettle','flask','cup'])delete old.life[field];
+  for(const s of [g.restore(JSON.stringify(old),0),g.importSave(g.exportSave(old),0)]){
+    assert.deepEqual(s,expected);
+    assert.equal(step(step(s,'prep'),'prep').life.portions.lemonade,2);
+  }
+  for(const invalid of [{kettle:3},{kettle:'1'},{flask:null},{flask:-1},{flask:5},{flask:1.5},
+    {cup:1},{cup:'true'},{portions:{...expected.life.portions,plainRice:-1}}]){
+    const bad={...expected,life:{...expected.life,...invalid}};
+    assert.equal(g.importSave(g.exportSave(bad),0),null);
+  }
 });
 test('six-plot pre-town save migrates with time, possessions, pets and current recipe intact',()=>{
   const s=g.fresh(0);

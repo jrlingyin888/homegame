@@ -14,6 +14,7 @@
     fish:'这是养鱼塘送来的鱼。鱼要由大人处理、做熟、挑好刺，才能端上桌。'
   };
   const recipes={
+    plainRice:{name:'香米饭',age:6,needs:{},steps:['从家里的米缸舀一碗米，淘洗干净','加好水，请大人帮忙煮饭','把热腾腾的米饭盛到碗里']},
     soup:{name:'田园菜粥',age:6,needs:{rice:1,carrot:1},steps:['把米放进碗里淘洗','把洗好的胡萝卜交给大人切丁煮粥','盛一碗热乎乎的菜粥']},
     stew:{name:'萝卜鲜鱼汤',age:6,needs:{radish:1,fish:1},steps:['洗净萝卜，请大人切块','请大人处理鲜鱼、煮汤、挑刺','把鱼汤盛进小碗']},
     gardenRice:{name:'茄子盖饭',age:6,needs:{eggplant:1,rice:1},steps:['把茄子洗干净，交给大人切块','和大人一起煮饭、烧茄子','把香喷喷的茄子盖在米饭上']},
@@ -66,19 +67,22 @@
   const limits={full:18,water:26,energy:25};
   const careNames={full:'吃饭',water:'喝水',energy:'休息'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
+  const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','table','cook','prep','eat',
+    'fillKettle','boil','fillFlask','pour','drink']);
   function blocked(l,type,value){
     const low=needs(l);
     if(!low.length)return '';
-    if(low.includes('full')&&(
-      type==='wash'&&l.clean<=60||type==='eat'&&!['milk','lemonade'].includes(value)
-    ))return '';
-    if(low.includes('water')&&type==='drink')return '';
+    if(low.includes('full')||low.includes('water')){
+      if(mealActions.has(type))return '';
+      if((type==='buy'||type==='checkout')&&typeof value==='string'&&!value.includes('Seed'))return '';
+    }
     if(low.includes('energy')&&(type==='pause'||type==='rest'))return '';
     return '小满需要先'+low.map(k=>careNames[k]).join('、')+'，照顾好自己再继续吧。';
   }
   const zero=keys=>Object.fromEntries(Object.keys(keys).map(k=>[k,0]));
   const fresh=all=>({
     minute:450,full:38,water:70,energy:96,clean:100,portions:zero(all),
+    kettle:0,flask:0,cup:false,
     eaten:0,glasses:0,spent:0,earned:0,fruit:2,line:'basket',dryAt:0,
     letter:'post',friend:false,order:false,played:false,helped:false,music:false,
     log:[],outings:{}
@@ -90,6 +94,7 @@
     return ['minute','eaten','glasses','spent','earned','fruit','dryAt'].every(k=>count(data[k]))
       &&data.minute>=450&&data.minute<=1320&&data.fruit<=2
       &&['full','water','energy','clean'].every(k=>count(data[k])&&data[k]<=100)
+      &&[0,1,2].includes(data.kettle)&&count(data.flask)&&data.flask<=4&&typeof data.cup==='boolean'
       &&['order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
       &&['post','bag','sent'].includes(data.letter)&&['basket','line','folded'].includes(data.line)
       &&data.outings&&typeof data.outings==='object'&&!Array.isArray(data.outings)
@@ -137,6 +142,7 @@
     const old=s.life;
     s.life=fresh(all);
     const l=s.life;
+    l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
     if(!help){
       l.full=cap(old.full-18);
       l.water=cap(old.water-12);
@@ -160,27 +166,47 @@
     const note=line=>{record(s,line);return ok(line+'。');};
     switch(type){
       case 'clock':pass(s,5);return ok('');
+      case 'fillKettle':
+        if(l.kettle!==0)return no('烧水壶里已经有水了。');
+        l.kettle=1;
+        return note('接好了水，请大人帮忙烧开');
+      case 'boil':
+        if(l.kettle!==1)return no(l.kettle===2?'水已经烧好晾温了。':'先往烧水壶里接水吧。');
+        pass(s,15);l.kettle=2;
+        return note('大人帮忙烧开了水，晾温后可以装进随身壶了');
+      case 'fillFlask':
+        if(l.flask)return no('随身壶里还有水，喝完再装吧。');
+        if(l.kettle!==2)return no('先把水烧开，再晾到温温的。');
+        l.kettle=0;l.flask=4;
+        return note('随身壶装满了，够倒四杯水');
+      case 'pour':
+        if(l.cup)return no('杯子里还有水，喝完再倒吧。');
+        if(!l.flask)return no(l.kettle===2?'水晾温了，先装满随身壶吧。':'随身壶空了，去厨房烧水吧。');
+        l.flask--;l.cup=true;
+        return note('从随身壶倒了一杯水，壶里还剩 '+l.flask+' 杯');
       case 'drink':
+        if(!l.cup)return no(l.flask?'先从随身壶倒一杯水吧。':'随身壶空了，去厨房装水吧。');
         if(l.water>=100)return no('水已经喝够了。');
-        pass(s,5);l.water=cap(l.water+48);l.glasses++;
+        pass(s,5);l.cup=false;l.water=cap(l.water+48);l.glasses++;
         return note('喝了一杯凉白开，喉咙舒服了');
       case 'eat':{
         const dish=has(recipes,value),n=slot??1;
-        const snack={apple:15,bread:25,milk:14,porridge:24,lunch:36};
-        if(!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
+        const snack={apple:15,bread:25,milk:14,lunch:36};
+        if(typeof value!=='string'||!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
         const drink=value==='lemonade'||value==='milk';
-        if(dish?l.portions[value]<n:!['porridge','lunch'].includes(value)&&!available(s,value))return no('这一份还没准备好。');
+        if(value==='lunch'&&!s.journal.lunch)return no('先把班级菜圃的番茄送到食堂吧。');
+        if(dish?l.portions[value]<n:value!=='lunch'&&!available(s,value))return no('这一份还没准备好。');
         if(!drink&&l.full>=95)return no('肚子已经舒服了，留着等饿了再吃。');
         if(drink&&l.water>=98&&l.full>=95)return no('可以把这杯留到等会儿。');
         if(l.clean<=60)return no('手上有泥，先搓泡泡洗手吧。');
         if(dish)l.portions[value]-=n;
-        else if(!['porridge','lunch'].includes(value))ingredientSources(s,value).find(src=>src[value]>0)[value]--;
-        const title=dish?recipes[value].name:value==='porridge'?'家里的白粥':value==='lunch'?(s.journal.lunch?'班级番茄炒蛋饭':'校园午餐'):names[value];
+        else if(value!=='lunch')ingredientSources(s,value).find(src=>src[value]>0)[value]--;
+        const title=dish?recipes[value].name:value==='lunch'?'班级番茄炒蛋饭':names[value];
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
         const low=needs(l);
         pass(s,10*n);
         l.full=cap(l.full+(dish?(drink?3:29):snack[value])*n);
-        if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','porridge','apple'].includes(value)?10:0)*n);
+        if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','apple'].includes(value)?10:0)*n);
         if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
         if(value==='lunch')s.journal.lunch=0;
         l.eaten+=n;

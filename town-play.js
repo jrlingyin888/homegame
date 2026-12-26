@@ -7,7 +7,7 @@
   const symbols={...window.TownAlbum.symbols,school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
     stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
     bakery:'🍞',dairy:'🥛',grain:'🌾',fruit:'🍎',fish:'🐟',fair:'🧺',neighbor:'👵',child:'👧',postman:'✉️',puppy:'🐕'};
-  const dishArt=kind=>({soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
+  const dishArt=kind=>({plainRice:'hunger',soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
   const art=(item)=>window.townArt(dishArt(item)||item);
   const activities={school:['math','nature'],neighborHome:['visit'],home:['host'],chalk:['drawing'],bench:['reading']};
   function activityCard(s,id){
@@ -45,6 +45,7 @@
       case 'table':{
         title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
 
+        if(l.clean>60&&l.full<95&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n))copy='还没有做好的饭菜。到灶台选香米饭，淘米、煮饭，再端上来。';
         if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
         go('kitchen');
         if(l.clean>60)add('wash','洗洗手');
@@ -131,10 +132,10 @@
           const disabled=dirty||full&&kind!=='lemonade';
           return '<section class="tasting">'+picture+'<b>'+rules.recipes[kind].name+' · '+n+' 份</b><div>'+[1,2].filter(i=>i<=n).map(i=>plate(i===1?'尝一份':'来两份','','taste:'+kind+':'+i,disabled)).join('')+'</div></section>';
         }).join('');
-        const snacks=['bread','apple','milk','porridge','water'].map(k=>{
+        const snacks=['bread','apple','milk'].map(k=>{
           const count=rules.available(s,k);
-          if(!count&&!['porridge','water'].includes(k))return '';
-          return plate(({water:'喝水',porridge:'家里的粥'})[k]||rules.names[k]+' × '+count,art(k),k==='water'?'sip':'taste:'+k+':1',k==='water'?l.water===100:dirty||full&&k!=='milk');
+          if(!count)return '';
+          return plate(rules.names[k]+' × '+count,art(k),'taste:'+k+':1',dirty||full&&k!=='milk');
         }).join('');
         return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'快饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
       }
@@ -172,7 +173,6 @@
         if(save('outing:'+arg+':'+count))setMessage('已经写进手记啦！');
       }else if(id==='table'){
         if(action==='clean')save('wash');
-        else if(action==='sip')save('drink');
         else if(action==='taste')save('eat:'+arg+':'+count);
         else return false;
       }else if(id==='orchard'&&action==='pluck')save('pluck');

@@ -70,6 +70,23 @@ async function play(browser, picture) {
         assert.equal(await page.locator('#interact').isVisible(),false);
         assert.ok((await page.locator('.picture-action').textContent()).trim());
       }
+      // Prepare provisions at the stove before spending three days farming.
+      await visit('kitchen');await tool('boilWater').tap();
+      const waterStep=id=>page.locator('[data-water-step="'+id+'"]').tap();
+      const drink=async()=>{
+        await waterStep('pour');await waterStep('drink');
+        await page.locator('#book [data-tool=close]').tap();
+      };
+      for(const step of ['fillKettle','boil','fillFlask'])await waterStep(step);
+      await drink();
+      const breakfast=async()=>{
+        await visit('kitchen');await act('meal:plainRice');await object('cook:plainRice').tap();
+        for(let i=0;i<3;i++){await object('take').tap();await object('use').tap();}
+        await visit('table');
+        if(await object('clean').isVisible())await object('clean').tap();
+        await object('taste:plainRice:2').tap();
+      };
+      await breakfast();
       await visit('market');
       await object('add:radishSeed').tap();await object('checkout').tap();
       assert.equal((await read()).coins,7);
@@ -86,6 +103,7 @@ async function play(browser, picture) {
         finally{await page.keyboard.up('Space');}
         await visit('bedroom');await act('rest');
       }
+      await page.locator('[data-need=water]').tap();await drink();
       await visit('bed5');
       await object('pick:0').tap();
       assert.equal((await read()).bag.radish,0);
@@ -93,6 +111,8 @@ async function play(browser, picture) {
       await object('pick:1').tap();await object('pick:2').tap();
       assert.equal((await read()).bag.radish,3);
       assert.equal((await read()).plots[5],null);
+      // The third day starts with an empty table. Cook again before opening the stall.
+      await breakfast();
       await visit('fridge');await act('deposit:radish:fridge');
       assert.equal((await read()).stores.fridge.radish,1);
       await visit('market');await act('mode:sell');await object('sell:radish').tap();

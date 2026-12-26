@@ -124,7 +124,14 @@ test('school science, greenhouse and art survive a night, tomato can go home or 
   let s=play(ready(),'beans',1);reject(s,'beans',2);
   s=play(s,'garden',1,2);reject(s,'garden',3);
   s=step(s,'rest');s=play(s,'beans',2,3);s=play(s,'garden',2);
-  s=step(s,'rest');assert.equal(play(s,'garden',3).journal.lunch,1);
+  s=step(s,'rest');
+  const lunch=play(s,'garden',3);
+  assert.equal(lunch.journal.lunch,1);
+  lunch.life.full=0;
+  const fed=step(lunch,'eat','lunch');
+  assert.ok(fed.life.full>=18);
+  assert.equal(fed.journal.lunch,0);
+  assert.equal(game.act(fed,'eat','lunch').ok,false);
   assert.equal(play(s,'garden',4).bag.tomatoSeed,1);
   s=play(s,'art',1,4);assert.equal(s.journal.artwork,2);
 });
@@ -133,7 +140,7 @@ test('school rhythm, duty, lunch helper, old photograph and the relay all have c
   s=play(s,'duty',2);s=play(s,'canteen',1,2);s=play(s,'tree',1,2);
   s=play(s,'sports',1,2,3);
   for(const id of ['music','duty','canteen','tree','sports'])assert.ok(game.journeys.card(s,id).done);
-  s.life.full=0;s=step(s,'eat','lunch');assert.ok(s.life.full>=18);
+  s.life.full=0;assert.equal(game.act(s,'eat','lunch').ok,false);
 });
 
 test('follow the clue to find Duoduo and pick the ending projected at the outdoor cinema',()=>{

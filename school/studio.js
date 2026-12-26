@@ -226,7 +226,9 @@ window.makeStudio=function(env,optionsForStudio){
   Packing.open({bag:bag(),day:store.day,packed:store.packed,draft:packDraft,onSeal(items){
    packDraft=null;store.packed=items;persist();
   },onDone(){
-   populate();toast('收拾好啦，背上去上学吧！');
+   populate();
+   const cups=window.frameElement.school.flask;
+   toast(cups?'收好啦，随身壶里有 '+cups+' 杯水。':'书包收好啦！壶空了，去灶台装水吧。');
   },onClose(items){
    // Back/Escape keeps work in this page only. Only zipping changes the saved contents.
    const unchanged=items.length===store.packed.length&&items.every(id=>store.packed.includes(id));

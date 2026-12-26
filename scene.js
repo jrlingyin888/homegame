@@ -421,6 +421,82 @@
     cyl(counter,.80,1.61,.03,.18,.34,.08,C.metal,18);
     oval(counter,.80,1.68,.03,.067,.060,.067,C.darkWood,true);
     for (const x of [.42,1.18]) box(counter,x,1.46,.03,.20,.06,.10,C.darkWood,.025);
+
+    // A window shelf keeps the cooker, sink and fridge within reach. All
+    // three vessels share the kitchen hit target and have no new footprint.
+    function waterShelf(){
+      const ledge=piece(kitchen,-1.98,low+1.95,-3.25,'kitchen');
+      ledge.name='waterShelf';
+      box(ledge,0,-.045,0,1.93,.09,.58,C.lightWood,.032);
+      box(ledge,0,-.045,.27,1.90,.065,.062,C.oak,.025);
+      for(const x of [-.81,.81]){
+        box(ledge,x,-.21,-.25,.086,.34,.074,C.oak,.018);
+        twig(ledge,[x,-.365,-.248],[x,-.087,.165],.037,.037,C.honey);
+      }
+      const ivory='#fff4d2',teal='#267b75',aqua='#3cc5e7',orange='#f48635',lemon='#ffca50';
+      const kettle=piece(ledge,-.48,0,0);
+      kettle.name='electricKettle';
+      cyl(kettle,0,.035,0,.234,.249,.07,teal,20);
+      lathe(kettle,0,.07,0,[[0,0],[.18,0],[.213,.018],[.235,.065],[.237,.255],
+        [.213,.353],[.174,.408],[0,.408]],lemon);
+      cyl(kettle,0,.486,0,.176,.187,.036,ivory,20);
+      oval(kettle,0,.505,0,.161,.043,.161,lemon);
+      oval(kettle,0,.571,0,.066,.046,.066,orange);
+      twig(kettle,[-.144,.405,0],[-.35,.448,0],.037,.047,teal);
+      twig(kettle,[-.35,.448,0],[-.39,.217,0],.046,.04,teal);
+      twig(kettle,[-.39,.217,0],[-.206,.134,0],.04,.035,teal);
+      twig(kettle,[.157,.312,0],[.338,.478,0],.105,.061,orange,12);
+      twig(kettle,[.338,.478,0],[.342,.482,0],.043,.043,C.darkWood,12);
+      for(const s of [-1,1]){
+        oval(kettle,s*.084,.34,.217,.018,.026,.018,C.ink,true);
+        oval(kettle,s*.132,.298,.201,.028,.015,.01,C.coral,true);
+      }
+      oval(kettle,0,.297,.232,.057,.024,.027,orange);
+      box(kettle,0,.177,.23,.184,.082,.029,ivory,.014);
+      const water=piece(kettle,0,.177,.246);
+      water.name='kettleWater';
+      box(water,0,0,0,.15,.053,.017,aqua,.008);
+      const ready=piece(kettle,0,.038,.245);
+      ready.name='kettleReady';
+      oval(ready,0,0,0,.067,.023,.012,'#9df59e');
+
+      const cup=piece(ledge,.117,0,.062);
+      cup.name='waterCup';
+      cyl(cup,0,.018,0,.184,.16,.035,ivory,18);
+      lathe(cup,0,.035,0,[[0,0],[.095,0],[.127,.044],[.143,.247],[.119,.247],
+        [.112,.056],[0,.041]],'#f98785');
+      const handle=geom('mug-handle',()=>new T.TorusGeometry(.075,.023,7,16));
+      part(cup,handle,orange,.144,.161,0);
+      const blossom=group(cup,0,.161,.133);
+      blossom.rotation.x=pi/2;
+      flower(blossom,0,0,0,.061,ivory);
+      const serving=piece(cup,0,.252,0);
+      serving.name='cupWater';
+      cyl(serving,0,0,0,.119,.119,.011,aqua,18);
+
+      const flask=piece(ledge,.66,0,0);
+      flask.name='schoolFlask';
+      cyl(flask,0,.05,0,.161,.148,.10,teal,18);
+      cyl(flask,0,.29,0,.153,.156,.425,'#72d7be',18);
+      cyl(flask,0,.491,0,.123,.153,.064,ivory,18);
+      cyl(flask,0,.546,0,.145,.144,.071,teal,18);
+      oval(flask,0,.581,0,.141,.048,.141,orange);
+      box(flask,0,.557,.15,.095,.096,.043,ivory,.019);
+      box(flask,0,.284,.146,.114,.343,.023,ivory,.011);
+      const level=piece(flask,0,.133,.162);
+      level.name='flaskWater';
+      box(level,0,.15,0,.078,.30,.016,'#267dc4',.007);
+      for(let i=1;i<=3;i++)box(flask,.023,.133+i*.075,.173,.037,.012,.009,ivory);
+      return life=>{
+        water.visible=life?.kettle===1||life?.kettle===2;
+        ready.visible=life?.kettle===2;
+        level.visible=life?.flask>0;
+        if(level.visible)level.scale.y=life.flask/4;
+        serving.visible=!!life?.cup;
+      };
+    }
+    const updateWater=variant==='school'&&!rideOnly?waterShelf():null;
+
     const table = piece(kitchen,-3.09,low,-.63,'table');
     for (const x of [-.96,.96]) for (const z of [-.43,.43]) box(table,x,.49,z,.115,.97,.115,C.oak,.024);
     box(table,0,.88,0,2.12,.21,.99,C.honey,.035);
@@ -2921,6 +2997,7 @@
       shirts.visible=!state.life?.line || state.life.line==='line';
       foldedStack.visible=!shirts.visible;
       foldedStack.rotation.y=state.life?.line==='basket'?.11:0;
+      updateWater?.(state.life);
       town?.update(state.life,state);
       pasture?.update(state);
       held=state.held ?? null;

@@ -9,13 +9,9 @@ const key='xiaoman.courtyard.2d.v1';
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
   const mobile=process.env.TOUCH_TOWN==='1';
   const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1180,height:820},hasTouch:mobile,offline:!process.env.TOWN_URL});
-  let careWashes=0;
   await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
-    while(await dialog.isVisible()){
-      const action=dialog.locator('#care-actions button').first();
-      if(await action.getAttribute('data-act')==='wash')careWashes++;
-      await action.click();
-    }
+    const rest=dialog.locator('[data-act=pause]');
+    if(mobile)await rest.tap();else await rest.click();
   });
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e);});
@@ -36,14 +32,12 @@ const key='xiaoman.courtyard.2d.v1';
   const pick=id=>click('#interact [data-v-action="'+id+'"]');
   const area=id=>click('button[data-area="'+id+'"]');
   const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
-  // Foreground time may trigger the care prompt while we cook. The
-  // dirty-hands button disappears when the player washes in that dialog.
+  const waterStep=id=>click('#book [data-water-step="'+id+'"]');
+  const closeBook=()=>click('#book [data-tool=close]');
   const cleanHands=async()=>{
-    if((await read()).life.clean<=60){
-      await click('#interact [data-v-action="clean"], #interact [data-world-action="wash"]');
-    }else assert.ok(careWashes>0,'expected a wash in the care prompt');
+    assert.ok((await read()).life.clean<=60,'farm work should leave dirty hands');
+    await pick('clean');
     assert.ok((await read()).life.clean>60);
-    careWashes=0;
   };
   const panel=id=>p.waitForSelector('#interact[data-object="'+id+'"]:visible');
   const close=()=>click('#interact [data-world-close]');
@@ -68,12 +62,30 @@ const key='xiaoman.courtyard.2d.v1';
   };
   try{
     await p.goto(url);await tool('start');
-    if(!mobile)await click('[data-pace=run]');
+    if(!mobile)await click('button[data-pace=run]');
     if(!mobile)await p.waitForSelector('#yard[data-character="blender"]');
     await photo('town-home');
     assert.equal((await read()).plots[8].growth,4);
-    await physical('table');await pick('taste:porridge:1');
+    await physical('table');
+    assert.equal(await p.locator('#interact [data-v-action="taste:porridge:1"]').count(),0);
+    await close();await visit('kitchen');
+    await click('#interact [data-tool=boilWater]');
+    for(const id of ['fillKettle','boil','fillFlask','pour','drink'])await waterStep(id);
+    await closeBook();
+    assert.equal((await read()).life.flask,3);
+    assert.equal((await read()).life.glasses,1);
+    await area('home');await visit('kitchen');
+    await act('meal:plainRice');await pick('cook:plainRice');
+    for(let i=0;i<3;i++){await pick('take');await pick('use');}
+    await act('walk:table');await panel('table');
+    assert.equal((await read()).life.portions.plainRice,2);
+    if((await read()).life.clean<=60)await pick('clean');
+    await pick('taste:plainRice:1');
     assert.equal((await read()).life.eaten,1);
+    assert.equal((await read()).life.portions.plainRice,1);
+    // A long morning of errands and field work needs both servings.
+    await pick('taste:plainRice:1');
+    assert.equal((await read()).life.portions.plainRice,0);
     await close();await area('yard');await physical('orchard');
     await pick('pluck');await pick('pluck');
     assert.equal((await read()).bag.apple,2);
@@ -99,7 +111,11 @@ const key='xiaoman.courtyard.2d.v1';
     if(!mobile){await photo('town-attic');await physical('telescope');}
     await close();await area('coop');await photo('town-pasture');await physical('pasture');
     await act('foster:sheep');await act('care:sheep');assert.equal((await read()).farm.sheep.cared,true);
-    await close();await area('fields');await photo('town-fields');await visit('market');await pick('add:carrotSeed');await pick('checkout');
+    await close();await area('fields');await photo('town-fields');
+    await click('[data-need=water]');await waterStep('pour');await waterStep('drink');await closeBook();
+    assert.equal((await read()).life.flask,2);
+    assert.equal((await read()).life.glasses,2);
+    await visit('market');await pick('add:carrotSeed');await pick('checkout');
     await act('plant-route:carrotSeed');await panel('bed0');
     for(let i=0;i<3;i++)await click('[data-sow-mark="'+i+'"]');
     await act('compost::0');await photo('town-farm');

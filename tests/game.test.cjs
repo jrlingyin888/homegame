@@ -46,16 +46,17 @@ test('equipping selects one owned packet and only successful sowing consumes it'
 
 test('dry soil waits, watered beds progress once, rain counts, harvest gives produce', () => {
   let state = step(game.fresh(0), 'buy', 'tomatoSeed');
+  state.life.portions.plainRice=2;
   state = step(step(state, 'equip', 'tomatoSeed'), 'sow', 'tomato', 0);
   state = step(state, 'rest');
   assert.equal(state.plots[0].growth, 0);
-  state = step(step(state,'wash'),'eat','porridge');
+  state = step(step(state,'wash'),'eat','plainRice');
   state = step(state, 'equip', 'can');
   state = step(step(state, 'water', null, 0), 'rest');
   assert.equal(game.rains(state), true);
   assert.equal(state.plots[0].growth, 1);
   assert.equal(game.act(state, 'harvest', null, 0).ok, false);
-  state = step(state,'eat','porridge');
+  state = step(state,'eat','plainRice');
   state = step(state, 'rest');
   assert.equal(state.plots[0].growth, 2);
   state = game.catchUp(state, state.tick + 2 * game.DAY);
@@ -94,7 +95,9 @@ test('feeding before a night produces eggs; selling eggs permits recovery from z
   while (state.coins) state = step(state, 'buy', 'radishSeed');
   assert.equal(game.act(state, 'buy', 'tomatoSeed').ok, false);
   state = step(step(state, 'feed'), 'rest');
-  state = step(step(state,'eat','porridge'), 'collect');
+  state = step(state,'cook','plainRice');
+  for(let i=0;i<3;i++)state=step(state,'prep');
+  state = step(step(state,'eat','plainRice'), 'collect');
   assert.equal(game.act(state, 'collect').ok, false);
   state = step(state, 'sell', 'egg');
   assert.equal(step(state, 'buy', 'tomatoSeed').bag.tomatoSeed, 1);
@@ -170,7 +173,6 @@ test('cooking consumes each ingredient from pantry, then fridge, then bag', () =
   state = step(state, 'deposit', 'egg', 'fridge');
   assert.equal(game.available(state, 'tomato'), 3);
   for (const [pantry, fridge, bag, eggs] of [[0,1,1,2], [0,0,1,1], [0,0,0,0]]) {
-    state = step(state,'eat','porridge');
     state = step(state, 'cook', 'tomatoEgg');
     assert.equal(state.stores.pantry.tomato, pantry);
     assert.equal(state.stores.fridge.tomato, fridge);
@@ -179,6 +181,7 @@ test('cooking consumes each ingredient from pantry, then fridge, then bag', () =
     assert.equal(state.bag.egg, eggs);
     reject(state, 'cook', 'tomatoEgg');
     state = step(step(step(state, 'prep'), 'prep'), 'prep');
+    state = step(state,'eat','tomatoEgg');
   }
   state.bag.tomato = 1;
   state = step(state, 'deposit', 'tomato', 'pantry');
@@ -288,14 +291,15 @@ test('restore rejects invalid equipment, unsafe food locations, and malformed co
 
 test('radish matures sooner; tending a sheep produces a renewable item without taking the pet away', () => {
   let state=step(game.fresh(0),'buy','radishSeed');
+  state.life.portions.plainRice=2;
   state=step(step(state,'equip','radishSeed'),'sow','radish',1);
   state=step(state,'equip','can');
   state=step(step(state,'foster','sheep'),'care','sheep');
   state=step(step(state,'water',null,1),'rest');
   assert.equal(state.farm.sheep.growth,1);
-  state=step(step(state,'wash'),'eat','porridge');
+  state=step(step(state,'wash'),'eat','plainRice');
   state=step(step(state,'water',null,1),'rest');
-  state=step(state,'eat','porridge');
+  state=step(state,'eat','plainRice');
   state=step(state,'harvest',null,1);
   assert.equal(state.bag.radish,3);
   state=game.catchUp(state,state.tick+5*game.DAY);
