@@ -19,5 +19,30 @@ body:has(#routine[open]){overflow:hidden}
 #routine progress{width:100%;height:6px;border:0;background:#598477;border-radius:10px;overflow:hidden;appearance:none}
 #routine progress::-webkit-progress-bar{background:#598477}
 #routine progress::-webkit-progress-value{background:#ffd776}
-#routine button{min-width:62px;min-height:39px;border-radius:28px;font-size:15px;background:#ffedba;color:#513e22;box-shadow:none;border:0}
+#routine header button,#routine footer button{min-width:62px;min-height:39px;border-radius:28px;font-size:15px;background:#ffedba;color:#513e22;box-shadow:none;border:0}
 @media (max-height:480px){#routine header{top:5px;left:6px;transform:none;font-size:14px}#routine footer{bottom:5px;left:auto;right:5px;transform:none;font-size:12px}}
+
+#routine-touch{cursor:default}
+#routine-touch.holding{cursor:grabbing}
+#routine-touch.settled{pointer-events:none}
+#routine [hidden],#routine-touch.settled .pickups{display:none}
+#routine footer{border-radius:22px}
+#routine .key-assist{font-size:12px;color:#d3ebdb}
+#routine .wash{pointer-events:auto}
+#routine .stock{color:#ffe19f;font-size:14px}
+#routine .pickups button,#routine .landing{
+  transform:translate(-50%,-50%);position:absolute;width:40px;height:40px;display:grid;place-items:center;
+  border-radius:50%;border:3px solid #fff8d7;background:#ffbb4524;padding:0;min-width:0;min-height:0;
+  box-shadow:0 0 0 2px #d88d1b,0 3px 9px #52301d5c;cursor:grab
+}
+#routine .pickups button:after{content:"";width:9px;height:9px;border-radius:50%;background:#ffb338;box-shadow:0 0 0 2px white}
+#routine .pickups button:focus-visible{outline:3px solid #2e5750;outline-offset:4px}
+#routine .landing{width:45px;height:45px;border:3px dashed #fff;background:#2b897646;box-shadow:0 0 0 2px #1c6a55bd;pointer-events:none}
+#routine .landing.ready{opacity:0}
+#routine .holding .pickups button{opacity:0;cursor:grabbing}
+#routine .route-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#fff9df;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #39281898)}
+#routine .route-line path:first-child{stroke-dasharray:2 7}
+@media(pointer:coarse),(max-height:550px){#routine .key-assist{display:none}}
+@media(max-width:480px){#routine header{font-size:14px;gap:8px}#routine .stock{font-size:12px}#routine footer{padding:12px;font-size:14px;text-align:center}}
+
+#routine,#routine *,.water-row button,.cook-object,.bento-tools button{-webkit-tap-highlight-color:transparent}

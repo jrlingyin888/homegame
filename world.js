@@ -530,7 +530,8 @@
 
 
     const food=(item)=>Object.hasOwn(rules.life.names,item)?'<span class="food-art drawn-food">'+town.art(item)+'</span>':`<span class="food-art" data-food="${item}" aria-hidden="true"></span>`;
-    const local=town.create({stateOf,commit,draw,food,setMessage:m=>{message=m;}});
+    const local=town.create({stateOf,draw,food,setMessage:m=>{message=m;},
+      commit:code=>commit(code,result=>{message=result.message;})});
     const prop=(kind)=>`<span class="counter-prop prop-${kind}" aria-hidden="true"><i></i><b></b></span>`;
     function itemArt(item){return item==='wool'?prop('wool'):food(item);}
     function filledBasket(items){
@@ -658,15 +659,16 @@
       else if(harvested||ripe)html=harvestView(harvested?.kind||ripe,harvested?.count||rules.harvestCount(plot));
       else if(target==='kitchen')html=window.TownWater.link(state.life,true)+kitchenView(state);
       else html=local.view(target);
-      if(window.SchoolLunch&&['table','school','canteen','locker'].includes(target)){
-        const box=window.SchoolLunch.tray(state.life,target==='table');
-        html=target==='table'?html+box:box+html;
-      }
       if(target==='table'||target==='nurse'||['locker','canteen'].includes(target)&&!state.life.packedWater){
         html+=window.TownWater.link(state.life,false,target!=='table'&&!state.life.packedWater);
       }
       const extra=album.panel(state,target,story,labels);
       html=story?extra:html+extra;
+      const desk=target==='school'&&!isPicture()&&!isAssisted()&&!!sceneOf()?.performRoutine;
+      if(window.SchoolLunch&&(desk||!story&&['table','school','canteen','locker'].includes(target))){
+        const box=window.SchoolLunch.tray(state.life,target==='table',desk);
+        html=target==='table'?html+box:box+html;
+      }
       vignette.hidden=!html;
       vignette.inert=!!job;
       if(html===vignetteKey)return;
@@ -725,14 +727,19 @@
         const key=cooking.kind+':'+cooking.step,station=cookingStations[cooking.kind][cooking.step];
         if(action==='take'){cookPhase=key;message=station[4]+' 接下来，'+station[3]+'。';}
         else if(cookPhase===key){
-          cookPhase='';if(!sceneOf()?.performRoutine)sceneOf()?.pose?.(station[5]);
-          const result=commit('prep');
-          if(!target)return;
-          if(result?.ok&&!stateOf().cooking){
-            bubble.scrollTop=0;
-            message=rules.recipes[cooking.kind].name+'上桌啦。'+(cooking.kind==='lemonade'?'去餐桌尝一杯吧。':'去餐桌尝一份，也可以装进饭盒带去学校。');
-            meal=cooking.kind;
-          }else message=result?.ok?'':result?.message;
+          if(!sceneOf()?.performRoutine)sceneOf()?.pose?.(station[5]);
+          // Keep the utensil in hand on cancellation so the same step can be retried.
+          commit('prep',result=>{
+            if(target!=='kitchen')return;
+            if(!result.ok){message=result.message;return;}
+            cookPhase='';message='';
+            if(!stateOf().cooking){
+              bubble.scrollTop=0;
+              message=rules.recipes[cooking.kind].name+'上桌啦。'+(cooking.kind==='lemonade'?'去餐桌尝一杯吧。':'去餐桌尝一份，也可以装进饭盒带去学校。');
+              meal=cooking.kind;
+            }
+          });
+          return;
         }
       }
       draw();

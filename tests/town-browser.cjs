@@ -1,5 +1,6 @@
 // Full offline town run. Game actions are sent exclusively through the shipped controls.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const townControls=require('./town-controls.cjs');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -26,7 +27,7 @@ const key='xiaoman.courtyard.2d.v1';
       Object.defineProperty(window,'makeYard',{get:()=>factory,set:create=>{factory=(...args)=>(window.testScene=create(...args));}});
     }
   },mobile);
-  const click=sel=>mobile?p.tap(sel):p.click(sel);
+  const click=townControls(p,mobile);
   const tool=id=>click('[data-tool="'+id+'"]');
   const act=id=>click('#interact [data-world-action="'+id+'"]');
   const pick=id=>click('#interact [data-v-action="'+id+'"]');

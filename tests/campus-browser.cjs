@@ -1,6 +1,7 @@
 // Play through the shipped controls in both Three.js and the touch fallback.
 const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const townControls=require('./town-controls.cjs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
@@ -19,7 +20,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
  },touch);
  p.setDefaultTimeout(14000);
  const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
- const click=async css=>{const b=p.locator(css).first();await (touch?b.tap():b.click());};
+ const click=townControls(p,touch);
  const tool=id=>click('[data-tool="'+id+'"]');
  const area=id=>click('button[data-area="'+id+'"]');
  const panel=id=>p.waitForSelector('#interact[data-object="'+id+'"]:visible');

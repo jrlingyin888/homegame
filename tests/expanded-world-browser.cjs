@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const townControls = require('./town-controls.cjs');
 const root = path.resolve(__dirname, '..');
 const url=process.env.TOWN_URL||pathToFileURL(path.join(root, 'release/小满的生活小镇.html')).href;
 const key = 'xiaoman.courtyard.2d.v1';
@@ -13,6 +14,7 @@ async function play(browser, picture) {
     offline:!process.env.TOWN_URL, hasTouch:picture, reducedMotion:picture?'reduce':'no-preference'
   });
   const page = await context.newPage();
+  const click = townControls(page,picture);
   // Several days of farm work now include meals, water and rest.
   await page.addLocatorHandler(page.locator('#care[open]'),async dialog=>{
     while(await dialog.isVisible())await dialog.locator('#care-actions button').first().click();
@@ -174,12 +176,12 @@ async function play(browser, picture) {
       await visit('poultry',true);await object('add:egg').click();await object('checkout').click();
       assert.equal((await read()).coins,3);
       await visit('kitchen',true);await object('cook:tomatoEgg').click();
-      await object('take').click();await shot('kitchen-counter');await object('use').click();
+      await object('take').click();await shot('kitchen-counter');await click(object('use'));
       assert.equal((await read()).cooking.step,1);
       await page.reload();await tool('resetView').click();
       await visit('kitchen',true);
-      for(let i=0;i<2;i++){await object('take').click();await object('use').click();}
-      await act('walk:table');await object('taste:tomatoEgg:1').click();assert.equal((await read()).life.portions.tomatoEgg,1);
+      for(let i=0;i<2;i++){await object('take').click();await click(object('use'));}
+      await act('walk:table');await click(object('taste:tomatoEgg:1'));assert.equal((await read()).life.portions.tomatoEgg,1);
       await tool('resetView').click();
       await visit('produce',true);await object('add:eggplant').click();await object('checkout').click();
       await visit('pantry');await act('deposit:eggplant:pantry');assert.equal((await read()).stores.pantry.eggplant,1);

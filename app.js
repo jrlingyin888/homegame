@@ -334,7 +334,7 @@
       }
       return;
     }
-    if(byId('book').open)return;
+    if(byId('book').open||byId('routine')?.open)return;
     const title='我有点困了…',copy='想休息一会儿，睡醒了再接着玩。';
     byId('care-title').textContent=title;
     byId('care-copy').textContent=copy;
@@ -363,8 +363,8 @@
       el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
       const inSchool=currentArea==='school';
       el.setAttribute('aria-label',label+' '+l[k]+'，'+({
-        full:inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃饭':'到灶台做饭',
-        water:inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
+        full:inClass()?'坐到我的课桌吃午餐':inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃饭':'到灶台做饭',
+        water:inClass()?'坐到我的课桌喝水':inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
         energy:'去休息',clean:'去洗澡'
       })[k]);
     }
@@ -477,7 +477,7 @@
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
       '<small id="file-status" role="status">'+(school?'导出包含小镇、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>做饭、倒水时按住画面，左右拖动就能控制小满的动作。到餐桌把饭菜装进双格饭盒，再把饭盒和装好水的随身壶放进书包。到了小兔班、门厅或小食堂，就能打开午餐啦。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
@@ -542,7 +542,64 @@
     byId('world-guide').textContent=notice;
     render();
   }
-  function perform(encoded){
+  function interactive(){
+    return !!school&&!prefs.picture&&!graphicsFailed&&!prefs.assisted;
+  }
+  function inClass(){
+    if(!interactive())return false;
+    // Dismissing a room's info panel doesn't move Xiaoman out of it.
+    const {target,motion}=byId('yard').dataset;
+    return world.current==='school'||target==='school'&&motion==='idle';
+  }
+  function refused(message){return {ok:false,message,state};}
+  function finishAction(result,type,value,onResult){
+    notice=result.message;
+    if(result.ok){state=result.state;persist();feedback(type,value);}
+    onResult?.(result);
+    render();if(!care.open)say(notice);
+    if(type==='prep'&&result.ok&&!state.cooking){
+      selectedMeal=phase();
+      if(prefs.assisted)move('table');
+    }
+    return result;
+  }
+  function tryAction(type,value,slot){
+    if(currentArea==='school'||inClass()){
+      if(type==='eatBox'&&!state.life.packedLunch)return refused('书包里没有午餐，回家把饭盒装好吧。');
+      if((type==='pour'||type==='drink')&&!state.life.packedWater)return refused('书包里没有水，回家装好随身壶吧。');
+    }
+    return game.act(state,type,value,slot);
+  }
+  // Closing a routine invalidates its callbacks, including those of a cancelled gesture.
+  let session=0;
+  document.addEventListener('close',event=>{
+    if(event.target.id!=='routine'||event.target.open)return;
+    session++;
+    updateCare(game.life.needs(state.life));
+    if(byId('book').open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+  },true);
+  function openDesk(food){
+    if(!inClass()||byId('routine')?.open)return;
+    if(syncSave())render();
+    const ticket=++session;
+    const started=scene?.performRoutine({
+      id:'desk',title:'我的课桌',food,read:()=>state.life,
+      commit(encoded){
+        if(ticket!==session||!inClass())return refused('先坐到小兔班的课桌前吧。');
+        if(syncSave())render();
+        const dish=typeof encoded==='string'&&encoded.startsWith('eatBox:')?encoded.slice(7):'';
+        if(!['wash','pour','drink'].includes(encoded)&&!state.life.lunchBox.includes(dish))return refused('请从饭盒里选一份饭菜。');
+        const type=dish?'eatBox':encoded;
+        return finishAction(tryAction(type,dish),type,dish);
+      }
+    });
+    if(!started){
+      session++;
+      byId('world-guide').textContent='小满还在准备，请稍后再坐到课桌前。';
+    }
+  }
+  function perform(encoded,onResult){
+    const cooking=state.cooking;
     syncSave();
     const [type,value,index]=encoded.split(':');
     if(type==='music'){tool('music');settings();return;}
@@ -560,20 +617,34 @@
     if(type==='source'){book('集市小问答','鸡蛋和鸡肉，一样吗？','<p>母鸡下蛋以后，还能在院子里散步。鸡翅是鸡身上的一部分；我们吃的鸡肉，来自已经死去的鸡。</p><p>小满可以继续问，也可以先牵着家人的手走一会儿。家里的伙伴不会消失。</p>');return;}
 
     const slot=['deposit','withdraw'].includes(type)?index:index===undefined?undefined:Number(index);
-    const before=state;
-    const result=game.act(state,type,value,slot);
-    notice=result.message;
-    if(result.ok){state=result.state;persist();feedback(type,value);}
-    render();if(!care.open)say(notice);
-    if(result.ok&&school&&!prefs.picture&&!graphicsFailed&&!prefs.assisted&&!care.open){
-      const routine=window.KitchenMoves.action(type,value,before);
-      if(routine)scene?.performRoutine(routine);
+    const finish=result=>finishAction(result,type,value,onResult);
+    const check=()=>{
+      if(type==='prep'&&(state.cooking?.kind!==cooking?.kind||state.cooking?.step!==cooking?.step)){
+        return refused('灶台上的步骤变了，看看现在该做什么吧。');
+      }
+      return tryAction(type,value,slot);
+    };
+    const preview=check();
+    // Opening the water panel dismisses the room card. Keep its original location.
+    const room=type==='drink'||type==='pour'?waterRoom:world.current;
+    const simpleLunch=['locker','canteen'].includes(room)&&['eat','eatBox','pour','drink'].includes(type);
+    if(!preview.ok||!interactive()||simpleLunch)return finish(preview);
+    const routine=window.KitchenMoves.action(type,value,state);
+    if(!routine)return finish(preview);
+    if(byId('routine')?.open)return refused('先完成手上的动作吧。');
+    const ticket=++session;
+    let settled=false;
+    const started=scene?.performRoutine({...routine,commit(){
+      if(ticket!==session||settled||!interactive())return false;
+      settled=true;
+      syncSave();
+      return finish(check()).ok;
+    }});
+    if(!started){
+      settled=true;
+      return finish(refused('小满还在准备，稍后再试一次吧。'));
     }
-    if(type==='prep'&&result.ok&&!state.cooking){
-      selectedMeal=phase();
-      if(prefs.assisted)move('table');
-    }
-    return result;
+    return {pending:true,ok:false,message:'',state};
   }
   function applyView(){
     const pic=prefs.picture||graphicsFailed;
@@ -601,7 +672,7 @@
     },{school,onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);if(school)scene.goDistrict('table');}
     catch(error){console.warn('场景载入失败',error);graphicsFailed=true;byId('save-label').textContent='设备使用画册场景，所有玩法都可继续。';}
   }
-  let atStove=false;
+  let atStove=false,waterRoom=null;
   function showWater(kitchen,note='',step=''){
     atStove=kitchen;
     book('小满的日常 · 饮水',kitchen?'厨房里的小鸭壶':'我的随身壶',
@@ -612,21 +683,25 @@
     if(!byId('book').open||!byId('book-body').querySelector('.water-tray'))return;
     if(!['pour','drink'].includes(step)&&!(atStove&&['fillKettle','boil','fillFlask'].includes(step)))return;
     if(currentArea==='school'&&!state.life.packedWater){tool('flask');return;}
-    const result=perform(step);
-    showWater(atStove,result.message,result.ok?step:'');
-    byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+    perform(step,result=>{
+      showWater(atStove,result.message,result.ok?step:'');
+      if(!byId('routine')?.open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+    });
   }
   function tool(name){
     const dialog=byId('book');
     if(name==='studio'){school?.open('studio');return;}
+    if(name==='desk'){openDesk();return;}
     if(name==='flask'||name==='boilWater'){
+      if(inClass()){openDesk();return;}
       if(window.SchoolLunch&&currentArea==='school'&&!state.life.packedWater){
         const stocked=state.life.flask>0;
         book('我的书包','没有带饮用水',stocked?'随身壶还在家里，回餐桌把它放进书包吧。':'随身壶没水了，回家把水烧好晾温，再装进书包吧。',
           button(stocked?'goPack':'goBoil',stocked?'回家装书包':'回家烧水',true)+button('close','收好'));
         return;
       }
-      showWater(world.current==='kitchen'||prefs.assisted&&place==='kitchen');return;
+      waterRoom=world.current;
+      showWater(waterRoom==='kitchen'||prefs.assisted&&place==='kitchen');return;
     }
     if(name==='goPack'){dialog.close();if(currentArea!=='home')jumpArea('home');visit('table');return;}
     if(name==='goBoil'){dialog.close();jumpArea('home');visit('kitchen');return;}
@@ -702,6 +777,7 @@
     else if(control.dataset.needAction){
       const dest=control.dataset.needAction;
       if(dest==='flask')tool('flask');
+      else if(control.dataset.need==='full'&&inClass())openDesk();
       else if(control.dataset.need==='full'&&currentArea==='school'&&state.life.packedLunch)visit('canteen');
       else {
         if(dest==='kitchen'||dest==='table')jumpArea('home');
@@ -709,8 +785,9 @@
       }
     }
     else if(control.dataset.lunchAction){
-      const result=perform(control.dataset.lunchAction);
-      byId('world-guide').textContent=result.message;
+      const code=control.dataset.lunchAction;
+      if(inClass()){openDesk(code.split(':')[1]);return;}
+      perform(code,result=>{byId('world-guide').textContent=result.message;});
     }
     else if(control.dataset.waterStep)waterStep(control.dataset.waterStep);
     else if(control.dataset.go)move(control.dataset.go);

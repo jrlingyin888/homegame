@@ -1968,7 +1968,7 @@
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
         if(schoolTown&&window.makeRoutine){
-          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,
+          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,bag:()=>backpack,
             piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:kitchen.getObjectByName('waterShelf'),resize,
             prepare(){
               stopGesture();steps.reset();trip.clear();
@@ -3529,9 +3529,9 @@
     }
     return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
-        if(!routine||disposed||canvas.hidden||routine.active)return;
+        if(!routine||disposed||canvas.hidden||routine.active)return false;
         if(trip.riding||trip.approaching)stopTrip();
-        routine.play(data);
+        routine.play(data);return true;
       }:null,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };

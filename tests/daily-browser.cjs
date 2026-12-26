@@ -1,5 +1,6 @@
 // Every life activity is entered from the actual menu. State is only read.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const townControls=require('./town-controls.cjs');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');
@@ -19,7 +20,7 @@ const touch=process.env.TOUCH_TOWN!=='0';
     HTMLCanvasElement.prototype.getContext=function(id,...args){return id.includes('webgl')?null:get.call(this,id,...args)};
   });
   p.setDefaultTimeout(touch?12000:30000);
-  const tap=sel=>{const button=p.locator(sel).first();return touch?button.tap():button.click();};
+  const tap=townControls(p,touch);
   const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
   await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
     while(await dialog.isVisible())await tap('#care-actions button');
