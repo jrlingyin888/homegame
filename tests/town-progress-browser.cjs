@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const townControls=require('./town-controls.cjs');
 const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
 const key='xiaoman.courtyard.2d.v1';
 
@@ -28,7 +29,7 @@ const key='xiaoman.courtyard.2d.v1';
       return start.apply(this,args);
     };
   },mobile);
-  const click=sel=>mobile?page.tap(sel):page.click(sel);
+  const click=townControls(page,mobile);
   const tool=name=>click('[data-tool="'+name+'"]');
   const act=name=>click('[data-act="'+name+'"]');
   const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);

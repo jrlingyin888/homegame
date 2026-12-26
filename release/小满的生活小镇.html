@@ -1524,8 +1524,33 @@ body:has(#routine[open]){overflow:hidden}
 #routine progress{width:100%;height:6px;border:0;background:#598477;border-radius:10px;overflow:hidden;appearance:none}
 #routine progress::-webkit-progress-bar{background:#598477}
 #routine progress::-webkit-progress-value{background:#ffd776}
-#routine button{min-width:62px;min-height:39px;border-radius:28px;font-size:15px;background:#ffedba;color:#513e22;box-shadow:none;border:0}
+#routine header button,#routine footer button{min-width:62px;min-height:39px;border-radius:28px;font-size:15px;background:#ffedba;color:#513e22;box-shadow:none;border:0}
 @media (max-height:480px){#routine header{top:5px;left:6px;transform:none;font-size:14px}#routine footer{bottom:5px;left:auto;right:5px;transform:none;font-size:12px}}
+
+#routine-touch{cursor:default}
+#routine-touch.holding{cursor:grabbing}
+#routine-touch.settled{pointer-events:none}
+#routine [hidden],#routine-touch.settled .pickups{display:none}
+#routine footer{border-radius:22px}
+#routine .key-assist{font-size:12px;color:#d3ebdb}
+#routine .wash{pointer-events:auto}
+#routine .stock{color:#ffe19f;font-size:14px}
+#routine .pickups button,#routine .landing{
+  transform:translate(-50%,-50%);position:absolute;width:40px;height:40px;display:grid;place-items:center;
+  border-radius:50%;border:3px solid #fff8d7;background:#ffbb4524;padding:0;min-width:0;min-height:0;
+  box-shadow:0 0 0 2px #d88d1b,0 3px 9px #52301d5c;cursor:grab
+}
+#routine .pickups button:after{content:"";width:9px;height:9px;border-radius:50%;background:#ffb338;box-shadow:0 0 0 2px white}
+#routine .pickups button:focus-visible{outline:3px solid #2e5750;outline-offset:4px}
+#routine .landing{width:45px;height:45px;border:3px dashed #fff;background:#2b897646;box-shadow:0 0 0 2px #1c6a55bd;pointer-events:none}
+#routine .landing.ready{opacity:0}
+#routine .holding .pickups button{opacity:0;cursor:grabbing}
+#routine .route-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#fff9df;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #39281898)}
+#routine .route-line path:first-child{stroke-dasharray:2 7}
+@media(pointer:coarse),(max-height:550px){#routine .key-assist{display:none}}
+@media(max-width:480px){#routine header{font-size:14px;gap:8px}#routine .stock{font-size:12px}#routine footer{padding:12px;font-size:14px;text-align:center}}
+
+#routine,#routine *,.water-row button,.cook-object,.bento-tools button{-webkit-tap-highlight-color:transparent}
 </style>
   <style>/* The two maps are shared by the printed fallback and the full town atlas. */
 #book:has(.illustrated-map,.idea-lists){width:min(880px,96vw)}
@@ -8297,9 +8322,9 @@ window.SchoolLunch=(()=>{
   const code=(food,water)=>food?(water?'both':'lunch'):(water?'water':'none');
   const supplies=l=>({meals:l.lunchBox.map(name),cups:l.flask,packedLunch:l.packedLunch,packedWater:l.packedWater});
   const action=(id,label,disabled=false)=>`<button type="button" data-lunch-action="${id}" ${disabled?'disabled':''}>${label}</button>`;
-  function tray(l,home){
+  function tray(l,home,desk=false){
     const meals=l.lunchBox,hasLunch=meals.length>0;
-    if(!home&&!l.packedLunch&&!l.packedWater)return '';
+    if(!home&&!desk&&!l.packedLunch&&!l.packedWater)return '';
     const available=Object.keys(l.portions).filter(k=>k!=='lemonade'&&l.portions[k]>0);
     const canAdd=home&&!l.packedLunch&&meals.length<2;
     const dishes=home||l.packedLunch?meals:[];
@@ -8312,11 +8337,12 @@ window.SchoolLunch=(()=>{
     }).join('');
     const items=[...new Set(dishes)];
     const controls=[];
+    if(desk)controls.push('<button type="button" data-tool="desk">坐到我的课桌</button>');
     if(canAdd)for(const key of available)controls.push(action('packMeal:'+key,'＋ 装一份'+name(key)));
     if(home&&hasLunch&&!l.packedLunch)for(const key of items)controls.push(action('unpackMeal:'+key,'取出'+name(key)));
     if((!home&&l.packedLunch)||(home&&hasLunch)){
-      if(l.clean<=60)controls.push(action('wash','先洗手'));
-      else for(const key of items)controls.push(action('eatBox:'+key,'吃一份'+name(key),l.full>=95));
+      if(!desk&&l.clean<=60)controls.push(action('wash','先洗手'));
+      else for(const key of items)controls.push(action('eatBox:'+key,(desk?'去课桌吃':'吃一份')+name(key),l.full>=95));
     }
     if(home){
       const withWater=!!water||l.packedWater;
@@ -8327,9 +8353,10 @@ window.SchoolLunch=(()=>{
       if(l.packedLunch||l.packedWater)controls.push(action('schoolBag:none','从书包取出'));
       if(!hasLunch&&!available.length)controls.push('<button data-tool="walk-kitchen">去灶台做饭</button>');
       if(window.makeSchoolPortal&&(l.packedLunch||l.packedWater))controls.push('<button data-tool="studio">去书包屋整理</button>');
-    }else if(l.packedWater)controls.push('<button data-tool="flask">打开随身壶</button>');
+    }else if(l.packedWater)controls.push('<button data-tool="flask">'+(desk?'去课桌喝水':'打开随身壶')+'</button>');
     const caption=home?(l.packedLunch?'饭盒已装包':'我的双格饭盒'):'书包里的午餐';
-    const note=!home&&l.packedLunch&&l.full>=95?'吃饱啦，留到饿了再吃。':
+    const note=desk&&!l.packedLunch&&!l.packedWater?'没有带午餐和水壶，也可以坐到课桌前看看。':
+      !home&&l.packedLunch&&l.full>=95?'吃饱啦，留到饿了再吃。':
       home&&!hasLunch&&!available.length?'在灶台做好饭菜，再从餐桌装进饭盒。':'';
     return `<section class="lunch-tray"><header><b>${caption}</b><small>${l.packedWater?'已带水壶':home?'随身壶':'没带水壶'} · ${water} 杯</small></header>
       <div class="bento">${slots}</div>${note?'<p>'+note+'</p>':''}<div class="bento-tools">${controls.join('')}</div></section>`;
@@ -11884,7 +11911,7 @@ window.SchoolLunch=(()=>{
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
         if(schoolTown&&window.makeRoutine){
-          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,
+          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,bag:()=>backpack,
             piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:kitchen.getObjectByName('waterShelf'),resize,
             prepare(){
               stopGesture();steps.reset();trip.clear();
@@ -13445,9 +13472,9 @@ window.SchoolLunch=(()=>{
     }
     return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
-        if(!routine||disposed||canvas.hidden||routine.active)return;
+        if(!routine||disposed||canvas.hidden||routine.active)return false;
         if(trip.riding||trip.approaching)stopTrip();
-        routine.play(data);
+        routine.play(data);return true;
       }:null,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
@@ -13984,7 +14011,8 @@ window.SchoolLunch=(()=>{
 
 
     const food=(item)=>Object.hasOwn(rules.life.names,item)?'<span class="food-art drawn-food">'+town.art(item)+'</span>':`<span class="food-art" data-food="${item}" aria-hidden="true"></span>`;
-    const local=town.create({stateOf,commit,draw,food,setMessage:m=>{message=m;}});
+    const local=town.create({stateOf,draw,food,setMessage:m=>{message=m;},
+      commit:code=>commit(code,result=>{message=result.message;})});
     const prop=(kind)=>`<span class="counter-prop prop-${kind}" aria-hidden="true"><i></i><b></b></span>`;
     function itemArt(item){return item==='wool'?prop('wool'):food(item);}
     function filledBasket(items){
@@ -14112,15 +14140,16 @@ window.SchoolLunch=(()=>{
       else if(harvested||ripe)html=harvestView(harvested?.kind||ripe,harvested?.count||rules.harvestCount(plot));
       else if(target==='kitchen')html=window.TownWater.link(state.life,true)+kitchenView(state);
       else html=local.view(target);
-      if(window.SchoolLunch&&['table','school','canteen','locker'].includes(target)){
-        const box=window.SchoolLunch.tray(state.life,target==='table');
-        html=target==='table'?html+box:box+html;
-      }
       if(target==='table'||target==='nurse'||['locker','canteen'].includes(target)&&!state.life.packedWater){
         html+=window.TownWater.link(state.life,false,target!=='table'&&!state.life.packedWater);
       }
       const extra=album.panel(state,target,story,labels);
       html=story?extra:html+extra;
+      const desk=target==='school'&&!isPicture()&&!isAssisted()&&!!sceneOf()?.performRoutine;
+      if(window.SchoolLunch&&(desk||!story&&['table','school','canteen','locker'].includes(target))){
+        const box=window.SchoolLunch.tray(state.life,target==='table',desk);
+        html=target==='table'?html+box:box+html;
+      }
       vignette.hidden=!html;
       vignette.inert=!!job;
       if(html===vignetteKey)return;
@@ -14179,14 +14208,19 @@ window.SchoolLunch=(()=>{
         const key=cooking.kind+':'+cooking.step,station=cookingStations[cooking.kind][cooking.step];
         if(action==='take'){cookPhase=key;message=station[4]+' 接下来，'+station[3]+'。';}
         else if(cookPhase===key){
-          cookPhase='';if(!sceneOf()?.performRoutine)sceneOf()?.pose?.(station[5]);
-          const result=commit('prep');
-          if(!target)return;
-          if(result?.ok&&!stateOf().cooking){
-            bubble.scrollTop=0;
-            message=rules.recipes[cooking.kind].name+'上桌啦。'+(cooking.kind==='lemonade'?'去餐桌尝一杯吧。':'去餐桌尝一份，也可以装进饭盒带去学校。');
-            meal=cooking.kind;
-          }else message=result?.ok?'':result?.message;
+          if(!sceneOf()?.performRoutine)sceneOf()?.pose?.(station[5]);
+          // Keep the utensil in hand on cancellation so the same step can be retried.
+          commit('prep',result=>{
+            if(target!=='kitchen')return;
+            if(!result.ok){message=result.message;return;}
+            cookPhase='';message='';
+            if(!stateOf().cooking){
+              bubble.scrollTop=0;
+              message=rules.recipes[cooking.kind].name+'上桌啦。'+(cooking.kind==='lemonade'?'去餐桌尝一杯吧。':'去餐桌尝一份，也可以装进饭盒带去学校。');
+              meal=cooking.kind;
+            }
+          });
+          return;
         }
       }
       draw();
@@ -15970,6 +16004,28 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
     oval(seasoning,r*Math.sin(a),.01,r*Math.cos(a),.024,.015,.017,i%2?'#bc6d31':cream,true);
   }
   cyl(seasoning,0,0,0,.15,.15,.012,'#a45128',24);
+  const spatula=group(),boxLid=group(),waterLevel=group(),pourLevel=group();
+  // The blade is the pivot. Lift a bite onto the leading edge as the spatula turns.
+  box(spatula,0,0,0,.097,.023,.133,'#ffd895',.011);
+  for(const x of [-.024,0,.024])box(spatula,x,.012,0,.007,.003,.064,'#bc7743');
+  twig(spatula,[0,0,0],[0,.31,-.015],.014,.022,'#be692c');
+  twig(spatula,[0,.17,-.01],[0,.31,-.015],.024,.024,jade);
+  box(boxLid,0,.137,0,.459,.046,.266,'#ec7958',.022);
+  box(boxLid,0,.161,0,.394,.008,.214,'#ffb584',.004);
+  for(let i=0;i<5;i++){
+    const a=i*Math.PI*.4;
+    oval(boxLid,.039*Math.sin(a),.166,.039*Math.cos(a),.031,.007,.031,cream,true);
+  }
+  oval(boxLid,0,.172,0,.029,.007,.029,gold);
+  cyl(waterLevel,0,0,0,.071,.068,.009,'#58d8ee',24);
+  cyl(pourLevel,0,0,0,.064,.057,.008,'#64daeb',24);
+  const chunks=Array.from({length:16},(_,i)=>{
+    const chunk=group();
+    const color=['#e93929','#ffcd37','#ff8543','#ffea76'][i%4];
+    oval(chunk,0,0,0,.044,.024,.032,color,true);
+    oval(chunk,.016,.013,0,.027,.013,.021,i%2?'#fff4a7':'#ff7248',true);
+    return chunk;
+  });
   const dishes={};
   for(const food of ['plainRice','tomatoEgg','colaWing','saltChicken','soup','stew','gardenRice','lemonade','apple','bread','milk','lunch']){
     const bowl=group();
@@ -16034,11 +16090,564 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
   }
   function clear(){for(const o of root.children)o.visible=false}
   root.visible=false;
-  return {root,clear,flow,vapour,ingredients,eggMix,seasoning,kettle,flask,cup,pan,lid,tub,burner,fire,light,tap,plate,spoon,boxMeal,table,runner,dishes};
+  return {root,clear,flow,vapour,spatula,boxLid,waterLevel,pourLevel,chunks,ingredients,eggMix,seasoning,kettle,flask,cup,pan,lid,tub,burner,fire,light,tap,plate,spoon,boxMeal,table,runner,dishes};
 };
 </script>
-<script>// Every action is a pure sample of its progress. Scrubbing or replaying it
-// must never spend food or water again. Dimensions are in the rig's local metres.
+<script>// Local metres in Xiaoman's frame. Input moves a grip on a plane, never an animation clock.
+(function(root){
+  'use strict';
+  const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
+  const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const deskTop=1.035,box=[-.137,deskTop,.449],bottle=[.432,deskTop,.428],cup=[.193,deskTop,.466];
+  const mouth=[0,1.466,.263];
+  function task(id,{food='',desk=false,slot=0}={}){
+    const t={id,food,desk,slot,amount:0,held:false,flow:0,angle:0,effort:0};
+    const setup=(kind,start,goal,hint,radius=.102)=>Object.assign(t,{kind,start,pos:start,goal,hint,radius});
+    if(id==='fillKettle')return setup('tap',[-.435,1.155,.36],[.002,1.155,.36],'握住壶把，把壶口移到水龙头下');
+    if(id==='boil')return setup('heat',[.184,1.016,.43],null,'和大人一起按住绿色开关，等水烧好');
+    if(id==='fillFlask'){
+      t.rim=[.092,1.114,.367];
+      return setup('pour',[-.467,.98,.367],[-.173,1.492,.367],'提起壶把，向右倾斜，对准随身壶');
+    }
+    if(id==='pour'){
+      const [x,y,z]=desk?cup:[.105,.88,.377];
+      t.rim=[x,y+.159,z];
+      return setup('pour',desk?[bottle[0]+.043,deskTop+.13,z]:[-.409,1.01,z],
+        [x+(desk?.158:-.158),y+.34,z],desk?'提起右边的壶，向左倾斜，倒进杯子':'提起水壶，向右倾斜，倒进杯子');
+    }
+    if(id==='setLunch'||id==='setWater'){
+      const meal=id==='setLunch',end=meal?box:bottle;
+      return setup('place',[-.606,1.285,.358],[end[0],end[1]+(meal?.078:.143),end[2]],
+        meal?'从书包里拖出饭盒，放在课桌上':'把水壶从书包里拿到杯子旁',.148);
+    }
+    if(id==='drink'){
+      const [x,y,z]=desk?cup:[.152,.94,.37];
+      return setup('sip',[x,y+.084,z],mouth,'捧起杯子，慢慢送到嘴边',.107);
+    }
+    if(id==='eatBox'||id==='eat'){
+      const x=id==='eatBox'?(desk?box[0]:0)+(slot?.106:-.106):0;
+      return setup('bite',[x,desk?deskTop+.157:1.133,desk?box[2]:.357],mouth,'把这一口送到小满嘴边');
+    }
+    const lemon=food==='lemonade',dry=['colaWing','saltChicken'].includes(food);
+    if(id==='stir'&&lemon)return setup('squeeze',[0,1.348,.38],null,'按住柠檬，挤出果汁');
+    if(id==='washFood'||id==='stir'||id==='fry'||id==='serveFood'&&lemon){
+      const wash=id==='washFood',fruit=wash&&['stew','gardenRice','lemonade','tomatoEgg'].includes(food);
+      const pan=id==='fry'||id==='stir'&&food!=='tomatoEgg';
+      const hint=fruit?'拿起食材，在水下转动搓洗':pan?'握住锅铲，在锅里兜圈或来回翻炒':
+        wash&&!dry?'在碗里打圈淘洗大米':lemon?'握住小勺，搅匀柠檬水':'用勺子在碗里打圈搅拌';
+      t.fruit=fruit;t.pan=pan;t.work=pan?1.05:.77;
+      return setup('mix',fruit?[0,1.24,.38]:[-.139,1.35,.381],null,hint);
+    }
+    const pack=id==='packMeal';
+    return setup('place',[-.19,pack?1.09:1.224,.397],
+      [pack?(slot?.324:.113):.205,pack?1.137:1.074,.397],
+      pack?'把这勺饭菜从盘子送进空格里':'舀起一勺，稳稳地盛到盘子里',.125);
+  }
+  function move(t,[x,y]){
+    t.held=true;
+    const [x0,y0,z0]=t.start;
+    if(t.kind==='heat'||t.kind==='squeeze'){
+      t.aligned=Math.hypot(x-x0,y-y0)<.105;return;
+    }
+    if(t.kind==='mix'){
+      const length=Math.hypot(x-x0,y-y0);
+      const scale=Math.max(1,length/.157);
+      t.pos=[x0+(x-x0)/scale,y0+(y-y0)/scale,z0];
+      // Credit only the portion of a stroke inside the pan. Jumping between
+      // off-board points or holding the pointer still never cooks a dish.
+      if(length>.246){t.prev=null;return}
+      if(t.prev){
+        const d=gap(t.prev,t.pos);
+        if(d<.003)return;
+        t.effort+=Math.min(d,.15);
+        t.amount=clamp(t.effort/t.work);
+        t.sweep=[t.pos[0]-t.prev[0],t.pos[1]-t.prev[1]];
+      }
+      t.prev=t.pos;return;
+    }
+    if(t.kind==='tap')y=y0;
+    t.pos=[clamp(x,-.66,.56),clamp(y,Math.min(t.goal[1],y0)-.01,1.64),z0];
+    const distance=gap(t.pos,t.goal);
+    t.aligned=distance<t.radius;
+    if(t.kind==='pour'){
+      const kettle=t.id==='fillFlask';
+      const rise=clamp((t.pos[1]-y0)/(t.goal[1]-y0));
+      const turn=clamp((t.pos[0]-x0)/(t.goal[0]-x0),0,1.08);
+      const dir=t.desk?-1:1;
+      t.angle=-dir*(kettle?1.1:1.82)*turn*clamp(rise*1.26);
+      // Rotate the physical spout around the grasp point, then check the
+      // landing point against the receiving vessel's mouth.
+      const dx=kettle?.3834:.043*dir,dy=kettle?.1026:.166;
+      const a=t.angle,c=Math.cos(a),s=Math.sin(a);
+      t.spout=[t.pos[0]+c*dx-s*dy,t.pos[1]+s*dx+c*dy,z0];
+      const error=Math.abs(t.spout[0]-t.rim[0]),height=t.spout[1]-t.rim[1];
+      t.aligned=height>.01&&error<.087;
+      t.flow=t.aligned?clamp((Math.abs(a)/(kettle?1.1:1.82)-.7)/.26)*clamp((.092-error)/.045):0;
+    }else{
+      t.approach=clamp(1-distance/.163);
+      t.travel=clamp(1-distance/gap(t.start,t.goal));
+      t.pos[2]=z0+(t.goal[2]-z0)*t.travel;
+    }
+  }
+  function tick(t,dt){
+    if(!t.held||t.kind==='mix')return;
+    const rate=t.kind==='pour'?t.flow/1.02:t.aligned?
+      ({tap:1,heat:.62,sip:1.85,bite:2.35,place:3.5,squeeze:1.17})[t.kind]:0;
+    t.amount=clamp(t.amount+dt*rate);
+    if(!rate&&['place','bite','sip'].includes(t.kind))t.amount=0;
+  }
+  function release(t,cancel=false){
+    if(!cancel&&['place','bite','sip'].includes(t.kind)&&t.aligned){
+      t.amount=1;t.travel=t.approach=1;t.pos=t.goal;return;
+    }
+    if(['place','bite','sip'].includes(t.kind))t.amount=0;
+    t.held=false;t.aligned=false;t.prev=null;t.flow=0;t.angle=0;
+    t.travel=t.approach=0;t.pos=t.start;
+  }
+  // Keyboard users steer the same hand through the same hit and flow checks.
+  function assist(t,seconds){
+    const [x,y]=t.start;
+    if(t.kind==='mix'){
+      const a=seconds*6;
+      move(t,[x+.122*Math.sin(a),y+.118*Math.cos(a)]);
+    }else{
+      const u=clamp(seconds/.59),end=t.goal||t.start;
+      move(t,[x+(end[0]-x)*u,y+(end[1]-y)*u]);
+    }
+  }
+  const api={task,move,tick,release,assist,box,bottle,cup,deskTop,clamp};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.KitchenHands=api;
+})(globalThis);
+</script>
+<script>// Personal lunch place in the classroom. Everything is in the figure's frame,
+// so an older, taller Xiaoman can use the very same hand targets and camera.
+window.makeLunchDesk=function makeLunchDesk(env){
+  'use strict';
+  const {T,figure,model,piece,box,cyl,oval,twig,bake}=env;
+  const vec=(...v)=>new T.Vector3(...v),quat=()=>new T.Quaternion();
+  const up=vec(0,1,0),sides=[-1,1];
+  const root=piece(figure,0,0,0);
+  root.name='Lunch desk';
+  const chair=piece(root,0,0,0),legs=piece(root,0,0,0);
+  const desk=piece(root,0,0,0),bagSeat=piece(root,-.61,1.21,.35);
+  chair.name='Lunch chair';desk.name='Xiaoman’s desk';bagSeat.name='Bag opening';
+  const oak='#b77a47',maple='#efbf82',edge='#cb9457',ivory='#fff6d8',dark='#3f7169',
+    leaf='#69af9e',mint='#9dd1b9',boot='#345c56',brass='#e6ad45';
+  const seat=.665;
+  // Rounded wooden seat and a padded, open-backed chair.
+  box(chair,0,seat-.049,.005,.588,.071,.465,edge,.035);
+  box(chair,0,seat-.018,.005,.574,.036,.45,mint,.018);
+  for(const side of sides){
+    for(const end of sides){
+      const x=side*.242,z=end*.184;
+      twig(legs,[x,seat-.073,z],[x*1.14,.025,z*1.13],.029,.025,dark,12);
+      cyl(legs,x*1.14,.037,z*1.13,.032,.036,.052,boot);
+    }
+    twig(chair,[side*.244,seat-.068,-.18],[side*.256,seat+.48,-.25],.025,.026,dark,12);
+    oval(chair,side*.256,seat+.48,-.25,.026,.027,.026,dark);
+  }
+  for(const h of [.251,.394]){
+    box(chair,0,seat+h,-.218,.588,.129,.056,leaf,.026).rotation.x=-.112;
+    for(const side of sides)oval(chair,side*.251,seat+h,-.189,.015,.015,.006,brass,true);
+  }
+
+  // The upper surface is precisely 1.035. The knee space under it remains
+  // open and the left side carries a separate rack for the selected bag.
+  const mid=.087,front=.802;
+  box(desk,mid,.989,.525,.994,.067,.553,oak,.031);
+  box(desk,mid,1.013,.525,.999,.044,.556,maple,.020);
+  box(desk,mid,.997,front,.930,.012,.006,'#ffe0a4',.003);
+  box(desk,mid,.891,.734,.876,.154,.057,leaf,.022);
+  box(desk,mid,.82,.741,.887,.022,.064,dark,.010);
+  for(const side of sides){
+    const x=mid+.423*side;
+    box(desk,x,.892,.519,.048,.156,.477,dark,.016);
+    for(const z of [.319,.719]){
+      cyl(desk,x,.476,z,.027,.024,.899,leaf,16);
+      cyl(desk,x,.042,z,.032,.035,.066,boot);
+      cyl(desk,x,.802,z,.033,.033,.043,dark);
+    }
+    twig(desk,[x,.184,.322],[x,.184,.717],.018,.018,dark);
+    oval(desk,x-side*.017,.899,.763,.011,.011,.005,ivory,true);
+  }
+  box(desk,mid,.895,.77,.383,.107,.018,dark,.009);
+  box(desk,mid,.895,.783,.37,.097,.012,ivory,.006);
+  for(const side of sides){
+    const x=mid+.141*side;
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      oval(desk,x+.018*Math.sin(a),.895+.018*Math.cos(a),.79,.012,.012,.006,side===1?'#ee8060':'#75beb0',true);
+    }
+    oval(desk,x,.895,.796,.011,.011,.005,brass,true);
+  }
+  for(const z of [.235,.481]){
+    twig(desk,[-.335,.854,z],[-.463,.723,z],.021,.021,dark);
+    twig(desk,[-.336,.72,z],[-.786,.72,z],.017,.017,dark);
+  }
+  box(desk,-.61,.742,.365,.431,.032,.324,edge,.015);
+  box(desk,-.61,.763,.52,.431,.03,.023,leaf,.011);
+  // Support the entire shoe, with the heels slightly staggered.
+  const footrest=piece(root,0,0,0);
+  footrest.name='Footrest';
+  for(const side of sides){
+    box(footrest,side*.323,-.028,.408,.042,.045,.312,dark,.016);
+    twig(footrest,[side*.323,-.026,.322],[mid+side*.423,-.026,.322],.021,.021,dark);
+  }
+  box(footrest,0,-.023,.409,.662,.046,.308,edge,.021);
+  for(const z of [.30,.35,.40,.45,.50])box(footrest,0,-.001,z,.596,.006,.012,maple,.003);
+  bake(root);
+
+  // A small enamel nameplate belongs to the desk, not the UI.
+  if(window.document?.createElement){
+    const label=document.createElement('canvas');label.width=384;label.height=144;
+    const ctx=label.getContext('2d');
+    if(ctx){
+      ctx.fillStyle=boot;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='bold 115px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText('小满',192,77);
+      const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
+      const tag=new T.Mesh(new T.PlaneGeometry(.214,.080),
+        new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}));
+      tag.position.set(mid,.895,.791);desk.add(tag);
+    }
+  }
+
+  // The school rig has a spine pivot at .91, and its actual hip joint .15
+  // below that. Keep the torso and the lunch animation's arm IK untouched.
+  const bone={},rest={};
+  model.scene.traverse(node=>{
+    if(!node.isBone)return;
+    const name=node.userData.name||node.name;
+    bone[name]=node;
+    const parent=node.parent;
+    rest[name]=parent.isBone?rest[parent.userData.name||parent.name].clone().multiply(node.quaternion):node.quaternion.clone();
+  });
+  const point=(id,direction)=>quat().setFromUnitVectors(up.clone().applyQuaternion(rest[id]),direction.normalize()).multiply(rest[id]);
+  const lower=sides.map(side=>{
+    const suffix=side===1?'.L':'.R';
+    const [thigh,shin,foot]=['thigh','shin','foot'].map(id=>id+suffix);
+    const upper=point(thigh,vec(.049*side,-.112,1));
+    const calf=point(shin,vec(-.022*side,-1,.066*side));
+    const shoe=quat().setFromAxisAngle(up,.086*side).multiply(rest[foot]);
+    const drop=-bone[shin].position.clone().applyQuaternion(upper).y-bone[foot].position.clone().applyQuaternion(calf).y;
+    return {thigh:bone[thigh],shin:bone[shin],foot:bone[foot],upper,drop,
+      knee:upper.clone().invert().multiply(calf),ankle:calf.clone().invert().multiply(shoe)};
+  });
+
+  // Fold a fabric collar out above the original bag. The lining sits above
+  // its closed crown, with the front lip dipped for a clear view inside.
+  const fabric=new T.MeshStandardMaterial({roughness:.89,side:T.DoubleSide});
+  const piping=fabric.clone(),lining=fabric.clone();
+  const mouth=new T.Group();bagSeat.add(mouth);
+  const count=36;
+  function ring(x,z,y,dip=0){
+    return Array.from({length:count},(_,i)=>{
+      const a=i*Math.PI*2/count;
+      const round=v=>Math.sign(v)*Math.abs(v)**.76;
+      return vec(x*round(Math.cos(a)),y-dip*Math.sin(a),z*round(Math.sin(a)));
+    });
+  }
+  function band(from,to,material){
+    const geo=new T.BufferGeometry().setFromPoints([...from,...to]),index=[];
+    for(let i=0;i<count;i++){
+      const j=(i+1)%count;
+      index.push(i,i+count,j,j,i+count,j+count);
+    }
+    geo.setIndex(index);geo.computeVertexNormals();
+    mouth.add(new T.Mesh(geo,material));
+  }
+  function cord(points,radius,material,closed=false){
+    const curve=new T.CatmullRomCurve3(points,closed);
+    mouth.add(new T.Mesh(new T.TubeGeometry(curve,closed?48:20,radius,8,closed),material));
+  }
+  const rim=ring(.18,.109,0,.022),inside=ring(.16,.088,-.035);
+  band(ring(.15,.061,-.116),rim,fabric);
+  band(rim,inside,lining);
+  band(inside,ring(0,0,-.038),lining);
+  cord(rim,.009,piping,true);
+  cord(ring(.177,.106,-.015,.022),.0022,new T.MeshStandardMaterial({color:ivory}),true);
+  cord([vec(-.069,.018,-.105),vec(-.05,.069,-.116),vec(0,.084,-.117),
+    vec(.05,.069,-.116),vec(.069,.018,-.105)],.011,piping);
+
+  // Move the player's own bag, including custom doodles and charm. Only
+  // the shoulder straps stay on the hidden harness. Never duplicate a texture.
+  let active=false,carried=null;
+  function unpack(){
+    const harness=env.bag?.(),bag=harness?.getObjectByName('小满的书包');
+    mouth.visible=!!bag;
+    if(!bag)return;
+    const body=bag.children.find(node=>node.geometry?.type==='ExtrudeGeometry');
+    const strap=harness.children.find(node=>node.isMesh);
+    const handle=bag.children.find(node=>node.geometry?.type==='TubeGeometry');
+    fabric.color.copy(body.material.color);
+    piping.color.copy(strap.material.color);
+    lining.color.copy(piping.color).multiplyScalar(.115);
+    carried={harness,bag,handle,handleVisible:handle.visible,visible:harness.visible,position:bag.position.clone(),
+      rotation:bag.quaternion.clone(),scale:bag.scale.clone()};
+    harness.visible=handle.visible=false;
+    bagSeat.add(bag);
+    bag.position.set(-.006,-.256,0);bag.rotation.set(0,-.17,0);bag.scale.set(.392,.378,.392);
+  }
+  function repack(){
+    if(!carried)return;
+    const {bag,harness,handle,handleVisible,visible,position,rotation,scale}=carried;
+    carried=null;
+    // Changing bags replaces and disposes the harness. Its detached bag
+    // is still ours to release if the wardrobe changed during the meal.
+    if(!harness.parent&&env.bag?.()!==harness){
+      window.BagModel.dispose(bag);
+      return;
+    }
+    harness.add(bag);harness.visible=visible;handle.visible=handleVisible;
+    bag.position.copy(position);bag.quaternion.copy(rotation);bag.scale.copy(scale);
+  }
+  function pose(){
+    if(!active)return;
+    if((env.bag?.()||null)!==(carried?.harness||null)){repack();unpack();}
+    const hips=bone.pelvis;
+    const offset=hips.position.y-.76;
+    chair.position.y=offset;
+    legs.scale.y=1+offset/(seat-.073);
+    footrest.position.y=hips.position.y-lower[0].drop-.091;
+    for(const leg of lower){
+      leg.thigh.quaternion.copy(hips.quaternion).invert().multiply(leg.upper);
+      leg.shin.quaternion.copy(leg.knee);
+      leg.foot.quaternion.copy(leg.ankle);
+    }
+  }
+  function enter(){
+    if(active)return;
+    for(const leg of lower)leg.saved=[leg.thigh,leg.shin,leg.foot].map(j=>j.quaternion.clone());
+    root.visible=active=true;
+    unpack();pose();
+  }
+  function leave(){
+    if(!active)return;
+    root.visible=active=false;
+    for(const leg of lower){
+      [leg.thigh,leg.shin,leg.foot].forEach((joint,i)=>joint.quaternion.copy(leg.saved[i]));
+      leg.saved=null;
+    }
+    repack();
+  }
+  root.visible=false;
+  return {root,desk,chair,bagSeat,footrest,enter,pose,leave};
+};
+</script>
+<script>// Draw the current physical arrangement and give the arm solver two grip points.
+// Only the gesture controller can change inventory. No recipe plays on a timeline.
+window.makeWorktop=function(T,o){
+  'use strict';
+  const H=window.KitchenHands,{sin,cos,PI}=Math;
+  const v=(...args)=>new T.Vector3(...args);
+  function put(item,p,z=0,x=0,y=0){
+    item.visible=true;item.position.fromArray(p);item.rotation.set(x,y,z,'YXZ');
+    return item;
+  }
+  const rel=(item,...point)=>v(...point).multiply(item.scale).applyQuaternion(item.quaternion).add(item.position);
+  function dish(key,i,p,size=1){
+    const mesh=(o.dishes[key]||o.dishes.plainRice)[i];
+    put(mesh,p);mesh.scale.setScalar(size);return mesh;
+  }
+  function flask(p,cups,closed=false,angle=0){
+    put(o.flask,p,angle);
+    o.flask.getObjectByName('flaskCap').visible=closed;
+    const meter=o.flask.getObjectByName('flaskWater');
+    meter.visible=cups>.001;meter.scale.y=Math.max(.001,cups/4);
+  }
+  function cup(p,level){
+    put(o.cup,p);
+    o.cup.getObjectByName('cupWater').visible=false;
+    if(level>0)put(o.pourLevel,[p[0],p[1]+.039+level*.113,p[2]]);
+  }
+  function kettle(p,angle,open,level,ready){
+    put(o.kettle,p,angle);
+    o.kettle.getObjectByName('kettleLid').visible=!open;
+    const gauge=o.kettle.getObjectByName('kettleWater');
+    gauge.visible=level>0;gauge.scale.y=Math.max(.001,level);
+    o.kettle.getObjectByName('kettleReady').visible=ready;
+    if(open&&level)put(o.waterLevel,[p[0],p[1]+.24,p[2]]);
+  }
+  function bento(p,meals,closed=false){
+    put(o.boxMeal,p);
+    if(closed)put(o.boxLid,p);
+    else meals.forEach((key,i)=>dish(key,i,[p[0]+(i?.106:-.106),p[1]+.126,p[2]],.635));
+  }
+  function workSurface(y){
+    put(o.table,[0,y-.035,0]);put(o.runner,[0,y-.013,0]);
+  }
+  function burner(x,z,y){
+    put(o.burner,[x,y,z]);put(o.fire,[x,y+.036,z]);
+  }
+  // Each morsel is pushed by the moving blade. A quick stroke imparts an
+  // upward impulse. Gravity settles it back into the curved pan.
+  function fry(t,blade,center,dt){
+    if(!t.pieces)t.pieces=o.chunks.map((_,i)=>{
+      const a=i*2.4,r=.135*Math.sqrt(i/16);
+      return {x:r*cos(a),z:r*sin(a),y:0,dy:0,spin:0};
+    });
+    const [dx,dy]=t.sweep||[0,0];t.sweep=null;
+    const speed=Math.hypot(dx,dy);
+    t.pieces.forEach((p,i)=>{
+      const u=p.x+center.x-blade.x,w=p.z+center.z-blade.z;
+      if(speed&&Math.hypot(u,w)<.104){
+        p.x+=dx*.85;p.z-=dy*.85;
+        if(p.y<.012)p.dy=Math.min(1.12,.44+speed*11);
+      }
+      const r=Math.hypot(p.x,p.z);
+      if(r>.136){p.x*=.136/r;p.z*=.136/r}
+      p.dy-=dt*5.5;p.y=Math.max(0,p.y+dt*p.dy);
+      if(p.y>0)p.spin+=dt*8;
+      put(o.chunks[i],[center.x+p.x,center.y+.017+p.y,center.z+p.z],p.spin,0,i*2.4);
+    });
+  }
+  return function draw(session,clock,dt,mouth){
+    o.clear();
+    o.boxMeal.scale.setScalar(1);o.boxLid.scale.setScalar(1);
+    const {task:t,desk,life,action,placed}=session;
+    const id=t?.id,hand=t?.pos,amount=t?.amount||0;
+    const portions=desk?life.lunchBox:action.portions,cups=desk?life.flask:action.cups;
+    let right=null,left=null;
+    if(desk){
+      if(placed.lunch)bento(H.box,portions);
+      if(placed.water&&id!=='pour')flask(H.bottle,cups,true);
+      if((placed.water||id==='setWater')&&id!=='drink'&&id!=='pour')cup(H.cup,life.cup?1:0);
+    }
+    if(!t)return [null,null];
+    const food=t.food;
+    if(id==='setLunch'||id==='setWater'){
+      const meal=id==='setLunch';
+      const sway=t.travel||0;
+      // Leave room to clear the bag, and keep both palms on the item
+      // while handing it across from the bag side of the desk.
+      const lift=Math.sin(PI*sway)*(meal?.064:.103);
+      const p=[hand[0],Math.max(H.deskTop,hand[1]-(meal?.078:.143))+lift,hand[2]];
+      if(meal){
+        bento(p,[],true);
+        const scale=.67+.33*H.clamp(sway*3);
+        o.boxMeal.scale.setScalar(scale);o.boxLid.scale.setScalar(scale);
+      }else flask(p,cups,true);
+      if(t.held){
+        const span=meal?.166:.074;
+        const height=p[1]+(meal?.064:.141);
+        const standBy=side=>v(side*.29,1.077,.314);
+        const pass=T.MathUtils.smoothstep;
+        right=standBy(-1).lerp(v(Math.max(p[0],-.39)-span,height,p[2]-.035),
+          1-pass(p[0],.005,.249));
+        left=standBy(1).lerp(v(p[0]+span,height,p[2]-.035),pass(p[0],-.44,-.117));
+      }
+    }else if(id==='fillKettle'){
+      workSurface(.948);
+      put(o.tap,[.2,.95,.282]);
+      const p=[hand[0]+.198,.994,.36];
+      kettle(p,0,true,amount,false);
+      right=rel(o.kettle,-.37,.29,0);
+      if(t.aligned){
+        o.flow(v(.2,1.396,.37),v(p[0],1.229,.36),.013);
+        left=v(p[0]+.137,1.13,.36);
+      }
+    }else if(id==='boil'){
+      workSurface(.961);burner(-.018,.368,.973);
+      o.fire.visible=t.aligned&&amount<.9;
+      put(o.light,t.start);o.light.scale.setScalar(t.aligned?1.38:1.85);
+      kettle([-.018,1.013,.368],.004*sin(clock*20)*amount,false,1,amount>.83);
+      if(t.aligned){
+        left=v(...t.start).add(v(0,.045,0));
+        o.vapour(v(.168,1.268,.368),clock*.42,Math.min(1,amount*2));
+      }
+    }else if(t.kind==='pour'){
+      const hot=id==='fillFlask',a=t.angle;
+      if(!desk)workSurface(hot?.821:.88);
+      const grip=v(...hand);
+      if(hot){
+        kettle([0,0,0],a,false,1-amount,false);
+        o.kettle.position.sub(rel(o.kettle,-.37,.29,0)).add(grip);
+        flask([t.rim[0],.821,t.rim[2]],amount*4);
+        right=grip;left=rel(o.flask,.143,.292,0);
+      }else{
+        flask([0,0,0],cups-amount,false,a);
+        o.flask.position.sub(rel(o.flask,desk?.077:-.077,.232,0)).add(grip);
+        cup(desk?H.cup:[.105,.88,.377],amount);
+        if(desk)left=grip;
+        else{right=grip;left=rel(o.cup,.164,.15,0)}
+      }
+      if(t.flow>0)o.flow(v(...t.spout),v(...t.rim),.006+t.flow*.008);
+    }else if(t.kind==='sip'){
+      if(!desk)workSurface(.94);
+      const sip=t.approach||0;
+      put(o.cup,[hand[0],hand[1]-.084,hand[2]],0,-.79*sip);
+      const lip=rel(o.cup,0,.28,-.124);
+      o.cup.position.add(mouth.clone().sub(lip).multiplyScalar(sip));
+      o.cup.getObjectByName('cupWater').visible=amount<.67;
+      left=rel(o.cup,.184,.154,0);
+      if(t.held)right=rel(o.cup,-.108,.098,0);
+    }else if(t.kind==='bite'){
+      if(!desk){
+        workSurface(.968);
+        if(id==='eatBox')bento([0,.968,.357],portions);
+        else{put(o.plate,[0,.968,.357]);dish(food,0,[0,1.039,.357])}
+      }
+      const point=v(...hand).lerp(mouth,t.approach||0);
+      put(o.spoon,point.toArray(),1.09+(t.approach||0)*.83,.08,.49);
+      right=rel(o.spoon,0,.255,0);
+      if(amount<.68)dish(food,3,point.clone().add(v(0,.018,0)).toArray(),.26);
+    }else if(t.kind==='mix'||t.kind==='squeeze'){
+      const lemon=food==='lemonade',dry=['saltChicken','colaWing'].includes(food);
+      const water=id==='washFood'&&!dry;
+      workSurface(.957);
+      if(water)put(o.tap,[0,.961,.306]);
+      if(t.pan){
+        burner(0,.4,.969);put(o.pan,[0,1.008,.4]);
+        o.vapour(v(0,1.176,.4),clock*.41,.66);
+      }else if(lemon&&!water)cup([0,.959,.38],.62);
+      else put(o.tub,[0,.98,.38]);
+      const middle=v(0,t.pan?1.177:1.117,.393);
+      const diff=hand[0]-t.start[0],depth=t.start[1]-hand[1];
+      if(t.fruit||t.kind==='squeeze'){
+        const squeeze=t.kind==='squeeze';
+        const item=o.ingredients[food],force=squeeze&&t.aligned?.5+.5*sin(clock*12):0;
+        put(item,[diff*.51,hand[1]-.016,hand[2]],diff*5,depth*5,amount*6);
+        item.scale.set(1-force*.22,1+.09*force,1-force*.22);
+        right=rel(item,-.07,0,0);left=rel(item,.07,0,0);
+        if(squeeze&&t.aligned)o.flow(rel(item,0,-.066,0),middle,.008);
+      }else{
+        const size=lemon?.33:.87;
+        const tip=middle.clone().add(v(diff*size,.017,depth*size));
+        const spat=t.pan?o.spatula:o.spoon;
+        put(spat,tip.toArray(),.78-diff*1.34,-.23+depth*.9,-.08);
+        right=rel(spat,0,t.pan?.275:.237,0);
+        left=v(t.pan?.218:.159,1.111,.377);
+        if(id==='fry')fry(t,tip,middle,dt);
+        else if(food==='tomatoEgg'||dry&&water===false&&!t.pan){
+          put(food==='tomatoEgg'?o.eggMix:o.seasoning,middle.toArray(),0,0,t.effort*6);
+        }else{
+          const dishMesh=dish(water?'plainRice':food,0,middle.toArray(),lemon?.44:.93);
+          dishMesh.rotation.y=t.effort*4;dishMesh.position.x+=diff*.159;
+        }
+      }
+      if(water&&t.held)o.flow(v(0,1.401,.397),middle,.009);
+    }else{
+      const pack=id==='packMeal',dest=[.217,.976,.397];
+      workSurface(.975);
+      if(pack){put(o.plate,[-.19,.976,.397]);bento(dest,portions)}
+      else{
+        put(o.pan,[-.19,.976,.397]);put(o.plate,dest);
+        o.vapour(v(-.19,1.15,.395),clock*.42,.46);
+      }
+      dish(food,2,[-.19,pack?1.042:1.148,.397],1-.27*(t.travel||0));
+      const point=v(...hand);
+      point.y+=.12*sin(PI*(t.travel||0));
+      put(o.spoon,point.toArray(),.84+.42*(t.travel||0),-.25);
+      right=rel(o.spoon,0,.253,0);left=v(.354,1.064,.356);
+      if(amount>=1)dish(food,3,[t.goal[0],pack?1.105:1.038,.397],pack?.62:.96);
+      else dish(food,3,point.clone().add(v(0,.021,0)).toArray(),.36);
+    }
+    return [right,left];
+  };
+};
+</script>
+<script>// Drive the actual shoulder, elbow and wrist bones toward the moving utensils.
 window.KitchenMoves=(()=>{
   'use strict';
   const labels={
@@ -16061,13 +16670,11 @@ window.KitchenMoves=(()=>{
       id==='washFood'&&['saltChicken','colaWing'].includes(food)?'拌好调味料':
       id==='stir'&&food==='tomatoEgg'?'搅匀蛋液':id==='stir'&&food==='lemonade'?'挤出柠檬汁':
       id==='serveFood'&&food==='lemonade'?'搅匀柠檬水':labels[id]):labels[id];
-    return {id,title,food,portions:l.lunchBox.slice(),cups:l.flask,stove:type==='prep'||['fillKettle','boil','fillFlask'].includes(type),
-      duration:({stir:2.9,boil:2.75,drink:2.55,fillKettle:2.1})[id]||2.4};
+    return {id,title,food,portions:l.lunchBox.slice(),cups:l.flask,stove:type==='prep'||['fillKettle','boil','fillFlask'].includes(type)};
   }
   function create({T,model,tools,expression}){
-    const {PI,sin,cos,sqrt}=Math,up=new T.Vector3(0,1,0);
+    const {sin,sqrt}=Math,up=new T.Vector3(0,1,0);
     const vec=(...v)=>new T.Vector3(...v),q=()=>new T.Quaternion();
-    const {lerp,smoothstep:ease}=T.MathUtils;
     const tilt=(x,y=0,z=0)=>q().setFromEuler(new T.Euler(x,y,z,'YXZ'));
     const bones={},bind={};
     model.scene.traverse(b=>{
@@ -16100,188 +16707,32 @@ window.KitchenMoves=(()=>{
       bones[lower].quaternion.copy(first).invert().multiply(second);
       bones[hand].quaternion.copy(second).invert().multiply(direct(hand,next));
     }
-    function pose(data,t){
-      tools.clear();
-      const {id,food,stove,portions}=data;
-      const {kettle,cup,flask,pan,tub,burner,fire,tap,spoon,plate,boxMeal}=tools;
-      const easeIn=(a,b)=>ease(t,a,b),arc=(a,b,c,d)=>easeIn(a,b)*(1-easeIn(c,d));
-      const grasp=arc(.02,.23,.84,1),lift=arc(.18,.44,.7,.91),pour=arc(.30,.49,.64,.82);
-      const sip=arc(.26,.53,.71,.88),wave=PI*2*t;
-      const eating=id==='eatBox'||id==='eat',drinking=id==='drink',picnic=eating||drinking||id==='pour';
-      const lean=grasp*(drinking?.036:picnic?.095:.154)+.018*sin(wave);
-      const yaw=(drinking?-.068:stove?.09:-.13)*sin(wave)*grasp;
-      const spine=tilt(lean,yaw,.023*sin(wave));
+    const worktop=window.makeWorktop(T,tools);
+    function pose(session,clock,dt){
+      const t=session.task;
+      const holding=!!t?.held;
+      const sip=t?.kind==='sip'||t?.kind==='bite';
+      const close=sip?(t.approach||0):0;
+      const reachBag=t?.id==='setLunch'||t?.id==='setWater';
+      const stirring=t?.kind==='mix';
+      const x=t?.pos[0]||0;
+      const lean=(holding?.17:.087)+.012*sin(clock*2.6)-close*.14;
+      const turn=reachBag?Math.min(0,x)*.56:holding?x*.34:0;
+      const spine=tilt(lean,turn,-turn*.21);
       bones.spine.quaternion.copy(spine);
-      const bend=drinking?-.26*sip:(id==='fillFlask'?.082:.19)*grasp+.042*sin(wave);
-      const head=tilt(bend,-.08*sin(wave),-.036*grasp);
+      const head=tilt(.18-.41*close+.014*sin(clock*3),turn*.29,-.035+turn*.18);
       bones.neck.quaternion.identity();bones.head.quaternion.copy(head);
       const origin=vec(0,.91,0);
       const mouth=vec(0,.097,.207).applyQuaternion(head).add(vec(0,.46,0)).applyQuaternion(spine).add(origin);
-      const R=vec(-.29,.79,.07),L=vec(.29,.79,.07);
-      let right=R.clone(),left=L.clone(),holdR=grasp,holdL=grasp;
-      const place=(obj,x,y,z,rz=0,rx=0,ry=0)=>{
-        obj.visible=true;obj.position.set(x,y,z);obj.rotation.set(rx,ry,rz,'YXZ');return obj;
-      };
-      const rel=(obj,...xyz)=>vec(...xyz).multiply(obj.scale).applyQuaternion(obj.quaternion).add(obj.position);
-      const dish=(kind,slot,x,y,z,size=1)=>{
-        const group=(tools.dishes[kind]||tools.dishes.plainRice)[slot];
-        place(group,x,y,z);group.scale.setScalar(size);
-      };
-      const at=(prop,p)=>{prop.position.copy(p);prop.visible=true;return prop};
-      const stream=(from,to)=>{if(pour>.22)tools.flow(from,to,.0105*sin(PI*(pour*.42)))};
-      const y=id==='fillFlask'?.836:.94;
-      if(!picnic){
-        place(tools.table,0,y,0);
-        place(tools.runner,0,y+.021,0);
-      }
-      if(id==='fillKettle'||id==='boil'){
-        const filling=id==='fillKettle';
-        const p=vec(-.055,filling?1.008:1.017,.351);
-        if(filling){
-          place(tap,p.x,y+.023,p.z-.075);
-          stream(vec(p.x,1.408,p.z+.011),p.clone().add(vec(0,.19,0)));
-          left=vec(.135,1.195,.339);
-        }else{
-          place(burner,p.x,y+.034,p.z);
-          place(fire,p.x,1.011,p.z);fire.visible=t>.21&&t<.74;
-          place(tools.light,.155,1.019,.307);tools.light.visible=t>.25;
-          left=vec(.155,1.06+.065*(1-arc(.15,.25,.32,.44)),.306);
-          tools.vapour(p.clone().add(vec(.182,.26,0)),t,arc(.24,.51,.72,.96));
-        }
-        at(kettle,p);kettle.rotation.z=-.012*sin(wave*7)*lift;
-        right=rel(kettle,-.375,.299,0);
-        if(!filling){holdL=arc(.04,.17,.30,.44);holdR=arc(.06,.18,.35,.48);}
-        kettle.getObjectByName('kettleLid').visible=!filling;
-        kettle.getObjectByName('kettleWater').visible=!filling||t>.37;
-        kettle.getObjectByName('kettleReady').visible=!filling&&t>.68;
-      }else if(id==='fillFlask'){
-        place(kettle,-.247-.024*lift,y+.036+.395*lift,.379,-1.15*pour);
-        kettle.getObjectByName('kettleWater').visible=t<.65;
-        kettle.getObjectByName('kettleReady').visible=false;
-        kettle.getObjectByName('kettleLid').visible=true;
-        right=rel(kettle,-.37,.286,0);
-        place(flask,.074,y+.034,.379);
-        flask.getObjectByName('flaskCap').visible=false;
-        const gauge=flask.getObjectByName('flaskWater');gauge.visible=t>.43;gauge.scale.y=Math.max(.001,easeIn(.43,.72));
-        left=rel(flask,.145,.238,0);
-        stream(rel(kettle,.34,.48,0),rel(flask,0,.506,0));
-      }else if(id==='pour'){
-        const start=R.clone().lerp(vec(-.225,1.32,.346),grasp);
-        const end=L.clone().lerp(vec(.235,1.025,.352),grasp);
-        place(cup,end.x-.098,end.y-.091,end.z);
-        place(flask,start.x,start.y,start.z,-1.85*pour);
-        flask.position.add(start.clone().sub(rel(flask,0,.19,0)));
-        flask.getObjectByName('flaskCap').visible=false;
-        const gauge=flask.getObjectByName('flaskWater');
-        gauge.visible=true;gauge.scale.y=Math.max(.001,(data.cups-easeIn(.45,.7))/4);
-        right=rel(flask,-.096,.2,0);left=rel(cup,.174,.155,0);
-        stream(rel(flask,0,.517,0),rel(cup,0,.218,0));
-        cup.getObjectByName('cupWater').visible=t>.50;
-        holdR=holdL=1;
-      }else if(drinking){
-        const handle=vec(.17,1.012,.29).lerp(mouth,sip);
-        place(cup,handle.x,handle.y,handle.z,0,-sip*(.75+.085*sin(wave*4)));
-        const lip=rel(cup,0,.284,-.127);
-        cup.position.add(mouth.clone().sub(lip).multiplyScalar(sip));
-        cup.getObjectByName('cupWater').visible=t<.64;
-        left=rel(cup,.183,.167,0);right=rel(cup,-.106,.092,0);
-        right.lerp(R,1-grasp);holdL=1;
-      }else if(eating){
-        const base=vec(.111,1.002+.049*lift,.331);
-        const boxed=id==='eatBox';
-        at(boxed?boxMeal:plate,base);
-        left=base.clone().add(vec(boxed?.202:.143,.082,0));
-        const index=Math.max(0,portions.indexOf(food));
-        const point=base.clone().add(vec(boxed?(index?1:-1)*.10:0,boxed?.13:.07,0));
-        if(boxed)portions.forEach((key,i)=>dish(key,i,base.x+(i?1:-1)*.104,base.y+.124,base.z,i===index&&t>.53?.39:.62));
-        else dish(food,0,point.x,point.y,point.z,.88);
-        const spoonTip=point.clone().add(vec(-.047,.052,.012)).lerp(mouth,sip);
-        spoonTip.x-=.08*sin(PI*sip);spoonTip.z+=.096*sin(PI*sip);
-        place(spoon,...spoonTip.toArray(),1.02+sip*.86,.07,.44);
-        right=rel(spoon,0,.25,0);
-        if(t<.60)dish(food,2,spoonTip.x,spoonTip.y+.017,spoonTip.z,.22);
-        holdR=holdL=1;
-      }else{
-        const washing=id==='washFood',mixing=id==='stir',box=id==='packMeal';
-        const tomato=mixing&&food==='tomatoEgg',lemon=food==='lemonade';
-        const heating=mixing&&!tomato&&!lemon;
-        const pivot=vec(box?-.187:mixing?.018:-.073,.97,.364);
-        if(heating){
-          place(burner,pivot.x,y+.032,pivot.z);
-          place(fire,pivot.x,1.006,pivot.z);
-          pivot.y=1.015;
-        }
-        const dry=food==='colaWing'||food==='saltChicken';
-        if(washing&&!dry){
-          place(tap,pivot.x,y+.022,pivot.z-.075);
-          stream(vec(pivot.x,1.405,pivot.z+.013),pivot.clone().add(vec(0,.135,0)));
-        }
-        const inBowl=washing||tomato;
-        if(inBowl){pivot.y+=.045;at(tub,pivot)}
-        else if(lemon){
-          at(cup,pivot);cup.rotation.set(0,0,0);
-          cup.getObjectByName('cupWater').visible=!mixing;
-        }else at(box?plate:pan,pivot);
-        const centre=pivot.clone();
-        centre.y+=inBowl?.14:box?.054:lemon?.151:.168;
-        const fruit=tools.ingredients[food];
-        const angle=wave*2.5;
-        if(washing&&fruit||mixing&&lemon){
-          const press=mixing?.5+.5*cos(angle*2):0;
-          const up=lift*(mixing?.182-.023*press:.103+.024*sin(angle));
-          place(fruit,centre.x+.032*sin(angle)*grasp,centre.y+up,centre.z,.58*sin(angle),.42*cos(angle),.19*sin(wave));
-          fruit.scale.set(1-.19*press,1+.06*press,1-.19*press);
-          right=rel(fruit,-.07,0,0);
-          left=mixing?rel(cup,.19,.147,0):rel(fruit,.07,0,0);
-          if(mixing){
-            stream(rel(fruit,0,-.066,0),centre);
-            dish(food,0,centre.x,centre.y-.013,centre.z,.43);
-          }
-        }else if(washing||mixing||lemon){
-          if(tomato||washing&&dry){
-            place(tomato?tools.eggMix:tools.seasoning,...centre.toArray(),0,0,angle);
-          }else{
-            dish(washing?'plainRice':food,0,...centre.toArray(),lemon?.48:washing?.85:1);
-          }
-          if(heating)tools.vapour(centre,t,grasp*.85);
-          const r=lemon?.031:.087;
-          const tip=centre.clone().add(vec(r*sin(angle),.029+.013*sin(angle*2),r*cos(angle)));
-          place(spoon,...tip.toArray(),(lemon?.42:1.03)+.22*cos(angle),-.36+.14*sin(angle),-.14);
-          right=rel(spoon,0,.226,0);
-          left=lemon?rel(cup,.19,.147,0):pivot.clone().add(vec(heating?.23:.161,.11,0));
-          if(mixing&&food==='plainRice'){
-            const cover=arc(.56,.72,.92,1);
-            place(tools.lid,centre.x,centre.y+.006+.18*(1-cover),centre.z);
-            tools.lid.visible=cover>.05;
-            if(cover>.05){
-              spoon.visible=false;
-              right=rel(tools.lid,-.033,.08,0);
-            }
-          }
-        }else{
-          dish(food,0,...centre.toArray(),box?1-.36*lift:1);
-          if(!box)tools.vapour(centre,t,grasp*.85);
-          const dest=vec(.221,.978,.371);
-          if(box){
-            at(boxMeal,dest);
-            portions.forEach((k,i)=>dish(k,i+1,dest.x+(i?1:-1)*.106,dest.y+.124,dest.z,.62));
-          }else at(plate,dest);
-          const end=dest.clone().add(vec(box?(portions.length?.10:-.10):-.025,box?.133:.057,0));
-          const u=easeIn(.30,.69);
-          const tip=centre.clone().lerp(end,u);tip.y+=.052+.135*sin(PI*u);
-          place(spoon,...tip.toArray(),.785+u*.34,-.27);
-          right=rel(spoon,0,.259,0);left=dest.clone().add(vec(.113,.085,-.028));
-          if(t<.7)dish(food,3,tip.x,tip.y+.024,tip.z,.367);
-          else dish(food,3,end.x,end.y,end.z,box?.62:.92);
-        }
-      }
+      const hands=worktop(session,clock,dt,mouth);
       for(const [i,arm] of arms.entries()){
         const shoulder=bones[arm.upper].position.clone().applyQuaternion(spine).add(origin);
-        const goal=i?L.clone().lerp(left,holdL):R.clone().lerp(right,holdR);
+        const goal=hands[i]||vec(arm.side*.29,session.desk?1.077:.8,session.desk?.314:.07);
         reach(arm,spine,shoulder,goal);
       }
-      expression?.grip(holdL*.86,holdR*.88);
-      expression?.(t*4.1,.21+.68*easeIn(.74,.97),drinking||eating?.77*arc(.49,.57,.67,.76):0);
+      const grip=i=>hands[i]?(holding||stirring?.91:.61):.12;
+      expression?.grip(grip(1),grip(0));
+      expression?.(clock,session.success?.89:.36,close*.82);
     }
     function reset(){
       for(const id of ['spine','neck','head',...arms.flatMap(a=>[a.upper,a.lower,a.hand])]){
@@ -16296,99 +16747,286 @@ window.KitchenMoves=(()=>{
   return {create,action};
 })();
 </script>
-<script>// Take the town's own WebGL canvas into the top layer for a close view.
-// The same character, wardrobe and current street/room remain in the scene.
+<script>// The classroom and kitchen keep using the town canvas and Xiaoman's own rig.
 window.makeRoutine=function(env){
+  'use strict';
   const {T,canvas,scene,figure,renderer,model,player,expression,shelf,counter,resize}=env;
-  const tools=window.makeKitchenTools(env);
+  const H=window.KitchenHands,tools=window.makeKitchenTools(env),desk=window.makeLunchDesk(env);
   const moves=window.KitchenMoves.create({T,model,tools,expression});
   const cam=new T.OrthographicCamera(-1,1,1,-1,.1,16);
   const lamp=new T.DirectionalLight(0xffedce,.72);
   const pane=document.createElement('dialog');
   pane.id='routine';pane.setAttribute('aria-labelledby','routine-title');
-  pane.innerHTML='<div id="routine-touch" aria-hidden="true"></div><header><strong id="routine-title"></strong><button type="button">完成</button></header>'+
-    '<footer><span>按住画面，左右拖动控制小满的动作</span><progress max="1" value="0" aria-label="动作进度"></progress></footer>';
+  pane.innerHTML=`<div id="routine-touch">
+      <svg class="route-line" aria-hidden="true"><path/><path/></svg>
+      <i class="landing" hidden></i><div class="pickups"></div></div>
+    <header><strong id="routine-title"></strong><button type="button" class="leave"></button></header>
+    <footer><small class="stock" hidden></small><span role="status" id="hand-hint"></span>
+      <button type="button" class="wash" hidden>先洗手</button>
+      <progress max="1" value="0" aria-label="操作进度"></progress>
+      <small class="key-assist">也可以按住回车键帮忙</small></footer>`;
   document.body.append(pane);
-  const pad=pane.querySelector('#routine-touch'),bar=pane.querySelector('progress');
-  let current=null,phase=0,last=null,drag=null;
+  const find=s=>pane.querySelector(s),pad=find('#routine-touch'),bar=find('progress');
+  const title=find('strong'),hint=find('#hand-hint'),stock=find('.stock');
+  const icons=find('.pickups'),landing=find('.landing'),paths=find('.route-line'),wash=find('.wash');
+  const exit=find('.leave'),keys=find('.key-assist');
+  let current=null,last=null,drag=null,selected=null,scaleX=1,scaleY=1;
+  const name=t=>t.id==='eatBox'||t.id==='eat'?window.YardRules.recipes[t.food]?.name||'食物':t.hint;
   function play(action){
-    if(current)return;
     const slot=document.createComment('town canvas');
     const saved={slot,rotation:figure.rotation.clone(),position:figure.position.clone(),
       counter:counter.visible,shelf:shelf.visible};
-    current={...action,saved};
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)current.duration=.75;
+    const seated=action.id==='desk';
+    current={action,saved,desk:seated,placed:{lunch:false,water:false},clock:0};
     env.prepare();
-    if(action.stove){counter.visible=shelf.visible=false;figure.rotation.set(0,Math.PI,0);}
-    if(action.id==='packMeal')figure.rotation.set(0,Math.PI,0);
-    else if(!action.stove)figure.rotation.set(0,env.heading()+.35,0);
+    if(action.stove)counter.visible=shelf.visible=false;
+    figure.rotation.set(0,seated?0:action.stove||action.id==='packMeal'?Math.PI:env.heading()+.35,0);
     figure.position.set(0,0,0);
     player.sample('Idle',0,0);
-    tools.root.visible=true;
-    scene.add(lamp,lamp.target);
-    phase=0;last=null;bar.value=0;
-    pane.querySelector('strong').textContent=action.title;
+    if(seated)desk.enter();
+    tools.root.visible=true;scene.add(lamp,lamp.target);
+    last=null;bar.value=0;
+    exit.textContent=seated?'离开座位':'先放下';
     canvas.dataset.routine=action.id;
     canvas.before(slot);pane.prepend(canvas);pane.showModal();resize();
+    if(seated)atDesk();
+    else start([H.task(action.id==='serveFood'&&action.food==='tomatoEgg'?'fry':action.id,
+      {food:action.food,slot:action.id==='packMeal'?action.portions.length:action.portions.indexOf(action.food)>0?1:0})]);
+    frame(performance.now());
+    icons.firstChild?.focus({preventScroll:true});
   }
   function close(){
     if(!current)return;
     const {saved}=current;
-    current=null;drag=null;
+    if(current.desk)desk.leave();
+    current=null;drag=null;selected=null;
     tools.root.visible=false;lamp.removeFromParent();lamp.target.removeFromParent();
-    moves.reset();
-    counter.visible=saved.counter;shelf.visible=saved.shelf;
+    moves.reset();counter.visible=saved.counter;shelf.visible=saved.shelf;
     figure.position.copy(saved.position);figure.rotation.copy(saved.rotation);
-    delete canvas.dataset.routine;delete canvas.dataset.phase;
+    for(const key of ['routine','task','amount','flow','tilt'])delete canvas.dataset[key];
     saved.slot.replaceWith(canvas);pane.close();
     env.finish();resize();
   }
-  function frame(now){
-    if(!current)return;
-    if(last!==null&&drag===null)phase+=Math.min((now-last)/1000,.13)/current.duration;
-    last=now;
-    if(phase>=1&&drag===null){close();return}
-    const t=Math.min(1,phase);
-    canvas.dataset.phase=t.toFixed(3);
-    bar.value=t;
-    moves.pose(current,t);
-    // The near plane cuts away the wall behind the hob, never the hands.
-    const scale=figure.scale.x,aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
-    const half=Math.max(.92,.76/Math.max(.2,aspect))*scale;
+  function atDesk(message=''){
+    const s=current,l=s.life=s.action.read();
+    const make=id=>H.task(id,{desk:true});
+    const choices=[];
+    if(l.packedLunch&&!s.placed.lunch)choices.push(make('setLunch'));
+    else if(l.packedWater&&!s.placed.water)choices.push(make('setWater'));
+    else{
+      if(s.placed.lunch&&l.clean>60&&l.full<95){
+        l.lunchBox.forEach((food,slot)=>choices.push(H.task('eatBox',{desk:true,slot,food})));
+        choices.sort((a,b)=>Number(b.food===s.action.food)-Number(a.food===s.action.food));
+      }
+      if(s.placed.water&&l.packedWater){
+        if(l.cup&&l.water<100)choices.push(make('drink'));
+        else if(!l.cup&&l.flask)choices.push(make('pour'));
+      }
+    }
+    const dirty=s.placed.lunch&&l.clean<=60&&l.lunchBox.length>0;
+    const empty=!s.placed.lunch&&!s.placed.water;
+    const idle=empty?'今天没带饭盒和水壶，可以回家准备。':dirty?'先洗洗手，再吃午餐吧。':
+      l.full>=95&&l.packedLunch?'已吃饱，剩下的留到下一餐。':l.cup&&l.packedWater?'已经喝够了，杯里的水先留着。':'吃好喝好啦，可以离开座位了。';
+    start(choices,choices.length?message:idle);
+    wash.hidden=!dirty;
+    stock.textContent=(l.packedLunch?'饭盒 · '+l.lunchBox.map(k=>window.YardRules.recipes[k].name).join('、'):s.placed.lunch?'饭盒空了':'未带饭盒')+
+      '　'+(l.packedWater?'水壶 · '+l.flask+' 杯'+(l.cup?'，已倒好一杯':''):s.placed.water?'水壶空了':'未带水壶');
+  }
+  function start(choices,message=''){
+    const s=current;
+    s.task=choices[0];s.choices=choices;
+    s.success=false;s.pause=0;drag=null;selected=null;
+    title.textContent=s.task?.id==='fry'?'和大人一起翻炒番茄和鸡蛋':s.action.title;
+    bar.hidden=keys.hidden=!choices.length;bar.value=0;
+    stock.hidden=!s.desk;wash.hidden=true;
+    canvas.dataset.task=s.task?.id||'rest';
+    s.hint=message||(choices.length>1?'从桌上拿起饭菜、水壶或杯子，跟着标记移动':s.task?.hint);
+    hint.textContent=s.hint;
+    icons.replaceChildren();
+    choices.forEach((t,i)=>{
+      const btn=document.createElement('button');
+      btn.type='button';btn.dataset.grab=t.id;btn.dataset.slot=t.slot;
+      btn.setAttribute('aria-label',name(t)+'，按住回车键操作');
+      btn.setAttribute('aria-describedby','hand-hint');
+      btn.onfocus=()=>{if(!drag)selected=i};
+      pin(btn,project(t.start));icons.append(btn);
+    });
+    pad.classList.remove('holding','settled');
+  }
+  function finish(){
+    const s=current,t=s.task;
+    if(s.success)return;
+    const assisted=drag?.key;
+    s.success=true;wash.hidden=true;drag=null;selected=null;
+    pad.classList.remove('holding');pad.classList.add('settled');
+    let msg='做好啦！';
+    if(t.id==='fry'){
+      msg='炒香啦，接下来盛到盘子里。';
+      s.next=()=>{start([H.task('serveFood',{food:t.food})]);if(assisted&&enterDown)begin(0,{key:true,seconds:0})};
+    }else if(s.desk){
+      if(t.id==='setLunch'||t.id==='setWater'){
+        const meal=t.id==='setLunch';
+        s.placed[meal?'lunch':'water']=true;
+        msg=meal?'饭盒放好啦':'水壶放好啦';
+      }else{
+        const result=s.action.commit(t.id==='eatBox'?'eatBox:'+t.food:t.id);
+        msg=result.message;
+      }
+      s.next=()=>atDesk();
+    }else{
+      if(!s.action.commit())msg='进度变了，请再试一次。';
+      s.next=close;
+    }
+    // No more input can spend this serving while its confirmation is visible.
+    s.pause=s.desk?.51:.36;
+    hint.textContent=msg;keys.hidden=true;bar.value=1;
+  }
+  function camera(){
+    const s=current,action=s.action;
+    const w=canvas.clientWidth,h=Math.max(1,canvas.clientHeight),aspect=w/h,scale=figure.scale.x;
+    const mix=s.task?.kind==='mix';
+    const half=Math.max(s.desk?1.16:.92,(s.desk?.895:.722)/Math.max(.2,aspect))*scale;
     cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;
-    cam.near=(current.stove||current.id==='packMeal'?3.65:4.32)*scale;cam.far=22;
-    const food=current.id==='eat'||current.id==='eatBox'||current.id==='drink';
-    const yaw=food?-.66:current.id==='fillFlask'?.41:current.id==='packMeal'?-.18:-.39;
-    const centre=figure.localToWorld(new T.Vector3(0,1.28,.16));
-    const axis=new T.Vector3(Math.sin(yaw),food?.245:.385,Math.cos(yaw)).normalize();
+    cam.near=(action.stove||action.id==='packMeal'?3.65:4.14)*scale;cam.far=22;
+    const yaw=s.desk?-.22:mix?-.19:action.id==='fillFlask'?.235:-.17;
+    const centre=figure.localToWorld(new T.Vector3(s.desk?-.087:0,s.desk?1.012:1.263,.25));
+    const axis=new T.Vector3(Math.sin(yaw),mix?.76:s.desk?.44:.39,Math.cos(yaw)).normalize();
     axis.applyQuaternion(figure.getWorldQuaternion(new T.Quaternion()));
     cam.position.copy(centre).addScaledVector(axis,5*scale);
-    cam.lookAt(centre);cam.updateProjectionMatrix();
+    cam.lookAt(centre);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     lamp.target.position.copy(centre);lamp.position.copy(cam.position);lamp.position.y+=1;
+    const p=project([0,0,0]);
+    scaleX=project([1,0,0])[0]-p[0];scaleY=p[1]-project([0,1,0])[1];
+  }
+  function project(point){
+    const a=figure.localToWorld(new T.Vector3(...point)).project(cam);
+    return [(a.x+1)*canvas.clientWidth*.5,(1-a.y)*canvas.clientHeight*.5];
+  }
+  function pin(el,[x,y]){
+    el.style.left=x+'px';el.style.top=y+'px';
+  }
+  function guide(){
+    const s=current,t=s.task;
+    const active=t&&!s.success&&(s.choices.length===1||drag||selected!==null);
+    s.choices.forEach((item,i)=>pin(icons.children[i],project(item.pos)));
+    landing.hidden=!(active&&t.goal);
+    paths.style.display=active?'':'none';
+    if(!active)return;
+    const [x,y]=project(t.pos);
+    const [line,arrow]=paths.children;
+    let path='',head='';
+    if(t.goal){
+      const [a,b]=project(t.goal);
+      pin(landing,[a,b]);
+      landing.classList.toggle('ready',!!t.aligned);
+      const d=Math.hypot(a-x,b-y);
+      if(d>55){
+        const ux=(a-x)/d,uy=(b-y)/d,c=a-ux*23,e=b-uy*23;
+        path='M'+[x+ux*21,y+uy*21]+' L'+[c,e];
+        head='M'+[c-ux*9+uy*5,e-uy*9-ux*5]+' L'+[c,e]+' L'+[c-ux*9-uy*5,e-uy*9+ux*5];
+      }
+    }else if(t.kind==='mix'&&!drag){
+      const r=Math.max(28,scaleX*.126);
+      path='M'+[x+r,y]+'a'+[r,r*.72,0,1,1,-r*.35,-r*.55];
+      head='M'+[x+r*.72,y-r*.8]+' l-4 9 -10 -2';
+    }
+    line.setAttribute('d',path);arrow.setAttribute('d',head);
+  }
+  function frame(now){
+    if(!current)return;
+    const dt=last===null?0:H.clamp((now-last)/1000,0,.095);last=now;
+    const s=current;s.clock+=dt;
+    if(s.success&&(s.pause-=dt)<=0){
+      s.next();if(!current)return;
+    }
+    const t=s.task;
+    if(t&&!s.success){
+      if(drag?.key)H.assist(t,drag.seconds+=dt);
+      H.tick(t,dt);
+      if(t.amount>=1)finish();
+      else if(drag&&t.kind==='pour'){
+        const label=t.flow?'倒得很好，稳住壶把':Math.abs(t.angle)<.6?'先往上提，再向杯口倾斜':'挪一挪，让壶嘴对准开口';
+        if(hint.textContent!==label)hint.textContent=label;
+      }
+      bar.value=t.amount;
+    }
+    canvas.dataset.amount=(t?.amount||0).toFixed(3);
+    canvas.dataset.flow=(t?.flow||0).toFixed(3);
+    canvas.dataset.tilt=(t?.angle||0).toFixed(3);
+    moves.pose(s,s.clock,dt);
+    if(s.desk)desk.pose();
+    camera();guide();
     renderer.shadowMap.needsUpdate=true;
-    // Cut away the wall on the camera side and the ordinary table mesh
-    // whenever the close-up table is in use. Restore town picking immediately.
-    const cut=current.stove?[env.backWall]:current.id==='packMeal'?[env.table,env.tableSeats,shelf,counter,env.backWall]:[];
+    const cut=s.action.stove?[env.backWall]:s.action.id==='packMeal'?[env.table,env.tableSeats,shelf,counter,env.backWall]:[];
     const visible=cut.filter(node=>node.visible);
     for(const node of visible)node.visible=false;
     try{renderer.render(scene,cam)}finally{for(const node of visible)node.visible=true}
   }
-  const scrub=e=>{
-    if(e.pointerId!==drag)return;
-    const r=pad.getBoundingClientRect();
-    phase=T.MathUtils.clamp((e.clientX-r.left)/r.width,0,1);
-  };
+  function begin(index,control){
+    const s=current,t=s.choices[index];
+    if(!t||drag||s.success)return;
+    drag=control;s.task=t;canvas.dataset.task=t.id;
+    hint.textContent=t.hint;pad.classList.add('holding');
+    H.move(t,t.start);
+  }
   pad.onpointerdown=e=>{
-    if(drag!==null||e.button!==0)return;
-    e.preventDefault();drag=e.pointerId;pad.setPointerCapture(drag);scrub(e);
+    if(!current||current.success||drag||e.button!==0)return;
+    let best=Math.max(32,.21*scaleX),index=-1;
+    current.choices.forEach((t,i)=>{
+      const [x,y]=project(t.start),d=Math.hypot(e.clientX-x,e.clientY-y);
+      if(d<best){best=d;index=i}
+    });
+    if(index<0)return;
+    e.preventDefault();pad.setPointerCapture(e.pointerId);
+    begin(index,{pointer:e.pointerId,x:e.clientX,y:e.clientY});
   };
-  pad.onpointermove=scrub;
-  pad.onpointerup=pad.onlostpointercapture=pad.onpointercancel=e=>{
-    if(e.pointerId===drag){drag=null;last=null;}
+  function motion(e){
+    if(drag?.pointer!==e.pointerId)return;
+    const t=current.task;
+    const [x,y,z]=t.start,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    const [u,v]=project(t.start);
+    // A spoon moves back in depth on its way to the lips. Correct the two
+    // projected axes for that depth and the camera's off-centre viewpoint.
+    let depth=z;
+    if(t.goal&&t.goal[2]!==z){
+      const [a,b]=project(t.goal);
+      depth+=(t.goal[2]-z)*H.clamp((dx*(a-u)+dy*(b-v))/((a-u)**2+(b-v)**2));
+    }
+    const offset=project([x,y,depth]);
+    const x1=x+(dx+u-offset[0])/scaleX;
+    const y1=y+(project([x1,y,depth])[1]-v-dy)/scaleY;
+    H.move(t,[x1,y1]);
+  }
+  pad.onpointermove=motion;
+  function drop(cancel=false){
+    if(!drag||!current)return;
+    drag=null;selected=null;
+    const t=current.task;
+    H.release(t,cancel);
+    if(t.amount>=1){finish();return}
+    hint.textContent=current.hint;
+    pad.classList.remove('holding');
+  }
+  pad.onpointerup=e=>{if(drag?.pointer===e.pointerId){motion(e);drop()}};
+  pad.onlostpointercapture=pad.onpointercancel=e=>{if(drag?.pointer===e.pointerId)drop(true)};
+  let enterDown=false;
+  pane.onkeydown=e=>{
+    if(!current||!['Enter',' '].includes(e.key)||[exit,wash].includes(e.target))return;
+    e.preventDefault();
+    enterDown=true;
+    if(!e.repeat)begin(selected??0,{key:true,seconds:0});
   };
-  pane.querySelector('button').onclick=close;
+  pane.onkeyup=e=>{enterDown=false;if(drag?.key&&['Enter',' '].includes(e.key))drop()};
+  function blur(){enterDown=false;drop(true);last=null}
+  window.addEventListener('blur',blur);
+  exit.onclick=close;
+  wash.onclick=()=>{
+    if(!current?.desk||current.success||drag)return;
+    const result=current.action.commit('wash');
+    atDesk(result.ok?'洗好手啦，可以吃午餐了。':result.message);
+  };
   pane.oncancel=e=>{e.preventDefault();close()};
-  return {play,frame,get active(){return !!current},dispose(){close();pane.remove()}};
+  return {play,frame,get active(){return !!current},dispose(){close();pane.remove();window.removeEventListener('blur',blur)}};
 };
 </script>
 <script>// The town owns the save slots, music and avatar. Only mount the workshop while in use.
@@ -16793,7 +17431,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
       }
       return;
     }
-    if(byId('book').open)return;
+    if(byId('book').open||byId('routine')?.open)return;
     const title='我有点困了…',copy='想休息一会儿，睡醒了再接着玩。';
     byId('care-title').textContent=title;
     byId('care-copy').textContent=copy;
@@ -16822,8 +17460,8 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
       el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
       const inSchool=currentArea==='school';
       el.setAttribute('aria-label',label+' '+l[k]+'，'+({
-        full:inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃饭':'到灶台做饭',
-        water:inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
+        full:inClass()?'坐到我的课桌吃午餐':inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃饭':'到灶台做饭',
+        water:inClass()?'坐到我的课桌喝水':inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
         energy:'去休息',clean:'去洗澡'
       })[k]);
     }
@@ -16936,7 +17574,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
       '<small id="file-status" role="status">'+(school?'导出包含小镇、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>做饭、倒水时按住画面，左右拖动就能控制小满的动作。到餐桌把饭菜装进双格饭盒，再把饭盒和装好水的随身壶放进书包。到了小兔班、门厅或小食堂，就能打开午餐啦。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
@@ -17001,7 +17639,64 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     byId('world-guide').textContent=notice;
     render();
   }
-  function perform(encoded){
+  function interactive(){
+    return !!school&&!prefs.picture&&!graphicsFailed&&!prefs.assisted;
+  }
+  function inClass(){
+    if(!interactive())return false;
+    // Dismissing a room's info panel doesn't move Xiaoman out of it.
+    const {target,motion}=byId('yard').dataset;
+    return world.current==='school'||target==='school'&&motion==='idle';
+  }
+  function refused(message){return {ok:false,message,state};}
+  function finishAction(result,type,value,onResult){
+    notice=result.message;
+    if(result.ok){state=result.state;persist();feedback(type,value);}
+    onResult?.(result);
+    render();if(!care.open)say(notice);
+    if(type==='prep'&&result.ok&&!state.cooking){
+      selectedMeal=phase();
+      if(prefs.assisted)move('table');
+    }
+    return result;
+  }
+  function tryAction(type,value,slot){
+    if(currentArea==='school'||inClass()){
+      if(type==='eatBox'&&!state.life.packedLunch)return refused('书包里没有午餐，回家把饭盒装好吧。');
+      if((type==='pour'||type==='drink')&&!state.life.packedWater)return refused('书包里没有水，回家装好随身壶吧。');
+    }
+    return game.act(state,type,value,slot);
+  }
+  // Closing a routine invalidates its callbacks, including those of a cancelled gesture.
+  let session=0;
+  document.addEventListener('close',event=>{
+    if(event.target.id!=='routine'||event.target.open)return;
+    session++;
+    updateCare(game.life.needs(state.life));
+    if(byId('book').open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+  },true);
+  function openDesk(food){
+    if(!inClass()||byId('routine')?.open)return;
+    if(syncSave())render();
+    const ticket=++session;
+    const started=scene?.performRoutine({
+      id:'desk',title:'我的课桌',food,read:()=>state.life,
+      commit(encoded){
+        if(ticket!==session||!inClass())return refused('先坐到小兔班的课桌前吧。');
+        if(syncSave())render();
+        const dish=typeof encoded==='string'&&encoded.startsWith('eatBox:')?encoded.slice(7):'';
+        if(!['wash','pour','drink'].includes(encoded)&&!state.life.lunchBox.includes(dish))return refused('请从饭盒里选一份饭菜。');
+        const type=dish?'eatBox':encoded;
+        return finishAction(tryAction(type,dish),type,dish);
+      }
+    });
+    if(!started){
+      session++;
+      byId('world-guide').textContent='小满还在准备，请稍后再坐到课桌前。';
+    }
+  }
+  function perform(encoded,onResult){
+    const cooking=state.cooking;
     syncSave();
     const [type,value,index]=encoded.split(':');
     if(type==='music'){tool('music');settings();return;}
@@ -17019,20 +17714,34 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     if(type==='source'){book('集市小问答','鸡蛋和鸡肉，一样吗？','<p>母鸡下蛋以后，还能在院子里散步。鸡翅是鸡身上的一部分；我们吃的鸡肉，来自已经死去的鸡。</p><p>小满可以继续问，也可以先牵着家人的手走一会儿。家里的伙伴不会消失。</p>');return;}
 
     const slot=['deposit','withdraw'].includes(type)?index:index===undefined?undefined:Number(index);
-    const before=state;
-    const result=game.act(state,type,value,slot);
-    notice=result.message;
-    if(result.ok){state=result.state;persist();feedback(type,value);}
-    render();if(!care.open)say(notice);
-    if(result.ok&&school&&!prefs.picture&&!graphicsFailed&&!prefs.assisted&&!care.open){
-      const routine=window.KitchenMoves.action(type,value,before);
-      if(routine)scene?.performRoutine(routine);
+    const finish=result=>finishAction(result,type,value,onResult);
+    const check=()=>{
+      if(type==='prep'&&(state.cooking?.kind!==cooking?.kind||state.cooking?.step!==cooking?.step)){
+        return refused('灶台上的步骤变了，看看现在该做什么吧。');
+      }
+      return tryAction(type,value,slot);
+    };
+    const preview=check();
+    // Opening the water panel dismisses the room card. Keep its original location.
+    const room=type==='drink'||type==='pour'?waterRoom:world.current;
+    const simpleLunch=['locker','canteen'].includes(room)&&['eat','eatBox','pour','drink'].includes(type);
+    if(!preview.ok||!interactive()||simpleLunch)return finish(preview);
+    const routine=window.KitchenMoves.action(type,value,state);
+    if(!routine)return finish(preview);
+    if(byId('routine')?.open)return refused('先完成手上的动作吧。');
+    const ticket=++session;
+    let settled=false;
+    const started=scene?.performRoutine({...routine,commit(){
+      if(ticket!==session||settled||!interactive())return false;
+      settled=true;
+      syncSave();
+      return finish(check()).ok;
+    }});
+    if(!started){
+      settled=true;
+      return finish(refused('小满还在准备，稍后再试一次吧。'));
     }
-    if(type==='prep'&&result.ok&&!state.cooking){
-      selectedMeal=phase();
-      if(prefs.assisted)move('table');
-    }
-    return result;
+    return {pending:true,ok:false,message:'',state};
   }
   function applyView(){
     const pic=prefs.picture||graphicsFailed;
@@ -17060,7 +17769,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     },{school,onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);if(school)scene.goDistrict('table');}
     catch(error){console.warn('场景载入失败',error);graphicsFailed=true;byId('save-label').textContent='设备使用画册场景，所有玩法都可继续。';}
   }
-  let atStove=false;
+  let atStove=false,waterRoom=null;
   function showWater(kitchen,note='',step=''){
     atStove=kitchen;
     book('小满的日常 · 饮水',kitchen?'厨房里的小鸭壶':'我的随身壶',
@@ -17071,21 +17780,25 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     if(!byId('book').open||!byId('book-body').querySelector('.water-tray'))return;
     if(!['pour','drink'].includes(step)&&!(atStove&&['fillKettle','boil','fillFlask'].includes(step)))return;
     if(currentArea==='school'&&!state.life.packedWater){tool('flask');return;}
-    const result=perform(step);
-    showWater(atStove,result.message,result.ok?step:'');
-    byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+    perform(step,result=>{
+      showWater(atStove,result.message,result.ok?step:'');
+      if(!byId('routine')?.open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
+    });
   }
   function tool(name){
     const dialog=byId('book');
     if(name==='studio'){school?.open('studio');return;}
+    if(name==='desk'){openDesk();return;}
     if(name==='flask'||name==='boilWater'){
+      if(inClass()){openDesk();return;}
       if(window.SchoolLunch&&currentArea==='school'&&!state.life.packedWater){
         const stocked=state.life.flask>0;
         book('我的书包','没有带饮用水',stocked?'随身壶还在家里，回餐桌把它放进书包吧。':'随身壶没水了，回家把水烧好晾温，再装进书包吧。',
           button(stocked?'goPack':'goBoil',stocked?'回家装书包':'回家烧水',true)+button('close','收好'));
         return;
       }
-      showWater(world.current==='kitchen'||prefs.assisted&&place==='kitchen');return;
+      waterRoom=world.current;
+      showWater(waterRoom==='kitchen'||prefs.assisted&&place==='kitchen');return;
     }
     if(name==='goPack'){dialog.close();if(currentArea!=='home')jumpArea('home');visit('table');return;}
     if(name==='goBoil'){dialog.close();jumpArea('home');visit('kitchen');return;}
@@ -17161,6 +17874,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     else if(control.dataset.needAction){
       const dest=control.dataset.needAction;
       if(dest==='flask')tool('flask');
+      else if(control.dataset.need==='full'&&inClass())openDesk();
       else if(control.dataset.need==='full'&&currentArea==='school'&&state.life.packedLunch)visit('canteen');
       else {
         if(dest==='kitchen'||dest==='table')jumpArea('home');
@@ -17168,8 +17882,9 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
       }
     }
     else if(control.dataset.lunchAction){
-      const result=perform(control.dataset.lunchAction);
-      byId('world-guide').textContent=result.message;
+      const code=control.dataset.lunchAction;
+      if(inClass()){openDesk(code.split(':')[1]);return;}
+      perform(code,result=>{byId('world-guide').textContent=result.message;});
     }
     else if(control.dataset.waterStep)waterStep(control.dataset.waterStep);
     else if(control.dataset.go)move(control.dataset.go);

@@ -74,6 +74,28 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
     oval(seasoning,r*Math.sin(a),.01,r*Math.cos(a),.024,.015,.017,i%2?'#bc6d31':cream,true);
   }
   cyl(seasoning,0,0,0,.15,.15,.012,'#a45128',24);
+  const spatula=group(),boxLid=group(),waterLevel=group(),pourLevel=group();
+  // The blade is the pivot. Lift a bite onto the leading edge as the spatula turns.
+  box(spatula,0,0,0,.097,.023,.133,'#ffd895',.011);
+  for(const x of [-.024,0,.024])box(spatula,x,.012,0,.007,.003,.064,'#bc7743');
+  twig(spatula,[0,0,0],[0,.31,-.015],.014,.022,'#be692c');
+  twig(spatula,[0,.17,-.01],[0,.31,-.015],.024,.024,jade);
+  box(boxLid,0,.137,0,.459,.046,.266,'#ec7958',.022);
+  box(boxLid,0,.161,0,.394,.008,.214,'#ffb584',.004);
+  for(let i=0;i<5;i++){
+    const a=i*Math.PI*.4;
+    oval(boxLid,.039*Math.sin(a),.166,.039*Math.cos(a),.031,.007,.031,cream,true);
+  }
+  oval(boxLid,0,.172,0,.029,.007,.029,gold);
+  cyl(waterLevel,0,0,0,.071,.068,.009,'#58d8ee',24);
+  cyl(pourLevel,0,0,0,.064,.057,.008,'#64daeb',24);
+  const chunks=Array.from({length:16},(_,i)=>{
+    const chunk=group();
+    const color=['#e93929','#ffcd37','#ff8543','#ffea76'][i%4];
+    oval(chunk,0,0,0,.044,.024,.032,color,true);
+    oval(chunk,.016,.013,0,.027,.013,.021,i%2?'#fff4a7':'#ff7248',true);
+    return chunk;
+  });
   const dishes={};
   for(const food of ['plainRice','tomatoEgg','colaWing','saltChicken','soup','stew','gardenRice','lemonade','apple','bread','milk','lunch']){
     const bowl=group();
@@ -138,5 +160,5 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
   }
   function clear(){for(const o of root.children)o.visible=false}
   root.visible=false;
-  return {root,clear,flow,vapour,ingredients,eggMix,seasoning,kettle,flask,cup,pan,lid,tub,burner,fire,light,tap,plate,spoon,boxMeal,table,runner,dishes};
+  return {root,clear,flow,vapour,spatula,boxLid,waterLevel,pourLevel,chunks,ingredients,eggMix,seasoning,kettle,flask,cup,pan,lid,tub,burner,fire,light,tap,plate,spoon,boxMeal,table,runner,dishes};
 };
