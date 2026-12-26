@@ -124,6 +124,17 @@ const town='xiaoman.courtyard.2d.v1',bags='xiaoman.school.bags.v1';
     await checkSupply(true);
     assert.equal((await read(town)).day,data.state.day);
     await shot('campus');
+    // The workshop has moved on to tomorrow, but the sealed supplies are
+    // still the ones in the bag at the class desk.
+    const notebook=(await read(town)).life.notebook;
+    assert.ok(notebook.items.includes('pencil'));
+    await main('[data-lesson=chinese]');
+    assert.match(await p.locator('[data-lesson-item=pencil]').innerText(),/包里/);
+    await main('[data-lesson-item=pencil]');
+    await main('[data-lesson-exit]');
+    await main('[data-tidy=pencil]');
+    await p.waitForSelector('#stage #yard');
+    await checkSupply(true);
 
     // A new lesson checklist clears ordinary supplies, but keeps this packed lunch.
     await p.reload();

@@ -669,6 +669,7 @@
         const box=window.SchoolLunch.tray(state.life,target==='table',desk);
         html=target==='table'?html+box:box+html;
       }
+      if(!story&&!isPicture()&&!isAssisted()&&sceneOf()?.performRoutine)html=window.XiaomanNotes.panel(target)+html;
       vignette.hidden=!html;
       vignette.inert=!!job;
       if(html===vignetteKey)return;

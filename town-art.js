@@ -386,6 +386,12 @@
     oval(23, 32, 2.6, 3.3, ink) + oval(41, 32, 2.6, 3.3, ink) +
     line('M28 37Q32 42 36 37', ink, 2.7);
 
+  art.park=shadow(25,59)+dot(32,27,21,'#ffedd2',3)+
+    [0,45,90,135].map(a=>turn(a,32,27,line('M32 6V48','#bb6838',2))).join('')+
+    [0,60,120,180,240,300].map((a,i)=>turn(a,32,27,dot(32,6.8,5.3,['#f9847a','#ffc149','#71c7c8'][i%3],2.2))).join('')+
+    shape('M15 57L30 26H34L49 57H42L32 34L22 57Z','#eb775d',2.8)+dot(32,27,6,'#ffca4b',2.6)+
+    shape('M11 55Q32 53 53 55V60H11Z','#7dd0b5',2.4);
+
   window.townArt = function townArt(name) {
     const drawing = typeof name === 'string' && art[name];
     if (!drawing) return '';

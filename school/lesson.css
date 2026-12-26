@@ -1,0 +1,82 @@
+body:has(#lesson[open]){overflow:hidden}
+#lesson{padding:0;margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden;background:#e7c693;color:#234d45;font:600 16px/1.45 "PingFang SC","Microsoft Yahei",sans-serif;user-select:none}
+#lesson[open]{display:grid;grid-template-columns:56% 44%}
+#lesson [hidden]{display:none!important}
+#lesson button{font:inherit;line-height:1.25;min-height:40px;border:0;box-shadow:none;padding:7px 12px;border-radius:14px;background:#ffedba;color:#514534;cursor:pointer;touch-action:manipulation}
+#lesson button:hover{filter:brightness(1.04)}
+#lesson :focus-visible{outline:3px solid #458edf;outline-offset:2px}
+#lesson button:disabled{opacity:.48}
+#lesson .ls-view{position:relative;overflow:hidden;min-height:0;touch-action:none}
+#lesson #yard{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lesson header,#lesson .ls-kit{position:absolute;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;background:#214f45f7;color:#fff8da;padding:7px 10px;border-radius:23px;box-shadow:0 5px 18px #452e202c;text-align:center}
+#lesson header{top:12px;display:flex;align-items:center;gap:15px;padding-left:18px}
+#lesson .ls-kit{bottom:12px}
+.ls-kit nav,.ls-inks,.ls-game div,.ls-pages{display:flex;align-items:center;justify-content:center;gap:7px}
+.ls-kit nav{margin-top:5px}
+#lesson [data-lesson-item]{display:grid;justify-items:center;font-size:14px;gap:2px;min-width:66px;background:#fffae8;padding:5px;touch-action:none;cursor:grab}
+#lesson [data-lesson-item][aria-pressed=true]{background:#aee6c9;box-shadow:inset 0 0 0 3px #60c99d}
+.ls-target,.ls-seat{display:none;position:absolute;transform:translate(-50%,-50%);padding:12px;border-radius:18px;outline:3px dashed #fff8;background:#215549b0;color:white;pointer-events:none}
+.ls-dragging :is(.ls-target,.ls-seat){display:block}
+.ls-seat{left:55%;top:56%}
+.ls-dragging:not(.ls-return) .ls-seat,.ls-return .ls-target{background:#ffeab2;color:#334f48}
+#lesson .ls-reader{margin:11px;overflow:auto;overscroll-behavior:contain;padding:clamp(10px,1.4vw,22px);border-radius:10px 23px 23px 10px;background:#fffaf0;box-shadow:inset 9px 0 14px #92602416,0 4px #f1e6cb,0 7px #bf8259}
+#lesson .ls-pages{justify-content:space-between;font-size:20px}
+#lesson .ls-pages button{width:45px;font-size:24px;padding:0}
+#lesson .ls-cover{min-height:64%;margin:20px auto;border:5px double #a7dbc1;background:radial-gradient(circle at 16% 85%,#63aa92 0 16%,transparent 16.3%),radial-gradient(circle at 80% 20%,#fbd57a 0 9%,transparent 9.4%),#29695c;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff8dc;gap:16px}
+#lesson .ls-cover strong{font-size:clamp(20px,2.4vw,33px);text-align:center}
+#lesson .ls-story,#lesson .ls-tip{margin:10px auto;font-size:16px;color:#2a4f4e}
+#lesson .ls-tip{font-size:14px;text-align:center}
+.ls-pad{position:relative;margin:auto;width:min(100%,58vh);overflow:hidden;box-shadow:0 0 0 1px #d6cbae,0 4px 10px #b68d481a;border-radius:12px}
+#lesson-paper{display:block;width:100%;height:auto;touch-action:none;transform-origin:left}
+.ls-pad i{position:absolute;pointer-events:none;width:14px;height:14px;border:2px solid #2c4341;transform:translate(-50%,-50%);border-radius:50%}
+.ls-inks{margin-top:14px}
+#lesson .ls-inks button{width:min(4vw,40px);height:min(4vw,40px);min-height:28px;min-width:26px;max-height:40px;border-radius:50%;background:var(--ink,#f3e7cd);padding:0;aspect-ratio:1}
+#lesson .ls-inks [aria-pressed=true]{outline:3px solid #396257;outline-offset:2px}
+#lesson .ls-inks [data-undo]{background:#e8ebd5;font-size:21px}
+#lesson-paper:focus-visible{outline-offset:-4px}
+#lesson .ls-game [data-note="1"]{color:#603912}
+.ls-game,.ls-status{text-align:center;padding:8px 3px}
+.ls-game{background:#e3f2e5;border-radius:18px}
+.ls-game div{margin-top:6px}
+#lesson .ls-game button{background:var(--key,#276456);color:#fff;min-width:49px}
+.ls-status{font-size:14px;color:#836130}
+@media(max-width:750px) and (orientation:portrait){
+ #lesson[open]{grid-template-columns:100%;grid-template-rows:36% 64%}
+ #lesson .ls-reader{margin:5px}
+ #lesson header{font-size:13px;top:3px;padding:3px 8px}
+ #lesson header button{min-height:30px}
+ #lesson .ls-kit{bottom:4px;padding:3px 6px;border-radius:14px}
+ #lesson .ls-kit>small,#lesson .ls-kit svg{display:none}
+ #lesson [data-lesson-item]{min-width:46px;font-size:12px}
+ #lesson .ls-kit nav{margin:0}
+ #lesson .ls-inks button{width:8vw;height:8vw}
+ .ls-pad{width:min(100%,36vh)}
+ #lesson .ls-story,#lesson .ls-tip{font-size:13px;margin:6px auto}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #lesson .ls-kit svg,#lesson .ls-kit>small{display:none}
+ #lesson .ls-kit{bottom:2px}
+ #lesson [data-lesson-item]{min-width:42px;font-size:12px}
+ .ls-inks{gap:4px}
+}
+
+#lesson.packing .ls-reader>:not(.ls-cleanup,.ls-status){display:none}
+#lesson .ls-cleanup{text-align:center;padding:clamp(12px,4vh,48px) 6px}
+#lesson .ls-cleanup strong{font-size:22px}
+#lesson .ls-cleanup p{line-height:1.65;margin:10px auto 18px}
+#lesson .ls-cleanup nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:0 auto 22px}
+#lesson [data-tidy]{display:flex;align-items:center;justify-content:center;gap:4px;background:#dbefda;color:#225449;padding:7px 3px}
+#lesson .ls-cleanup [data-resume]{background:#f3e6d1}
+#lesson .ls-pages button{cursor:grab}
+#lesson .ls-pages button:active{cursor:grabbing}
+
+#lesson header{gap:8px;white-space:nowrap}
+#lesson [data-class-view]{color:#225449;background:#d1eddb}
+#lesson .ls-pages [data-surface]{font-size:14px;width:auto;padding:5px 12px}
+@media(max-width:530px),(orientation:landscape) and (max-height:550px){
+  #lesson header{gap:5px;font-size:12px}
+  #lesson header button{font-size:12px;min-inline-size:36px;padding:5px 8px}
+  #lesson header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lesson .ls-pages{gap:3px;font-size:16px}
+  #lesson .ls-pages [data-surface]{font-size:13px;padding:4px 8px}
+}

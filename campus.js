@@ -220,6 +220,21 @@
       box(room,x,.45,-.48,.74,.59,.46,mint,.06);
       box(room,x,.76,-.25,.76,.6,.1,C.jade,.04);
     }
+    // The two side seats use a town-only layer. Close-up lunch and lesson
+    // cameras keep their own seating arrangements and a clear line of sight.
+    const classmates=[];
+    if(window.SchoolFriends){
+      const layer=4;
+      camera.layers.enable(layer);
+      for(const s of sides){
+        const pupil=window.SchoolFriends.child(T,s<0?0:1);
+        pupil.root.traverse(node=>node.layers.set(layer));
+        pupil.root.position.set(s*1.72,.745,-.61);
+        pupil.root.rotation.y=pi+s*.16;
+        pupil.root.scale.setScalar(.89);pupil.step(0,'sit');
+        room.add(pupil.root);classmates.push(pupil);
+      }
+    }
     const hall=rooms.locker;
     for(let i=0;i<3;i++){
       const x=-2.24+i*.63;
@@ -365,6 +380,7 @@
     let flying=false;
     function step(time,still){
       const t=still?0:time;
+      for(const pupil of classmates)if(pupil.root.visible)pupil.step(t,'sit');
       const y=flying?4.75+.25*Math.sin(t*1.54):3.35;
       kite.position.y=y;
       line.scale.y=(y-.14)/3.21;
@@ -434,6 +450,7 @@
       const closed=!near&&!block;
       const changed=upper.visible!==visible||roofTop.visible!==closed;
       upper.visible=visible;roofTop.visible=front.visible=closed;steps.visible=!upstairs;
+      for(const pupil of classmates)pupil.root.visible=!closed&&!upstairs;
       spots.school.anchor=closed?clockAnchor:deskAnchor;
       return changed;
     }
@@ -451,6 +468,7 @@
     }
     function dispose(){
       sign?.material.map.dispose();sign?.material.dispose();
+      for(const pupil of classmates)pupil.dispose();
     }
     return {update,step,reveal,dispose,setUpper,get upstairs(){return upstairs;},height:size+.12};
   };

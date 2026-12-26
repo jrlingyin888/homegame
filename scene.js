@@ -1924,7 +1924,7 @@
       walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low,cycling,rideOnly
     });
     bake(world);
-    let routine=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
+    let routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
     let characterName='', characterWeight=0, walkPhase=0, dismount=null, mountHeading=0;
@@ -1968,7 +1968,7 @@
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
         if(schoolTown&&window.makeRoutine){
-          routine=window.makeRoutine({T,canvas,scene,renderer,figure,model,player,expression,bag:()=>backpack,
+          const env={T,canvas,scene,renderer,figure,model,player,expression,steps,bag:()=>backpack,
             piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:kitchen.getObjectByName('waterShelf'),resize,
             prepare(){
               stopGesture();steps.reset();trip.clear();
@@ -1979,7 +1979,10 @@
               showEquipment();sampleCharacter(0,elapsed,0,figure.rotation.y);
               shadowDirty=projectionDirty=true;last=0;
             }
-          });
+          };
+          routine=window.makeRoutine(env);
+          lesson=window.makeLesson?.(env);
+          park=window.makeHappyPark?.(env);
         }
         figure.add(model.scene);character=model.scene;rigPlayer=player;
         if(schoolTown)sampleCharacter(0,0,0,figure.rotation.y);
@@ -3443,12 +3446,16 @@
     let raf=0,last=0,elapsed=0,lastShadow=-1,paused=false;
     function resetClock() { last=0; }
     document.addEventListener('visibilitychange',resetClock);
+    function activeScene(){
+      return routine?.active?routine:lesson?.active?lesson:park?.active?park:null;
+    }
     function render(now) {
       if (disposed) return;
       raf=requestAnimationFrame(render);
       if (document.hidden || !width || !height) { last=0; return; }
-      if(routine?.active){
-        try{routine.frame(now)}catch(err){console.error(err);routine.dispose();routine=null;}
+      const controller=activeScene();
+      if(controller){
+        try{controller.frame(now)}catch(err){console.error(err);controller.dispose();}
         return;
       }
       const pause=trip&&(canvas.hidden||document.querySelector('dialog[open]'));
@@ -3497,7 +3504,7 @@
       if (disposed) return;
       disposed=true;
       if(!rideOnly){
-        routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
+        park?.dispose();lesson?.dispose();routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
         document.removeEventListener('visibilitychange',resetClock);
         for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
         pointerLeave();
@@ -3529,9 +3536,10 @@
     }
     return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
-        if(!routine||disposed||canvas.hidden||routine.active)return false;
+        const controller=data.id==='lesson'?lesson:data.id==='park'?park:routine;
+        if(!controller||disposed||canvas.hidden||activeScene())return false;
         if(trip.riding||trip.approaching)stopTrip();
-        routine.play(data);return true;
+        controller.play(data);return true;
       }:null,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
