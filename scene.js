@@ -2,10 +2,13 @@
 (function () {
   'use strict';
 
-  window.makeYard = function makeYard(canvas, onArrive, {onStart, onFrame, onNear} = {}) {
+  window.makeYard = function makeYard(canvas, onArrive, {onStart, onFrame, onNear, school, rideOnly=false} = {}) {
     const T = window.THREE;
-    const variantC = window.document?.body?.dataset.variant === 'c';
-    const variant2D = window.document?.body?.dataset.variant === '2d';
+    const variant=window.document?.body?.dataset.variant;
+    const variantC = variant==='c'||variant==='school';
+    const variant2D = !rideOnly&&variant==='2d';
+    const schoolTown=!rideOnly&&variant==='school'&&!!school;
+    const cycling=schoolTown||rideOnly;
     if (!T) throw new Error('小满的院子需要 Three.js');
     const renderer = new T.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'low-power'});
     const scene = new T.Scene();
@@ -1400,7 +1403,7 @@
         twig(p,[.18+.16*Math.cos(a),.32+.17*Math.sin(a),0],[.18+.16*Math.cos(b),.32+.17*Math.sin(b),0],.029,.029,C.jade);
       }
     }
-    const canStand=piece(garden,-.52,.09,3.44,'can');
+    const canStand=piece(garden,-.52,.09,cycling?2.94:3.44,'can');
     if (!variant2D) {
       for (const x of [-.29,.29]) box(canStand,x,.15,0,.13,.30,.49,C.oak,.025);
       box(canStand,0,.32,0,.88,.12,.63,C.lightWood,.045);
@@ -1468,52 +1471,86 @@
     const girl=piece(world,variant2D?-3.06:-.97,low,1.41);
     const figure=piece(girl,0,0,0);
     figure.rotation.order='YXZ';
-    const torso=piece(figure,0,0,0);
-    const denim='#87976a', seam='#657c56', shirt='#e8b657';
-    oval(torso,0,.97,0,.227,.317,.169,shirt);
-    oval(torso,0,.757,0,.239,.208,.176,denim);
-    box(torso,0,.94,.136,.335,.286,.076,denim,.063);
-    for (const s of [-1,1]) {
-      twig(torso,[s*.126,1.205,.069],[s*.120,1.005,.157],.036,.037,denim);
-      oval(torso,s*.120,1.032,.181,.025,.025,.015,C.gold,true);
-    }
-    box(torso,0,.921,.184,.151,.09,.018,seam,.024);
-    box(torso,0,.935,.197,.14,.014,.012,C.straw);
-    cyl(torso,0,1.268,0,.089,.107,.15,C.skin,12);
-    humanHead(torso,0,1.558,0,1.03,false);
-    const arms=[], legs=[], knees=[];
-    for (const s of [-1,1]) {
-      const arm=piece(torso,s*.195,1.155,0);
-      twig(arm,[0,0,0],[s*.093,-.232,.022],.096,.086,shirt,12);
-      twig(arm,[s*.093,-.223,.021],[s*.104,-.385,.044],.070,.057,C.skin,10);
-      oval(arm,s*.106,-.392,.049,.067,.083,.063,C.skin,true);
-      arms.push(arm);
-      const leg=piece(figure,s*.112,.70,0);
-      cyl(leg,0,-.215,0,.114,.096,.44,denim,12);
-      const knee=piece(leg,0,-.40,0);
-      cyl(knee,0,-.025,0,.101,.097,.080,'#b2b493',12);
-      cyl(knee,0,-.111,0,.069,.063,.125,C.skin,10);
-      cyl(knee,0,-.185,0,.068,.067,.080,C.cream,10);
-      oval(knee,0,-.225,.039,.096,.067,.143,'#bf8f67');
-      oval(knee,0,-.258,.046,.102,.034,.150,C.cream,true);
-      knees.push(knee);
-      legs.push(leg);
-    }
-    const carryBasket=piece(arms[1],.105,-.64,.054);
-    basket(carryBasket,0,0,0,.37);
-    const equipment={};
-    for (const item of [...Object.keys(packetColors),'can']) {
-      const prop=piece(arms[0],-.105,-.40,.06);
-      equipment[item]=prop;
-      prop.name=item;
-      prop.visible=false;
-      if (item==='can') {
-        const vessel=group(prop,-.20,-.24,0);
-        vessel.scale.setScalar(.68);
-        wateringCan(vessel);
-      } else {
-        seedPacket(prop,item,0,-.105,0).scale.setScalar(.87);
+    // Delivery only needs the position marker for camera cutaways and NPCs.
+    const {torso,arms,legs,knees,carryBasket,equipment={},props}=rideOnly?{}:walkingFigure();
+    function walkingFigure(){
+      const torso=piece(figure,0,0,0);
+      const denim='#87976a', seam='#657c56', shirt='#e8b657';
+      oval(torso,0,.97,0,.227,.317,.169,shirt);
+      oval(torso,0,.757,0,.239,.208,.176,denim);
+      box(torso,0,.94,.136,.335,.286,.076,denim,.063);
+      for (const s of [-1,1]) {
+        twig(torso,[s*.126,1.205,.069],[s*.120,1.005,.157],.036,.037,denim);
+        oval(torso,s*.120,1.032,.181,.025,.025,.015,C.gold,true);
       }
+      box(torso,0,.921,.184,.151,.09,.018,seam,.024);
+      box(torso,0,.935,.197,.14,.014,.012,C.straw);
+      cyl(torso,0,1.268,0,.089,.107,.15,C.skin,12);
+      humanHead(torso,0,1.558,0,1.03,false);
+      const arms=[], legs=[], knees=[];
+      for (const s of [-1,1]) {
+        const arm=piece(torso,s*.195,1.155,0);
+        twig(arm,[0,0,0],[s*.093,-.232,.022],.096,.086,shirt,12);
+        twig(arm,[s*.093,-.223,.021],[s*.104,-.385,.044],.070,.057,C.skin,10);
+        oval(arm,s*.106,-.392,.049,.067,.083,.063,C.skin,true);
+        arms.push(arm);
+        const leg=piece(figure,s*.112,.70,0);
+        cyl(leg,0,-.215,0,.114,.096,.44,denim,12);
+        const knee=piece(leg,0,-.40,0);
+        cyl(knee,0,-.025,0,.101,.097,.080,'#b2b493',12);
+        cyl(knee,0,-.111,0,.069,.063,.125,C.skin,10);
+        cyl(knee,0,-.185,0,.068,.067,.080,C.cream,10);
+        oval(knee,0,-.225,.039,.096,.067,.143,'#bf8f67');
+        oval(knee,0,-.258,.046,.102,.034,.150,C.cream,true);
+        knees.push(knee);
+        legs.push(leg);
+      }
+      const carryBasket=piece(arms[1],.105,-.64,.054);
+      basket(carryBasket,0,0,0,.37);
+      const equipment={};
+      for (const item of [...Object.keys(packetColors),'can']) {
+        const prop=piece(arms[0],-.105,-.40,.06);
+        equipment[item]=prop;
+        prop.name=item;
+        prop.visible=false;
+        if (item==='can') {
+          const vessel=group(prop,-.20,-.24,0);
+          vessel.scale.setScalar(.68);
+          wateringCan(vessel);
+        } else {
+          seedPacket(prop,item,0,-.105,0).scale.setScalar(.87);
+        }
+      }
+      const props={};
+      for (const action of ['sow','water','harvest','buy','collect','prep','wash','serve','table']) {
+        props[action]=piece(arms[0],-.108,-.43,.065);
+        props[action].name=action;
+      }
+      for (const [x,y] of [[0,0],[.06,-.11],[-.035,-.19]]) {
+        oval(props.sow,x,y,.02,.026,.036,.025,C.gold,true);
+      }
+      const pouringCan=group(props.water,0,-.23,.18);
+      pouringCan.rotation.y=pi/2;
+      pouringCan.scale.setScalar(.68);
+      wateringCan(pouringCan);
+      for (let i=0;i<3;i++) oval(props.water,0,.09-i*.06,.53+i*.045,.022,.028,.027,C.blue,true);
+      radish(props.harvest,0,-.045,.03,.13);
+      box(props.buy,0,-.03,.035,.18,.24,.045,C.straw,.02);
+      leaf(props.buy,0,-.11,.065,.15,.08,0,.05,C.leaf);
+      oval(props.collect,0,-.05,.045,.092,.123,.091,C.cream);
+      twig(props.prep,[0,.015,0],[0,-.24,.16],.024,.026,C.oak);
+      oval(props.prep,0,-.25,.18,.078,.035,.084,C.honey);
+      tomato(props.wash,0,-.051,.04,.094);
+      for (const [action,shade] of [['serve',C.cream],['table',C.blue]]) {
+        oval(props[action],0,-.065,.10,.22,.035,.18,shade);
+        oval(props[action],0,-.054,.10,.177,.027,.143,C.oat);
+      }
+      for (let pieceIndex=0;pieceIndex<5;pieceIndex++) {
+        const angle=pieceIndex*2.4;
+        oval(props.serve,.105*Math.cos(angle),-.030,.10+.074*Math.sin(angle),.057,.024,.049,pieceIndex%2?C.red:C.gold,true);
+      }
+      for (const prop of Object.values(props)) prop.visible=false;
+      return {torso,arms,legs,knees,carryBasket,equipment,props};
     }
     // Match the drawn hand at the existing eight headings, leaving the painted clips intact.
     const packetRight=V(0,0,0);
@@ -1531,36 +1568,6 @@
       packet.quaternion.copy(camera.quaternion);
       packet.scale.setScalar(1.12*scale);
     }
-
-    const props={};
-    for (const action of ['sow','water','harvest','buy','collect','prep','wash','serve','table']) {
-      props[action]=piece(arms[0],-.108,-.43,.065);
-      props[action].name=action;
-    }
-    for (const [x,y] of [[0,0],[.06,-.11],[-.035,-.19]]) {
-      oval(props.sow,x,y,.02,.026,.036,.025,C.gold,true);
-    }
-    const pouringCan=group(props.water,0,-.23,.18);
-    pouringCan.rotation.y=pi/2;
-    pouringCan.scale.setScalar(.68);
-    wateringCan(pouringCan);
-    for (let i=0;i<3;i++) oval(props.water,0,.09-i*.06,.53+i*.045,.022,.028,.027,C.blue,true);
-    radish(props.harvest,0,-.045,.03,.13);
-    box(props.buy,0,-.03,.035,.18,.24,.045,C.straw,.02);
-    leaf(props.buy,0,-.11,.065,.15,.08,0,.05,C.leaf);
-    oval(props.collect,0,-.05,.045,.092,.123,.091,C.cream);
-    twig(props.prep,[0,.015,0],[0,-.24,.16],.024,.026,C.oak);
-    oval(props.prep,0,-.25,.18,.078,.035,.084,C.honey);
-    tomato(props.wash,0,-.051,.04,.094);
-    for (const [action,shade] of [['serve',C.cream],['table',C.blue]]) {
-      oval(props[action],0,-.065,.10,.22,.035,.18,shade);
-      oval(props[action],0,-.054,.10,.177,.027,.143,C.oat);
-    }
-    for (let pieceIndex=0;pieceIndex<5;pieceIndex++) {
-      const angle=pieceIndex*2.4;
-      oval(props.serve,.105*Math.cos(angle),-.030,.10+.074*Math.sin(angle),.057,.024,.049,pieceIndex%2?C.red:C.gold,true);
-    }
-    for (const prop of Object.values(props)) prop.visible=false;
 
     // Branch forks carry loose, overlapping masses of foliage and blossom sprays.
     function crownGeometry() {
@@ -1835,15 +1842,17 @@
     const pasture=window.makePasture?.({T,C,world,piece,group,box,oval,cyl,twig,leaf,rosette,flower,eyes});
     const town=window.makeEastTown?.({
       T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
-      walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low
+      walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low,cycling,rideOnly
     });
     bake(world);
+    let steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
+    let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
     let characterName='', characterWeight=0, walkPhase=0, dismount=null, mountHeading=0;
     const sprite=variant2D?window.Xiaoman2D.create(T,scene,camera):null;
     const canPickMaterial=variant2D?new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}):null;
     if (sprite) canvas.dataset.character='loading';
-    else if (window.XiaomanCharacter) {
+    else if (!rideOnly&&window.XiaomanCharacter) {
       canvas.dataset.character='loading';
       window.XiaomanCharacter.load().then(model=>{
         const player=window.XiaomanCharacter.player(model);
@@ -1856,6 +1865,13 @@
         };
         const handR=find('hand.R'),handL=find('hand.L');
         if(!handR||!handL){player.dispose();throw new Error('小满的模型缺少手部骨骼');}
+        if(schoolTown){
+          steps=window.makeGait(T,model);
+          spine=find('spine');
+          expression=window.schoolExpression(model.scene);
+          window.BagModel.syncSkin(scene,model.scene);
+          if(bagStyle)wearBag(bagStyle);
+        }
         const anchor=hand=>{
           const grip=new T.Group();
           grip.quaternion.copy(hand.getWorldQuaternion(new T.Quaternion()).invert());
@@ -1873,6 +1889,7 @@
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
         figure.add(model.scene);character=model.scene;rigPlayer=player;
+        if(schoolTown)sampleCharacter(0,0,0,figure.rotation.y);
         canvas.dataset.character='blender';shadowDirty=true;
       }).catch(()=>{
         if(!disposed)canvas.dataset.character='simple';
@@ -2081,7 +2098,7 @@
       kitchen: {stand:[-1.71,-2.14], yaw:pi, anchor:[-1.43,1.75,-3.01]},
       fridge: {stand:[-3.48,-2.17], yaw:pi, anchor:[-3.53,2.10,-2.55]},
       pantry: {stand:[-4.83,1.08], yaw:0, anchor:[-4.83,.91,2.20]},
-      can: {stand:[variant2D?.18:.40,3.44], yaw:-pi/2, anchor:[-.52,.41,3.44]},
+      can: {stand:[variant2D?.18:.40,canStand.position.z], yaw:-pi/2, anchor:[-.52,.41,canStand.position.z]},
       table: {stand:[-2.68,.48], yaw:pi, anchor:[-3.24,1.65,-.67]},
       coop: {stand:[1.80,-.42], yaw:-2.88, anchor:[1.45,1.58,-2.30]},
       home: {stand:[-1.39,-1.19], yaw:-.66, anchor:[-.86,2.02,-1.28]},
@@ -2173,6 +2190,7 @@
     function setFloor(level) {
       if (disposed || !Number.isInteger(level) || level<1 || level>3) return false;
       if (level===currentFloor) return true;
+      stopTrip();
       delete canvas.dataset.view;
       stopGesture();
       route=[]; intent=arrived=mount=dismount=groundNearby=null;
@@ -2224,6 +2242,7 @@
     function begin(id,end,path=findPath(feet(),end,currentFloor),tile=null) {
       if (disposed) return false;
       if (!path) return false;
+      trip?.cancel();
       if(canvas.dataset.view==='campus'){
         delete canvas.dataset.view;
         districtView=true;
@@ -2300,6 +2319,7 @@
     function approach(id,tile) {
       id=canonical(id);
       if (!id || disposed) return false;
+      trip?.cancel();
       if (spots[id].to && intent?.id===id) return true;
       if (spots[id].to===currentFloor) return true;
       setFloor(spots[id].floor || 1);
@@ -2363,6 +2383,13 @@
     const restMotion={chair:'sitting',sofa:'lying',bedroom:'lying',ginger:'petting',tux:'petting'};
     function finish() {
       const {id,tile}=intent;
+      if(trip?.approaching){
+        intent=null;destination.visible=false;
+        characterWeight=gait=walkSpeed=0;
+        steps?.reset();
+        trip.mount();
+        return;
+      }
       if (spots[id]?.to) setFloor(spots[id].to);
       arrived=id; intent=null; destination.visible=false;
       canvas.dataset.motion=restMotion[id] || 'idle';
@@ -2646,7 +2673,7 @@
       if (name!==characterName) { canvas.dataset.characterMotion=name; characterName=name; }
       if (canvas.dataset.characterFacing!==sprite.facing) canvas.dataset.characterFacing=sprite.facing;
     }
-    function sampleCharacter(time,moved,rotationBeforeMount) {
+    function sampleCharacter(dt,time,moved,rotationBeforeMount) {
       if(!rigPlayer)return;
       let name='Idle',phase=0,blend=1;
       if(gesture){
@@ -2682,8 +2709,10 @@
         name='CarryIdle';phase=reduced()?0:(time*.32)%1;
       }
       if((name==='Walk'||name==='CarryWalk')&&!reduced())figure.position.y=0;
-      carryBasket.visible=!(mount||['serve','table','wash','prep'].includes(gesture));
+      carryBasket.visible=(!schoolTown||!!held)&&!(mount||['serve','table','wash','prep'].includes(gesture));
       rigPlayer.sample(name,phase,reduced()?0:(time*.35)%1,blend);
+      expression?.(time,['Pet','Harvest','Hello'].includes(name)?.66:.14,name==='LieIdle'?1:0);
+      if(backpack)backpack.visible=!['LieDown','LieIdle','GetUp'].includes(name);
       if(gesture==='serve'||gesture==='table'){
         const plate=props[gesture];
         figure.getWorldQuaternion(foodRotation);
@@ -2697,6 +2726,10 @@
           plate.position.copy(rightGrip.worldToLocal(foodCenter));
         }
       }
+      if(steps&&!reduced()&&!activity&&(name==='Walk'||name==='CarryWalk')){
+        steps.sample({moved,dt,time,run:trip.running,held,weight:blend,scale:figure.scale.x});
+        if(trip.running)name='Run';
+      }else steps?.reset();
       if(characterName!==name){canvas.dataset.characterMotion=name;characterName=name;}
     }
     function crossStairs(dt) {
@@ -2718,6 +2751,35 @@
       return Math.hypot(dx,dz);
     }
     function walk(dt,time) {
+      if(!intent)walkSpeed=0;
+      if(trip?.riding){
+        trip.drive(dt);
+        stampPosition();
+        school.track?.();
+        const still=reduced();
+        pasture?.step(dt,time,still);
+        town?.step(dt,time,still,null,null);
+        animateCats(dt,time,still,null,0);
+        return;
+      }
+      const [mx,mz]=trip?.movement()||[0,0];
+      if((mx||mz)&&!intent?.crossing){
+        // Direct input uses the same collision segments and dismounts as tap-to-walk.
+        const start=feet();
+        if(!intent?.manual){
+          begin(null,start,[start]);intent.manual=true;
+          destination.visible=false;
+        }
+        let end=null;
+        for(const step of [.64,.24,.09,.035]) {
+          const point=[start[0]+mx*step,start[1]+mz*step];
+          if(walkableOn(point,currentFloor)&&clearLine(start,point,currentFloor)){
+            end=point;break;
+          }
+        }
+        route=[end||start];
+      }else if(intent?.manual)route=[];
+
       const still=reduced();
       const oldZ=girl.position.z;
       let moved=0;
@@ -2729,6 +2791,15 @@
       }
       if (intent && (!mount || !route.length)) {
         let travel=(rigPlayer&&!still?(held?.90/1.20:1.0/(32/30))*figure.scale.x*1.26:3.65)*dt;
+        if(trip){
+          const maxGroundSpeed=trip.speed*pace*figure.scale.x*(held?.90:1);
+          // Ease into a stride and shorten the last step at the goal, not at each corner.
+          const remaining=route.reduce((sum,p,i)=>sum+distance(i?route[i-1]:feet(),p),0);
+          const acceleration=trip.running?10:7;
+          const desired=Math.min(maxGroundSpeed,Math.sqrt(2*acceleration*remaining));
+          walkSpeed+=T.MathUtils.clamp(desired-walkSpeed,-12*dt,acceleration*dt);
+          travel=Math.max(.10,walkSpeed)*dt;
+        }
         if (sprite && !still) {
           const remaining=route.reduce((sum,p,i)=>sum+distance(i?route[i-1]:feet(),p),0);
           const maxSpeed=(held==='can'?2.15:2.55)*pace, acceleration=9.0;
@@ -2739,8 +2810,15 @@
           const [x,z]=route[0], dx=x-girl.position.x, dz=z-girl.position.z;
           const len=Math.hypot(dx,dz), step=Math.min(travel,len);
           if (len>.00001) {
+            const targetYaw=Math.atan2(dx,dz);
+            if(trip){
+              const turn=approachAngle(figure.rotation.y,targetYaw,1)-figure.rotation.y;
+              figure.rotation.y+=T.MathUtils.clamp(turn*(1-Math.exp(-dt*18)),-dt*11,dt*11);
+              if(!still&&Math.abs(turn)>1.65){
+                walkSpeed=Math.min(walkSpeed,.65);break;
+              }
+            }else figure.rotation.y=approachAngle(figure.rotation.y,targetYaw,1-Math.exp(-dt*16));
             girl.position.x+=dx/len*step; girl.position.z+=dz/len*step;
-            figure.rotation.y=approachAngle(figure.rotation.y,Math.atan2(dx,dz),1-Math.exp(-dt*16));
           }
           if (len<=travel) { girl.position.x=x; girl.position.z=z; route.shift(); }
           moved+=step; travel-=step;
@@ -2826,7 +2904,7 @@
         const kick=Math.sin(pi*Math.min(1,activity.time/activity.duration*2));
         legs[1].rotation.x-=.82*kick;
       }
-      sampleCharacter(time,moved,rotationBeforeMount);
+      sampleCharacter(dt,time,moved,rotationBeforeMount);
       sampleSprite(dt,time,moved);
       stampPosition();
       if (zoom===1 && moved>0) revealVilla();
@@ -2882,7 +2960,7 @@
     // framing the tall tree as though it occupied all four corners of the base.
     const cells=new Map(), point=V(0,0,0);
     world.updateMatrixWorld(true);
-    world.traverse(o=>{
+    if(!rideOnly)world.traverse(o=>{
       if (!o.isMesh) return;
       const attr=o.geometry.attributes.position;
       for (let i=0;i<attr.count;i++) {
@@ -2923,7 +3001,11 @@
         fitHalf=Math.max((top-bottom)*.5,(right-left)*.5/aspect)*(aspect<1?1.055:1.082);
         fitWidth=width; fitHeight=height; framedTilt=tilt;
       }
-      if(districtView)zoom=T.MathUtils.clamp(fitHalf/Math.max(currentFloor===1?5.9:4.25,(aspect<1?5.3:currentFloor===1?8.9:7.4)/aspect),1.95,16);
+      if(districtView){
+        const vertical=currentFloor===1?(schoolTown?4.45:5.9):4.25;
+        const horizontal=aspect<1?(schoolTown?3.90:5.3):currentFloor===1?(schoolTown?6.55:8.9):7.4;
+        zoom=T.MathUtils.clamp(fitHalf/Math.max(vertical,horizontal/aspect),1.95,16);
+      }
       const campus=canvas.dataset.view==='campus';
       if(campus)zoom=fitHalf/Math.max(14.95,19.8/aspect);
       const halfH=fitHalf/zoom;
@@ -2977,6 +3059,9 @@
       if (disposed || !Object.hasOwn(spots,id))return false;
       const spot=spots[id],point=[spot.stand,...(spot.sides||[])].find(walkable);
       if(!point)return false;
+      stopTrip();
+      setFloor(1);
+      walkSpeed=characterWeight=gait=0;
       delete canvas.dataset.view;
       stopGesture();
       route=[];intent=null;arrived=null;mount=null;weight=0;dismount=null;
@@ -3158,6 +3243,10 @@
       e.preventDefault();
     }
     function showHover() {
+      if(trip?.hit(...pointer)){
+        hoverDirty=false;hover.visible=false;canvas.dataset.hover='bicycle';
+        canvas.style.cursor='pointer';return;
+      }
       hoverDirty=false;
       const hit=pick(...pointer);
       canvas.style.cursor=hit?(hit.id?'pointer':'crosshair'):'default';
@@ -3169,12 +3258,84 @@
     }
     function click(e) {
       if (ignoreClick || e.button>0) return;
+      const bike=trip?.hit(e.clientX,e.clientY);
+      if(bike){trip.approach(bike);return;}
       const hit=pick(e.clientX,e.clientY,e.pointerType==='touch');
+      if(trip?.riding){
+        if(!hit?.id || hit.id==='bridge'){
+          if(hit)trip.aim(hit.end);
+          return;
+        }
+        trip.cancel();
+      }
       if (hit?.id) approach(hit.id,hit.tile);
       else if (hit) {
         if(town?.campus?.upstairs&&floorAt(...hit.end)<3)goDistrict('locker');
         begin(null,hit.end);
       }
+    }
+    function wearBag(bag){
+      if(disposed||!schoolTown||!bag)return;
+      bagStyle=bag;
+      if(spine){
+        steps.reset();
+        backpack=window.BagModel.wear(T,spine,bag).parent;
+        canvas.dataset.backpack='worn';
+        canvas.dataset.bag=bag.name;
+        shadowDirty=true;
+      }
+      trip.wearBag(bag);
+    }
+    function stopTrip(){
+      if(!trip||disposed)return;
+      if(trip.approaching||intent?.manual){
+        intent=null;route=[];destination.visible=false;
+        canvas.dataset.motion='idle';canvas.dataset.target='ground';
+        walkSpeed=characterWeight=gait=0;
+        steps?.reset();
+      }
+      trip.clear();
+      trip.cancel();
+    }
+    function parkBike(spot){
+      if(!trip||disposed||!spot||![spot.x,spot.z,spot.theta].every(Number.isFinite))return false;
+      stopTrip();
+      setFloor(1);
+      town?.campus?.setUpper(false);
+      return trip.parkBike(spot);
+    }
+    const trip=schoolTown?window.makeTownTrip({
+      T,scene,canvas,girl,camera,piece,group,part,box,cyl,oval,twig,bake,school,
+      walkable,begin,feet,findPath,setFloor,goDistrict,floorAt,
+      get floor(){return currentFloor},get upper(){return !!town?.campus?.upstairs},
+      get angle(){return angle},
+      get stopped(){return disposed},
+      updateShadow(){shadowDirty=true},
+      focusBike(){
+        delete canvas.dataset.view;districtView=true;
+        tilt=0;frameCamera();
+      },
+      parkAt(x,z,theta){
+        girl.position.set(x,floorAt(x,z),z);
+        figure.position.set(0,0,0);figure.rotation.set(0,pi/2-theta,0);
+        mount=dismount=arrived=intent=null;route=[];weight=0;characterName='';
+        groundNearby=null;walkSpeed=characterWeight=gait=0;dropPhase=1;
+        steps?.reset();
+        destination.visible=hover.visible=false;
+        stopGesture();stampPosition();onNear?.(null);
+      }
+    }):null;
+    // The delivery game owns its own camera, rider, input and animation loop.
+    if(rideOnly){
+      update({day:1,age:6,plots:bedCenters.map(()=>null),animals:{hen:true,duck:true,chickAge:null}});
+      girl.visible=destination.visible=hover.visible=false;
+      return {T,renderer,scene,world,camera,light,sun,ground,groundMaterial,girl,group,piece,part,
+        box,cyl,oval,twig,flower,bake,walkable,floorAt,blocks,yardBounds,town,dispose,
+        animate(dt,t){
+          if(disposed)return;
+          town.step(dt,t,false,null,null);pasture.step(dt,t,false);animateCats(dt,t,false,null,0);
+          town.reveal();revealVilla();
+        }};
     }
     const events={pointerdown:pointerDown,pointermove:pointerMove,pointerup:pointerUp,pointerleave:pointerLeave,
       pointercancel:pointerCancel,lostpointercapture:pointerCancel,keydown:cameraKey,click};
@@ -3185,29 +3346,37 @@
     update({day:1,age:6,plots:bedCenters.map(()=>null),animals:{hen:true,duck:false,chickAge:null}});
     resize();
     renderer.shadowMap.autoUpdate=false;
-    let raf=0,last=0,elapsed=0,lastShadow=-1;
+    let raf=0,last=0,elapsed=0,lastShadow=-1,paused=false;
     function resetClock() { last=0; }
     document.addEventListener('visibilitychange',resetClock);
     function render(now) {
       if (disposed) return;
       raf=requestAnimationFrame(render);
       if (document.hidden || !width || !height) { last=0; return; }
-      if (last && now-last<32) return;
-      const dt=last?Math.min(.5,(now-last)/1000):0;
+      const pause=trip&&(canvas.hidden||document.querySelector('dialog[open]'));
+      if(pause){
+        if(!paused){trip.clear();trip.layout();paused=true;}
+        // A full-screen workshop renders its own scene. Keep the last town frame behind it.
+        last=0;
+        if(!shadowDirty&&!projectionDirty)return;
+      }else paused=false;
+      if (last && now-last<(trip?15:32)) return;
+      const dt=last?Math.min(trip ? .15 : .5,(now-last)/1000):0;
       last=now; elapsed+=dt;
       if (Math.abs(wantedAngle-angle)<.001 || reduced()) angle=wantedAngle;
       else angle+=(wantedAngle-angle)*(1-Math.exp(-dt*7));
       if (framedAngle!==angle) frameCamera();
       if (pointer && (hoverDirty || projectionDirty)) showHover();
-      walk(dt,elapsed);
+      if(!pause)walk(dt,elapsed);
       if (town?.reveal()) shadowDirty=true;
       rollBall(dt);
       if (zoom>1 && (framedPlayerX!==girl.position.x || framedPlayerZ!==girl.position.z)) frameCamera();
+      trip?.layout();
       if (projectionDirty) {
         projectionDirty=false;
         onFrame?.(); // First notification is deferred until makeYard has returned.
       }
-      const moving=!!intent || !!gesture || !!activity || gait>.015 || ginger.gait>.015 || tux.gait>.015, still=reduced();
+      const moving=trip?.riding || !!intent || !!gesture || !!activity || gait>.015 || ginger.gait>.015 || tux.gait>.015, still=reduced();
       if (!still) {
         for (const [i,b] of [hen,grownChick,duck,chick].entries()) {
           if (!b.body.visible) continue;
@@ -3229,12 +3398,14 @@
     function dispose() {
       if (disposed) return;
       disposed=true;
-      cancelAnimationFrame(raf);
-      document.removeEventListener('visibilitychange',resetClock);
-      for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
-      pointerLeave();
-      window.removeEventListener('resize',resize);
-      if (observer) observer.disconnect();
+      if(!rideOnly){
+        trip?.dispose();cancelAnimationFrame(raf);
+        document.removeEventListener('visibilitychange',resetClock);
+        for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
+        pointerLeave();
+        window.removeEventListener('resize',resize);
+        observer?.disconnect();
+      }
       if(rigPlayer){
         for(const item of [carryBasket,...Object.values(equipment),...Object.values(props)])figure.attach(item);
         character.removeFromParent();rigPlayer.dispose();
@@ -3243,14 +3414,22 @@
       town?.campus?.dispose();
       canPickMaterial?.dispose();
       const buffers=new Set(geometries.values());
-      scene.traverse(o=>{ if (o.geometry) buffers.add(o.geometry); });
-      for (const g of buffers) g.dispose();
-      for (const m of [opaque,...soilMaterials,rainMat,groundMaterial,destination.material,hover.material]) m.dispose();
+      for(const material of [opaque,...soilMaterials,rainMat,groundMaterial,destination.material,hover.material])buffers.add(material);
+      scene.traverse(o=>{
+        if(o.geometry)buffers.add(o.geometry);
+        if(!cycling)return;
+        if(o.skeleton)buffers.add(o.skeleton);
+        if(o.material)for(const material of [].concat(o.material)){
+          buffers.add(material);
+          if(material.map)buffers.add(material.map);
+        }
+      });
+      for(const resource of buffers)resource.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       scene.clear(); geometries.clear(); colors.clear();
     }
     return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
-      setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
+      stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

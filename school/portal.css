@@ -1,0 +1,30 @@
+#town-host .town-tools{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:5px max(12px,env(safe-area-inset-right)) 5px max(12px,env(safe-area-inset-left));padding-top:max(5px,env(safe-area-inset-top));background:#265e4f;color:#fff8e9;font-size:15px}
+#town-host button{display:flex;align-items:center;gap:6px;min-height:38px;width:auto;border:0;border-radius:21px;font-size:14px;line-height:1.25;padding:4px 15px;background:#fff8e9;color:#245744;justify-self:start;white-space:nowrap}
+#town-host #town-studio{background:#ffe29d;color:#684725;justify-self:end}
+#town-host svg{width:21px;height:21px;margin:0}
+#town-host .town-options{display:flex;align-items:center;background:#1c493c;border-radius:26px;padding:3px;gap:1px}
+#town-host .town-options button{background:transparent;box-shadow:none;color:#fffbed;min-height:34px}
+#town-host .town-options button[aria-pressed=true]{color:#265444;background:#fff9e9}
+#town-host [hidden]{display:none!important}
+#town-host #town-ride[data-on]{background:#ffcd87;color:#693815}
+#town-speed{font-weight:700;min-width:94px;text-align:center;color:#ffdf97;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#town-host .town-tools{gap:4px;padding-inline:6px}#town-host button{font-size:13px;padding:5px 9px;gap:3px}
+  #town-host .town-options button{padding-inline:7px}#town-speed{font-size:12px;min-width:68px}}
+
+#town-host button{min-width:0;justify-content:center}
+#town-links{justify-self:end;display:flex;align-items:center;gap:6px}
+#town-host #town-gallery{color:#fffbee;background:#397564;box-shadow:inset 0 0 0 1px #76a392}
+#town-host button:focus-visible{outline:3px solid #ffb35c;outline-offset:1px}
+#town-host button:disabled{opacity:.65}
+#school-panel{position:fixed;margin:0;padding:0;inset:0;border:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;background:#fffaeb}
+#school-frame{display:block;width:100%;height:100%;border:0}
+body:has(#school-panel[open]){overflow:hidden}
+body[data-variant=school].world-first .stage{height:calc(100svh - 261px)}
+.picture-school #town-host .town-tools{display:flex;justify-content:space-between}
+.picture-school #town-host .town-tools::before{content:"小满的生活小镇 · 画册";padding-left:8px;font-weight:700}
+.picture-school #town-host :is(#town-ride,#town-pace,#town-saddle,#town-gallery){display:none}
+@media(max-width:820px){body[data-variant=school].world-first .stage{height:calc(100svh - 298px)}}
+@media(max-width:720px){#town-gallery span{display:none}#town-host #town-gallery{width:38px;padding:0}#town-links{gap:4px}}
+@media(max-width:540px){#town-host #town-studio svg{display:none}#town-host .town-options button{padding-inline:6px}#town-host .town-tools{grid-template-columns:auto 1fr auto}#town-host .town-options{justify-self:center}}
+@media(max-width:392px){#town-host #town-ride svg{display:none}#town-host button{padding-inline:6px}#town-host .town-options button{padding-inline:5px}}
+@media(max-width:351px){#town-host #town-studio svg{display:block}#town-studio span{display:none}#town-host #town-studio{width:36px}#town-host .town-options button{padding-inline:4px}}

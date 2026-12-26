@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满绘本版试玩.html')).href;
+const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
 const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
  const p=await browser.newPage({viewport:touch?{width:375,height:812}:{width:1360,height:840},hasTouch:touch,offline:!process.env.TOWN_URL,reducedMotion:'reduce'});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -40,6 +40,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
  };
  try{
    await p.goto(url);await tool('start');
+    if(!touch)await click('[data-pace=run]');
    assert.equal(await p.locator('#yard').isVisible(),!touch,errors.join());
    await area('street');await shot('street');
    assert.equal(await p.locator('[data-visit="duoduoHome"]').count(),1);

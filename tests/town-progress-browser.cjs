@@ -4,12 +4,12 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
-const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满绘本版试玩.html')).href;
+const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
 const key='xiaoman.courtyard.2d.v1';
 
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,
-    args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+    args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
   const mobile=process.env.TOUCH_TOWN==='1';
   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1200,height:820},
     hasTouch:mobile,offline:!process.env.TOWN_URL});
@@ -42,6 +42,7 @@ const key='xiaoman.courtyard.2d.v1';
   try{
     await page.goto(url);
     await tool('start');
+    if(!mobile)await click('[data-pace=run]');
     assert.equal(await page.locator('#music-toggle').getAttribute('aria-pressed'),'true');
     await page.waitForFunction(()=>tracks.length===1&&tracks[0].context.state==='running');
     assert.ok(await page.evaluate(()=>tracks[0].buffer.duration>30&&tracks[0].buffer.getChannelData(0).some(n=>Math.abs(n)>.005)));

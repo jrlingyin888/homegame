@@ -6,7 +6,7 @@
       const packed=document.getElementById('xiaoman-asset');
       asset=packed?.textContent.trim()
         ? Promise.resolve(Uint8Array.from(atob(packed.textContent.trim()),letter=>letter.charCodeAt(0)).buffer)
-        : fetch(new URL('assets/xiaoman.glb',document.baseURI)).then(response=>{
+        : fetch(new URL(document.body.dataset.variant==='school'?'assets/xiaoman-school.glb':'assets/xiaoman.glb',document.baseURI)).then(response=>{
             if(!response.ok)throw new Error('无法读取小满的模型 ('+response.status+')');
             return response.arrayBuffer();
           });

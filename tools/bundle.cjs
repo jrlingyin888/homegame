@@ -3,15 +3,21 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const image=file=>'data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets',file)).toString('base64');
-const variant=process.argv.includes('--variant-2d')?'2d':process.argv.includes('--variant-c')?'c':'original';
-const releases=variant==='2d'
+const variant=process.argv.includes('--school')?'school':process.argv.includes('--variant-2d')?'2d':process.argv.includes('--variant-c')?'c':'original';
+const releases=variant==='school'
+  ? [['index.html','小满的生活小镇.html']]
+  : variant==='2d'
   ? [['index.html','小满绘本版试玩.html']]
   : variant==='c'
   ? [['index.html','小满 C 版试玩.html'],['character-preview.html','小满 C 版动作预览.html']]
   : [['index.html','小满的院子.html'],['character-preview.html','小满的动作预览.html']];
 fs.mkdirSync(path.join(root,'release'),{recursive:true});
 for(const [entry,output] of releases){
-  let html=read(entry).replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(file)+'</style>');
+  let html=read(entry);
+  if(variant!=='school'){
+    html=html.replace(/<!--school-->[\s\S]*?<!--\/school-->/g,'').replace(' data-variant="school"','');
+  }
+  html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(file)+'</style>');
   if(variant==='2d'){
     html=html.replace(/<body(?=[\s>])/,'<body data-variant="2d"')
       .replace('<title>小满的院子｜三顿饭的成长故事','<title>小满的院子｜绘本版试玩')
@@ -36,8 +42,14 @@ for(const [entry,output] of releases){
     sprite.image=image('xiaoman-2d.webp');
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-sprite" type="application/json">'+JSON.stringify(sprite)+'</script>');
   }else{
-    const character=fs.readFileSync(path.join(root,'assets',variant==='c'?'xiaoman-c.glb':'xiaoman.glb')).toString('base64');
+    const character=fs.readFileSync(path.join(root,'assets',variant==='school'?'xiaoman-school.glb':variant==='c'?'xiaoman-c.glb':'xiaoman.glb')).toString('base64');
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-asset" type="application/octet-stream">'+character+'</script>');
+  }
+  if(variant==='school'){
+    const frame=read('school/frame.html')
+      .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read('school/'+file)+'</style>')
+      .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read('school/'+file).replace(/<\/script/gi,'<\\/script')+'\n</script>');
+    html=html.replace('<!--school-frame-->',()=>'<script type="application/json" id="workshop-source">'+JSON.stringify(frame).replace(/</g,'\\u003c')+'</script>');
   }
   html=html.replace('</html>','<!-- Bundled Three.js license:\n'+read('vendor/three.LICENSE')+'\n-->\n</html>');
   fs.writeFileSync(path.join(root,'release',output),html);

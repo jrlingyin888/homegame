@@ -3,12 +3,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const url=pathToFileURL(path.join(__dirname,'../release/小满绘本版试玩.html')).href;
+const url=process.env.TOWN_URL||pathToFileURL(path.join(__dirname,'../release/小满的生活小镇.html')).href;
 const key='xiaoman.courtyard.2d.v1';
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
   const mobile=process.env.TOUCH_TOWN==='1';
-  const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1180,height:820},hasTouch:mobile,offline:true});
+  const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1180,height:820},hasTouch:mobile,offline:!process.env.TOWN_URL});
   let careWashes=0;
   await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
     while(await dialog.isVisible()){
@@ -68,7 +68,8 @@ const key='xiaoman.courtyard.2d.v1';
   };
   try{
     await p.goto(url);await tool('start');
-    if(!mobile)await p.waitForSelector('#yard[data-character="sprite"]');
+    if(!mobile)await click('[data-pace=run]');
+    if(!mobile)await p.waitForSelector('#yard[data-character="blender"]');
     await photo('town-home');
     assert.equal((await read()).plots[8].growth,4);
     await physical('table');await pick('taste:porridge:1');
