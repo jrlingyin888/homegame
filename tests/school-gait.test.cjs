@@ -11,7 +11,7 @@ const range=values=>Math.max(...values)-Math.min(...values);
 const degrees=radians=>radians*180/Math.PI;
 const bend=(a,b,c)=>degrees(a.clone().sub(b).angleTo(b.clone().sub(c)));
 
-async function record(speed,{held=false,run=false,ageScale=1,baseline=false,fps=120}={}){
+async function record(speed,{held=false,run=false,ageScale=1,baseline=false,fps=120,style,action}={}){
  const model=await modelPromise,player=XiaomanCharacter.player(model),bones={};
  model.scene.traverse(b=>{if(b.isBone)bones[b.userData.name||b.name]=b});
  const gait=baseline?null:makeGait(T,model);
@@ -20,7 +20,7 @@ async function record(speed,{held=false,run=false,ageScale=1,baseline=false,fps=
  for(let i=1;i<=fps*4;i++){
   const time=i*dt;
   player.sample(held?'CarryWalk':'Walk',(time*speed/(held?.90:1))%1,time*.35%1);
-  gait?.sample({moved:dt*speed*ageScale,dt,time,run,held,weight:1,scale:ageScale});
+  gait?.sample({moved:dt*speed*ageScale,dt,time,run,held,weight:1,scale:ageScale,style,action});
   model.scene.updateMatrixWorld(true);
   if(time<1)continue;
   const point=n=>bones[n].getWorldPosition(vec());
@@ -183,4 +183,108 @@ test('walk, run, slow down and stop blend continuously and release the bag and h
  assert.equal(bag.position.y,.151);assert.equal(bag.userData.charm.rotation.z,0);
  assert.ok(fingers.every(get=>get()===0));
  bag.removeFromParent();player.dispose();
+});
+
+test('town defaults to A, retains the preview cadence and swings opposite hands and feet',async()=>{
+ const defaultWalk=await record(1.3);
+ for(const [style,walkStride,runStride] of [['a',1.062,1.91],['b',1.005,2.04],['c',1.118,1.834]]){
+  for(const speed of [.86,1.3,1.76,2.95]){
+   const run=speed===2.95;
+   const frames=await record(speed,{style,run,action:'auto'});
+   const z=frames.map(f=>f.feet[0].ankle.z-f.feet[1].ankle.z);
+   const opposite=frames.filter((f,i)=>z[i]*(f.left.z-f.right.z)<0);
+   assert.ok(opposite.length/frames.length>.93,'counter swing '+style+' at '+speed);
+   if(style==='a'&&speed===1.3)for(const [i,f] of frames.entries()){
+    assert.ok(defaultWalk[i].right.distanceTo(f.right)<1e-5);
+    assert.ok(defaultWalk[i].feet[0].ankle.distanceTo(f.feet[0].ankle)<1e-5);
+   }
+   const cycles=[];
+   for(let i=1;i<z.length;i++)if(z[i-1]<=0&&z[i]>0)
+    cycles.push((i-z[i]/(z[i]-z[i-1]))/120);
+   assert.ok(cycles.length>1);
+   const spacing=speed*(cycles.at(-1)-cycles[0])/(cycles.length-1);
+   const expected=run?runStride:speed===1.3?walkStride:makeStride.lengthAt(style,'walk',speed);
+   assert.ok(Math.abs(spacing-expected)<.001,'distance per cycle '+spacing+' at '+speed);
+  }
+ }
+});
+
+test('skipping repeats a foot strike, waving raises one hand and airplane opens both arms',async()=>{
+ for(const style of ['a','b','c']){
+  const skip=await record(1.86,{action:'skip',style});
+  const strikes=[];
+  for(let i=1;i<skip.length;i++)for(const side of [0,1]){
+   if(skip[i].feet[side].lowest<.00005&&skip[i-1].feet[side].lowest>=.00005)strikes.push(side);
+  }
+  assert.ok(strikes.length>=11);
+  for(let i=2;i<strikes.length;i++)assert.notEqual(strikes[i],strikes[i-2],'skip needs paired landings');
+  const wave=await record(1.25,{action:'wave',style});
+  assert.ok(wave.filter(f=>f.right.y>f.head.y-.04&&f.left.y<1).length>120);
+  assert.ok(wave.some(f=>f.right.y<.9),'relax the hand between greetings');
+  const plane=await record(2.62,{action:'plane',style});
+  assert.ok(plane.every(f=>f.left.x-f.right.x>1.13));
+  assert.ok(plane.some(f=>f.feet.every(p=>p.lowest>.006)));
+  for(const frames of [skip,wave,plane]){
+   assert.ok(frames.every(f=>f.feet.every(p=>p.lowest>-.0001)));
+  }
+ }
+ for(const [action,speed] of [['skip',1.86],['plane',2.62],['wave',1.25]]){
+  const held=await record(speed,{held:true,action});
+  assert.ok(range(held.map(f=>f.right.z))<.05);
+  assert.ok(held.every(f=>f.right.y<1&&f.left.x-f.right.x<.65));
+ }
+});
+
+test('switch gestures and styles mid-step without snapping limbs or sinking into the road',async()=>{
+ const model=await modelPromise,player=XiaomanCharacter.player(model),gait=makeGait(T,model),bones={};
+ model.scene.traverse(b=>{if(b.isBone)bones[b.userData.name||b.name]=b;});
+ const dt=1/60,footInv=bones['foot.L'].getWorldQuaternion(quat()).invert();
+ const route=[['start','a',1.3],['auto','b',2.95],['skip','a',1.86],['plane','a',2.62],
+   ['wave','c',1.25],['start','a',1.3],['plane','c',2.62],['skip','b',1.86],['auto','a',0]];
+ let speed=0,weight=0,distance=0,prev;
+ try{
+  for(let i=1;i<route.length*60;i++){
+   const time=i*dt,[action,style,target]=route[Math.floor(time)];
+   speed+=T.MathUtils.clamp(target-speed,-12*dt,10*dt);
+   weight+=((speed?1:0)-weight)*(1-Math.exp(-dt*16));
+   distance+=dt*speed;
+   const moving=speed>.00001||weight>.025;
+   player.sample(moving?'Walk':'Idle',distance%1,time*.35%1,weight);
+   if(moving)gait.sample({moved:dt*speed,time,dt,run:target===2.95,style,action,weight,scale:1,held:false});
+   else gait.reset();
+   model.scene.updateMatrixWorld(true);
+   const now={};
+   for(const id of ['head','hand.L','hand.R','foot.L','foot.R']){
+    now[id]=bones[id].getWorldPosition(vec());
+    const limit=id==='head'?.035:id.startsWith('foot')?.095:.15;
+    if(prev)assert.ok(prev[id].distanceTo(now[id])<limit,id+' jerk at '+time);
+    if(moving&&id.startsWith('foot')){
+     const q=bones[id].getWorldQuaternion(quat()).multiply(footInv);
+     for(const z of [-.079,.193])
+      assert.ok(vec(0,-.091,z).applyQuaternion(q).add(now[id]).y>-.0001,id+' below road at '+time);
+    }
+   }
+   prev=now;
+  }
+ }finally{gait.reset();player.dispose()}
+});
+
+test('a short wave starts on this trip regardless of the town clock or previous action',async()=>{
+ const model=await modelPromise,player=XiaomanCharacter.player(model),gait=makeGait(T,model),bones={};
+ model.scene.traverse(b=>{if(b.isBone)bones[b.userData.name||b.name]=b;});
+ try{
+  for(const start of [2.56,7.1,18.65]){
+   let raised=false;
+   for(let i=0;i<=36;i++){
+    const dt=1/60,time=start+i*dt;
+    player.sample('Walk',i*dt,time*.35%1);
+    gait.sample({time,dt,moved:1.25*dt,action:'wave'});
+    const height=bones['hand.R'].getWorldPosition(vec()).y;
+    if(i===0)assert.ok(height<1,'start with a relaxed arm');
+    if(height>bones.head.getWorldPosition(vec()).y-.04)raised=true;
+   }
+   assert.ok(raised,'wave before the first 0.6 s at '+start);
+   gait.reset();
+  }
+ }finally{gait.reset();player.dispose()}
 });

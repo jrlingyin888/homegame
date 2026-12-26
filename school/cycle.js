@@ -143,6 +143,7 @@ window.makeCycle=async function(env){
  const glb=env.loadRider?await env.loadRider():await new window.GLTFLoader().parseAsync(
    Uint8Array.from(atob(document.getElementById('model').textContent),c=>c.charCodeAt(0)).buffer,'');
  const model=glb.scene;bank.add(model);
+ (window.XiaomanCharacter||window.parent.XiaomanCharacter)?.helmet(glb,true);
  const bone={},rest={},local={};
  model.traverse(o=>{
   if(o.isMesh){o.frustumCulled=false;o.castShadow=true;}

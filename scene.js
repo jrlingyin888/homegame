@@ -1945,6 +1945,7 @@
         const handR=find('hand.R'),handL=find('hand.L');
         if(!handR||!handL){player.dispose();throw new Error('小满的模型缺少手部骨骼');}
         if(schoolTown){
+          window.XiaomanCharacter.dress(model,window.XiaomanCharacter.look);
           steps=window.makeGait(T,model);
           spine=find('spine');
           expression=window.schoolExpression(model.scene);
@@ -1968,7 +1969,7 @@
           if(node.isMesh){node.castShadow=true;node.receiveShadow=false;node.frustumCulled=false;}
         });
         if(schoolTown&&window.makeRoutine){
-          const env={T,canvas,scene,renderer,figure,model,player,expression,steps,bag:()=>backpack,
+          const env={T,canvas,scene,renderer,figure,model,player,expression,steps,trip,bag:()=>backpack,
             piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:kitchen.getObjectByName('waterShelf'),resize,
             prepare(){
               stopGesture();steps.reset();trip.clear();
@@ -2807,7 +2808,12 @@
       if((name==='Walk'||name==='CarryWalk')&&!reduced())figure.position.y=0;
       carryBasket.visible=(!schoolTown||!!held)&&!(mount||['serve','table','wash','prep'].includes(gesture));
       rigPlayer.sample(name,phase,reduced()?0:(time*.35)%1,blend);
-      expression?.(time,['Pet','Harvest','Hello'].includes(name)?.66:.14,name==='LieIdle'?1:0);
+      const striding=steps&&!reduced()&&!activity&&(name==='Walk'||name==='CarryWalk');
+      const action=striding&&!held?trip.action:'auto';
+      let joy=striding ? .45+.14*Math.sin(3*time) : .14;
+      if(action==='wave'||action==='skip')joy=.89;
+      if(action==='plane')joy=.72;
+      expression?.(time,['Pet','Harvest','Hello'].includes(name)?.66:joy,name==='LieIdle'?1:0);
       if(backpack)backpack.visible=!['LieDown','LieIdle','GetUp'].includes(name);
       if(gesture==='serve'||gesture==='table'){
         const plate=props[gesture];
@@ -2822,9 +2828,12 @@
           plate.position.copy(rightGrip.worldToLocal(foodCenter));
         }
       }
-      if(steps&&!reduced()&&!activity&&(name==='Walk'||name==='CarryWalk')){
-        steps.sample({moved,dt,time,run:trip.running,held,weight:blend,scale:figure.scale.x});
+      if(striding){
+        steps.sample({moved,dt,time,run:trip.running,held,weight:blend,scale:figure.scale.x,style:trip.style,action});
         if(trip.running)name='Run';
+        else if(action==='skip')name='Skip';
+        else if(action==='wave')name='WaveWalk';
+        else if(action==='plane')name='Plane';
       }else steps?.reset();
       if(characterName!==name){canvas.dataset.characterMotion=name;characterName=name;}
     }
@@ -2888,12 +2897,14 @@
       if (intent && (!mount || !route.length)) {
         let travel=(rigPlayer&&!still?(held?.90/1.20:1.0/(32/30))*figure.scale.x*1.26:3.65)*dt;
         if(trip){
-          const maxGroundSpeed=trip.speed*pace*figure.scale.x*(held?.90:1);
+          const speed=held&&!trip.running?Math.min(trip.speed,window.TownLife.paces.fast):trip.speed;
+          const maxGroundSpeed=speed*pace*figure.scale.x*(held?.90:1);
           // Ease into a stride and shorten the last step at the goal, not at each corner.
           const remaining=route.reduce((sum,p,i)=>sum+distance(i?route[i-1]:feet(),p),0);
-          const acceleration=trip.running?10:7;
+          const acceleration=trip.action==='start'?maxGroundSpeed/.56:trip.running?10:7;
           const desired=Math.min(maxGroundSpeed,Math.sqrt(2*acceleration*remaining));
-          walkSpeed+=T.MathUtils.clamp(desired-walkSpeed,-12*dt,acceleration*dt);
+          const brake=trip.action==='start'&&walkSpeed<=maxGroundSpeed?acceleration:12;
+          walkSpeed+=T.MathUtils.clamp(desired-walkSpeed,-brake*dt,acceleration*dt);
           travel=Math.max(.10,walkSpeed)*dt;
         }
         if (sprite && !still) {
@@ -3011,6 +3022,14 @@
     let weatherDay=null, pace=1;
     function update(state) {
       if (disposed) return;
+      if(trip&&state.life?.outfit){
+        const outfit=state.life.outfit;
+        if(character&&canvas.dataset.outfit!==outfit.look){
+          window.XiaomanCharacter.dress(character,outfit.look);
+          shadowDirty=true;
+        }
+        trip.setOutfit(outfit);
+      }
       const remaining=state.life?.fruit ?? 2;
       appleSets[0].visible=remaining>0;
       appleSets[1].visible=remaining>1;

@@ -98,8 +98,13 @@
   });
   const has=(o,k)=>Object.hasOwn(o,k);
   const boxDish=(all,kind)=>typeof kind==='string'&&kind!=='lemonade'&&has(all,kind);
+  const paces=Object.freeze({slow:.86,walk:1.3,fast:1.76,run:2.95,skip:1.86,wave:1.25,plane:2.62,start:1.3});
   function valid(data,all,day=1){
     if(!data||typeof data!=='object')return false;
+    if(has(data,'outfit')){
+      const o=data.outfit,choices=['a','b','c'];
+      if(!o||!choices.includes(o.look)||!choices.includes(o.style)||typeof o.action!=='string'||!has(paces,o.action))return false;
+    }
     if(Object.hasOwn(data,'notebook')){
       const notes=typeof module==='object'&&module.exports?require('./school/notebook.js'):root.XiaomanNotes;
       if(!notes.valid(data.notebook))return false;
@@ -159,6 +164,7 @@
     s.life=fresh(all);
     const l=s.life;
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
+    if(old.outfit)l.outfit=old.outfit;
     if(old.notebook)l.notebook=old.notebook;
     l.portions=old.portions;l.lunchBox=old.lunchBox;
     l.packedLunch=old.packedLunch;l.packedWater=old.packedWater;
@@ -333,7 +339,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
+  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

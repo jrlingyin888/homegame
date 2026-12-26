@@ -79,6 +79,49 @@
       byId('world-guide').textContent=guide()[1];return false;
     }
   }):null;
+  // Keep the previous four-speed preference when opening a pre-wardrobe save.
+  const paceKey='xiaoman.town.pace';
+  const moves={skip:'蹦蹦跳跳',wave:'招手走',plane:'小飞机',start:'起步停步'};
+  function outfit(){
+    if(!state.life.outfit){
+      const old=read(paceKey);
+      state.life.outfit={look:'b',style:'a',action:['slow','walk','fast','run'].includes(old)?old:'walk'};
+    }
+    return state.life.outfit;
+  }
+  function syncOutfit(){
+    if(!school)return;
+    const {look,action}=outfit();
+    window.XiaomanCharacter.look=look;
+    const control=byId('town-outfit');
+    control.toggleAttribute('data-special',!!moves[action]);
+    control.title='换装和走路动作'+(moves[action]?' · '+moves[action]:'');
+    for(const b of byId('town-pace').children)b.setAttribute('aria-pressed',String(action===b.dataset.pace));
+  }
+  function wear(selection){
+    syncSave();
+    state.life.outfit={...outfit(),...selection};
+    syncOutfit();
+    scene?.update(state);
+    if(!moves[selection.action])save(paceKey,selection.action);
+    const saved=persist();
+    if(moves[selection.action])byId('world-guide').textContent='选好「'+moves[selection.action]+'」啦！点地面试试，点顶部的步速就能换回走路。';
+    return saved;
+  }
+  if(school){
+    syncOutfit();
+    const wardrobe=window.makeWardrobe({read:()=>({...outfit()}),bag:school.bag,save:wear});
+    byId('town-outfit').onclick=()=>{
+      if(syncSave())render();
+      wardrobe.open();
+    };
+    byId('town-pace').onclick=event=>{
+      const button=event.target.closest('[data-pace]');
+      if(!button)return;
+      wear({action:button.dataset.pace});
+      byId('yard').focus({preventScroll:true});
+    };
+  }
   let audio=null, momentTimer=null;
   function feedback(type,value){
     const phrases={greet:value==='ginger'?'🐾 蹭蹭你的手':'🐾 慢慢眨眼睛',water:'💧 泥土湿润了',sow:'🌱 种子睡下了',harvest:'🧺 收成进篮啦',feed:'🌾 添好了水和谷子',collect:'🥚 放进篮子',buy:'🧺 放进篮子',sell:'👛 收到零钱',rest:game.rains(state)?'☂ 新的一天 · 春雨':'☀ 新的一天 · 晴',table:'🥢 三副碗筷',adopt:'🏡 欢迎回家',prep:state.cooking?'🍳 一起做饭':'🍽 上桌啦'};
@@ -443,6 +486,7 @@
     byId('moment').style.visibility=prefs.assisted?'visible':'hidden';
   }
   function render(){
+    syncOutfit();
     const prior=document.activeElement, panelFocus=byId('panel').contains(prior);
     const focusKey=panelFocus?prior.dataset.act:null;
     updateLife();
@@ -491,8 +535,8 @@
       '<div class="sound-options">'+toggles+'</div>'+
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
-      '<small id="file-status" role="status">'+(school?'导出包含小镇、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<small id="file-status" role="status">'+(school?'导出包含小镇、造型、走路动作、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」，可以分别挑造型和走姿，试试蹦跳、招手走和小飞机。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
