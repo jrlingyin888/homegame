@@ -49,7 +49,7 @@ window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMu
     const ridingOnCampus=()=>frame?.contentWindow?.ridingOnCampus?.()===true;
     frame.school={mode,routeState,collection,music:music(),setMusic,ring,leave,flat:document.body.classList.contains('picture-school'),
       provisions:()=>provisions(ridingOnCampus()),
-      packProvisions:(lunch,water)=>packProvisions(lunch,water,ridingOnCampus())};
+      packProvisions:(lunch,water,items)=>packProvisions(lunch,water,ridingOnCampus(),items)};
     if(source)frame.srcdoc=JSON.parse(source.textContent);
     else frame.src='school/frame.html';
     panel.showModal();

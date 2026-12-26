@@ -241,7 +241,7 @@ window.makeStudio=function(env,optionsForStudio){
   Packing.open({bag:bag(),day:store.day,packed:store.packed,draft:packDraft,provisions,onSeal(items){
    const lunch=items.includes('lunch')&&provisions.meals.length>0;
    const water=items.includes('water')&&provisions.cups>0;
-   if(!host.packProvisions(lunch,water))return false;
+   if(!host.packProvisions(lunch,water,items))return false;
    packDraft=null;store.packed=items;persist();
   },onDone(){
    populate();

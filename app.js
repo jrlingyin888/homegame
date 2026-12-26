@@ -61,13 +61,16 @@
       }
       return kit;
     },
-    packProvisions:(lunch,water,ridingOnCampus)=>{
+    packProvisions:(lunch,water,ridingOnCampus,items)=>{
       syncSave();
       const l=state.life;
       if((currentArea==='school'||ridingOnCampus)&&((lunch&&!l.packedLunch)||(water&&!l.packedWater)))return false;
       const keepCup=l.packedWater&&!l.flask&&l.cup;
       const code=window.SchoolLunch.code(lunch,water||keepCup);
-      return perform('schoolBag:'+code).ok;
+      if(!perform('schoolBag:'+code).ok)return false;
+      notebook().items=[...items];
+      persist();
+      return true;
     },
     music:()=>prefs.music,setMusic:on=>{prefs.music=on;interacted=true;storePrefs();updateMusic();},
     canPlay:()=>{
@@ -102,6 +105,7 @@
     const raw=JSON.stringify(state),ok=save(key,raw);
     if(ok)lastRaw=raw;
     byId('save-label').textContent=ok?'已自动保存 · 仅在本浏览器':'浏览器禁止保存，本次仍能玩到结尾';
+    return ok;
   }
   function syncSave(){
     const raw=read(key);
@@ -265,7 +269,9 @@
   const groups=Object.entries(areas);
   const needs=[['full','hunger','饱腹','table'],['water','water','饮水','flask'],['energy','energy','精神','bedroom'],['clean','clean','清洁','bath']];
   const districtNav=byId('districts');
-  districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+'<button data-tool="journeys">'+art('star')+'<span>生活</span></button><button data-tool="locations">'+art('map')+'<span>地图</span></button>';
+  districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+
+    (school?'<button data-tool="park" aria-label="开心乐园">'+art('park')+'<span>乐园</span></button>':'')+
+    '<button data-tool="journeys">'+art('star')+'<span>生活</span></button><button data-tool="locations">'+art('map')+'<span>地图</span></button>';
   byId('needs').innerHTML=needs.map(([k,icon,label,dest])=>'<button data-need="'+k+'" data-need-action="'+dest+'">'+art(icon)+'<span><b>'+label+'</b><i><em></em></i></span></button>').join('');
   for(const node of document.querySelectorAll('[data-art]'))node.innerHTML=art(node.dataset.art);
   let currentArea='',currentLevel=1,areaKey='',lastSky='';
@@ -573,11 +579,48 @@
   // Closing a routine invalidates its callbacks, including those of a cancelled gesture.
   let session=0;
   document.addEventListener('close',event=>{
-    if(event.target.id!=='routine'||event.target.open)return;
+    if(!['routine','lesson','park'].includes(event.target.id)||event.target.open)return;
     session++;
     updateCare(game.life.needs(state.life));
     if(byId('book').open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
   },true);
+  function notebook(){
+    return state.life.notebook||window.XiaomanNotes.get(state.life,collection.store().packed);
+  }
+  function readyToPlay(){
+    if(syncSave())render();
+    if(!school||!prefs.started||document.querySelector('dialog[open]'))return false;
+    if(!game.life.needs(state.life).length)return true;
+    byId('world-guide').textContent=guide()[1];return false;
+  }
+  function openLesson(subject){
+    if(!interactive()||!window.XiaomanNotes.subjects[world.current]?.includes(subject)||!readyToPlay())return;
+    const ticket=++session;
+    const started=scene?.performRoutine({id:'lesson',subject,items:[...notebook().items],
+      load:(sketch=false)=>notebook().subjects[sketch?'sketch':subject]||null,
+      save(page,sketch=false){
+        if(session!==ticket||!window.Stationery.valid(page))return false;
+        syncSave();
+        notebook().subjects[sketch?'sketch':subject]=JSON.parse(JSON.stringify(page));
+        return persist();
+      },
+      finish(){
+        if(session!==ticket)return;
+        const text=subject==='library'?'和同学在图书馆读了《一封寄给春天的信》。':
+          '和同学上了'+window.Stationery.subjects[subject].name+'课，作品留在了课堂本里。';
+        if(!state.memories.includes(text)){state.memories.push(text);persist();}
+      }
+    });
+    if(!started)byId('world-guide').textContent='小满还在准备，请稍后再选一次。';
+  }
+  function openPark(){
+    if(!readyToPlay())return;
+    const action={id:'park',read:()=>notebook(),score(id,points){
+      syncSave();window.XiaomanNotes.record(notebook(),id,points);return persist();
+    }};
+    if(prefs.picture||graphicsFailed)window.FunFair.open({friend:window.SchoolFriends.names[0],score:action.score,close(){}});
+    else if(!scene?.performRoutine(action))byId('world-guide').textContent='小满还在准备，请稍后再进乐园。';
+  }
   function openDesk(food){
     if(!inClass()||byId('routine')?.open)return;
     if(syncSave())render();
@@ -690,6 +733,7 @@
   }
   function tool(name){
     const dialog=byId('book');
+    if(name==='park'){dialog.close();openPark();return;}
     if(name==='studio'){school?.open('studio');return;}
     if(name==='desk'){openDesk();return;}
     if(name==='flask'||name==='boilWater'){
@@ -751,7 +795,7 @@
       const groups=locationGroups.map(([name,ids])=>'<section class="location-list"><h3>'+name+'</h3><div class="shelf">'+ids.filter(id=>world.labels[id]).map(id=>button('walk-'+id,world.symbols[id]+' '+world.labels[id])).join('')+'</div></section>');
       const inside=name==='rooms';
       const tabs='<div class="atlas-tabs">'+button('atlas','老街和校园',!inside)+button('rooms','教学楼里面',inside)+button('journeys','生活清单')+button('close','合上')+'</div>';
-      const quick='<div class="outings-row">'+album.outings.map(id=>button('walk-'+id,world.symbols[id]+world.labels[id])).join('')+'</div>';
+      const quick='<div class="outings-row">'+(inside?button('walk-library','📚 图书馆'):'')+(school?button('park','🎡 开心乐园'):'')+album.outings.map(id=>button('walk-'+id,world.symbols[id]+world.labels[id])).join('')+'</div>';
       book('地点导航 · 点图中的名字就能出发',inside?'春芽小学 · 教学楼':'小满想去哪儿？',tabs+album.map(inside,world.labels)+quick+'<div class="all-places">'+groups.join('')+'</div>');
     }
     else if(name.startsWith('walk-')){
@@ -771,7 +815,8 @@
   }
   document.addEventListener('click',event=>{
     const control=event.target.closest('button');if(!control||control.disabled)return;
-    if(control.dataset.area)jumpArea(control.dataset.area);
+    if(control.dataset.lesson)openLesson(control.dataset.lesson);
+    else if(control.dataset.area)jumpArea(control.dataset.area);
     else if(control.dataset.visit)visit(control.dataset.visit);
     else if(control.dataset.level)chooseLevel(Number(control.dataset.level));
     else if(control.dataset.needAction){

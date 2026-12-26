@@ -92,6 +92,10 @@
   const boxDish=(all,kind)=>typeof kind==='string'&&kind!=='lemonade'&&has(all,kind);
   function valid(data,all,day=1){
     if(!data||typeof data!=='object')return false;
+    if(Object.hasOwn(data,'notebook')){
+      const notes=typeof module==='object'&&module.exports?require('./school/notebook.js'):root.XiaomanNotes;
+      if(!notes.valid(data.notebook))return false;
+    }
     const count=x=>Number.isSafeInteger(x)&&x>=0;
     return ['minute','eaten','glasses','spent','earned','fruit','dryAt'].every(k=>count(data[k]))
       &&data.minute>=450&&data.minute<=1320&&data.fruit<=2
@@ -147,6 +151,7 @@
     s.life=fresh(all);
     const l=s.life;
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
+    if(old.notebook)l.notebook=old.notebook;
     l.portions=old.portions;l.lunchBox=old.lunchBox;
     l.packedLunch=old.packedLunch;l.packedWater=old.packedWater;
     if(l.lunchBox.length||Object.values(l.portions).some(Boolean))record(s,'昨晚的饭菜已由家人冷藏，吃前一起热好');

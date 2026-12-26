@@ -1,0 +1,73 @@
+#fair-game{
+  --pine:#185d54;--jam:#bb423c;--cream:#fff9e9;--tan:#ecd4ae;--ink:#4b382f;
+  width:min(970px,97vw);max-width:100vw;max-height:97vh;max-height:97dvh;padding:0;margin:auto;
+  background:#fff6dc;color:var(--ink);border:4px solid #fffdf0;border-radius:25px;
+  box-shadow:0 20px 65px #25423155;overflow:auto;overscroll-behavior:contain;
+  font:650 clamp(14px,1.3vw,18px)/1.45 'PingFang SC','Microsoft YaHei',sans-serif;
+}
+#fair-game::backdrop{background:#1b3e41aa;backdrop-filter:blur(3px)}
+#fair-game *,#fair-game *:before{box-sizing:border-box}
+#fair-game [hidden]{display:none!important}
+#fair-game button{display:flex;flex:none;gap:.36em;align-items:center;justify-content:center;color:var(--pine);
+  font:inherit;letter-spacing:.03em;background:var(--cream);border:1px solid #cdbb9a;border-radius:30px;
+  cursor:pointer;padding:.49em 1.07em;min-height:2.6em;box-shadow:0 3px #ae7b4324;touch-action:manipulation}
+#fair-game button:active{transform:translateY(2px);box-shadow:none}
+#fair-game button:focus-visible,#fair-game canvas:focus-visible{outline:3px solid #167872;outline-offset:-4px}
+#fair-game .fair-banner{background:repeating-linear-gradient(to right,#e35f4a 0 6.25%,#ffdb98 6.25% 12.5%);height:12px}
+#fair-game header,#fair-game footer,#fair-game .fair-score{display:flex;gap:.73em;align-items:center;justify-content:space-between}
+#fair-game header{padding:.85em 1.18em .72em}
+#fair-game .fair-brand{display:flex;align-items:center;gap:.62em;min-width:0}
+#fair-game .fair-brand svg{flex:none;width:3.34em;height:3.34em;margin:0}
+#fair-game .fair-brand strong{display:block;color:var(--pine);font-size:1.56em;line-height:1.3;letter-spacing:.05em}
+#fair-game .fair-brand small{font-size:.86em;color:#8a4d33;display:block}
+#fair-game main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;padding:.6em 1.27em 1.43em}
+#fair-game main button{position:relative;display:grid;grid-template-columns:1fr;min-width:0;padding:.28em .28em .53em;background:#fffdf3;overflow:hidden;border-radius:1.16em;border-color:var(--tan);gap:.34em;box-shadow:0 4px 0 #efcf99}
+#fair-game main img{display:block;width:100%;height:auto;aspect-ratio:18/11;border-radius:.9em}
+#fair-game main b{font-size:1.15em}
+#fair-game main small{position:absolute;right:.51em;top:.52em;color:white;border-radius:2em;background:#1f7169;padding:.23em .75em;box-shadow:0 2px 7px #1233}
+#fair-game section{display:block;padding:0 1em .85em}
+#fair-game .fair-score{padding:.45em .85em;background:#216660;border-radius:1.3em 1.3em 0 0;color:#fffcdf;line-height:1.6}
+#fair-game .fair-score output{font:inherit;color:#ffdf75;font-size:1.17em;font-weight:800}
+#fair-game .fair-score span{margin-right:auto}
+#fair-game .fair-score button{background:#fff3c5;color:#3f5544;border:0;font-size:.87em;padding:.29em .97em;min-height:2.2em}
+#fair-game .fair-board{display:block;position:relative;width:100%;max-width:min(100%,calc((96dvh - 12.5em)*1.635));min-width:min(100%,335px);margin:auto;border-radius:1.3em;overflow:hidden;box-shadow:0 3px 0 #60331826}
+#fair-game #fair-canvas{display:block;width:100%;height:auto;aspect-ratio:18/11;touch-action:none;cursor:crosshair;outline:0;-webkit-user-select:none;user-select:none}
+#fair-game .fair-result{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:.42em;background:#194144ab;color:white;backdrop-filter:blur(3px);text-shadow:0 2px #1223;font-size:1.03em}
+#fair-game .fair-result strong{font-size:1.7em;color:#fff6b8;letter-spacing:.048em}
+#fair-game .fair-result button{margin-top:.43em;background:#ffdf77;color:#603922;border:0;box-shadow:0 4px 0 #d39a43;font-size:1.08em;padding-inline:1.68em}
+#fair-game .fair-result span{font-size:1.2em}
+#fair-game footer{padding-top:.82em;justify-content:center}
+#fair-game footer span{flex:1;min-width:0;text-align:center}
+#fair-game footer button:first-child{background:#e9f4db;border-color:#b5cfaa}
+#fair-game footer button:last-child{color:var(--jam)}
+@media (hover:hover){
+ #fair-game button:hover{border-color:#1d7362;background:#eff9d6}
+ #fair-game main button:hover img{filter:saturate(1.21)}
+}
+@media(max-width:640px){
+ #fair-game{border-radius:18px;font-size:clamp(13px,3.65vw,17px)}
+ #fair-game main{grid-template-columns:repeat(2,minmax(0,1fr));gap:.72em;padding:.44em .7em 1em}
+ #fair-game header{padding:.69em}
+ #fair-game .fair-brand svg{width:2.53em;height:2.53em}
+ #fair-game .fair-brand strong{font-size:1.32em}
+ #fair-game button{padding:.45em .8em}
+ #fair-game section{padding:0 .36em .66em}
+ #fair-game .fair-board{border-radius:.76em}
+ #fair-game .fair-score{border-radius:.76em .76em 0 0;padding:.46em .63em}
+ #fair-game footer{display:grid;grid-template-columns:1fr 1fr;gap:.65em;padding:.78em .55em .12em}
+ #fair-game footer span{grid-row:1;grid-column:1/-1}
+ #fair-game .fair-result{font-size:.91em}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #fair-game{font-size:13px;width:min(870px,98vw);border-radius:18px}
+ #fair-game .fair-banner{height:5px}
+ #fair-game header{padding:.35em .72em}
+ #fair-game .fair-brand strong{font-size:1.33em}
+ #fair-game .fair-brand small,#fair-game .fair-brand svg{display:none}
+ #fair-game section{display:flex;gap:.9em;padding:0 .63em .25em;align-items:center;justify-content:center}
+ #fair-game .fair-board{max-width:calc((96dvh - 7.85em)*1.635);min-width:min(55%,260px);margin:0}
+ #fair-game footer{display:flex;flex-direction:column;max-width:13em;padding:.41em;gap:1em}
+ #fair-game footer span{order:-1;flex:none}
+ #fair-game footer button{width:100%}
+ #fair-game main{grid-template-columns:repeat(3,minmax(0,1fr));gap:.62em;max-width:calc((96dvh - 11.5em)*2.45);min-width:370px;margin:auto}
+}
