@@ -16,7 +16,7 @@ const limit=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 const near=(a,b,r)=>Math.hypot(a.x-b.x,a.y-b.y)<r;
 const pick=n=>Math.floor(Math.random()*n);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-function open({id,friend,score,close}={}){
+function open({id,friend,score,close,canStart}={}){
   if(document.getElementById('fair-game')?.open)return;
   const dialog=document.createElement('dialog');
   dialog.id='fair-game';dialog.setAttribute('aria-labelledby','fair-title');
@@ -433,6 +433,11 @@ function open({id,friend,score,close}={}){
   function start(id){
     const spec=booths.find(row=>row[0]===id);
     if(!spec)return select();
+    // The menu is always open to visitors, including the picture-view park.
+    if(canStart&&!canStart(spec[1],()=>dialog.close())){
+      if(!menu.children.length)select();
+      return;
+    }
     clear();game=make(id);menu.hidden=true;stage.hidden=false;
     dialog.dataset.booth=id;dialog.dataset.phase='playing';
     title.textContent=spec[1];sub.textContent=partner?partner+'说「'+spec[3]+'」':'小满的嘉年华';

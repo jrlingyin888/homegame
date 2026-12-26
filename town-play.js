@@ -45,7 +45,9 @@
       case 'table':{
         title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
 
-        if(l.clean>60&&l.full<95&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n))copy='还没有做好的饭菜。到灶台选香米饭，淘米、煮饭，再端上来。';
+        if(l.clean>60&&l.full<95&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
+          copy=rules.mealReady(s)?'点下面的食物就能吃。水果和番茄洗干净就可以直接吃。':'到灶台选香米饭，米缸里有米，不用花零钱。';
+        }
         if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
         go('kitchen');
         if(l.clean>60)add('wash','洗洗手');
@@ -132,7 +134,7 @@
           const disabled=dirty||full&&kind!=='lemonade';
           return '<section class="tasting">'+picture+'<b>'+rules.recipes[kind].name+' · '+n+' 份</b><div>'+[1,2].filter(i=>i<=n).map(i=>plate(i===1?'尝一份':'来两份','','taste:'+kind+':'+i,disabled)).join('')+'</div></section>';
         }).join('');
-        const snacks=['bread','apple','milk'].map(k=>{
+        const snacks=Object.keys(life.snacks).map(k=>{
           const count=rules.available(s,k);
           if(!count)return '';
           return plate(rules.names[k]+' × '+count,art(k),'taste:'+k+':1',dirty||full&&k!=='milk');

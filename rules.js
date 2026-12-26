@@ -61,6 +61,14 @@
   function available(state,item) {
     return ingredientSources(state,item).reduce((total,source)=>total+source[item],0);
   }
+  const mealReady=s=>s.life.lunchBox.length>0||Object.keys(life.snacks).some(item=>available(s,item)>0)
+    ||Object.entries(s.life.portions).some(([kind,n])=>kind!=='lemonade'&&n>0);
+  function canCook(s,kind){
+    const recipe=recipes[kind];
+    return !s.cooking&&s.age>=recipe.age&&(kind!=='saltChicken'||s.table)
+      &&(kind!=='lemonade'||s.life.flask>0&&!s.life.packedWater)
+      &&Object.entries(recipe.needs).every(([item,n])=>available(s,item)>=n);
+  }
   function memory(state,text) {
     if (!state.memories.includes(text)) state.memories.push(text);
   }
@@ -248,7 +256,7 @@
         message=result.message;break;
       }
       default:{
-        const reply=life.act(state,type,value,slot,{names,recipes,rains,memory,available,ingredientSources});
+        const reply=life.act(state,type,value,slot,{names,recipes,rains,memory,ingredientSources});
         if(!reply.ok)return no(reply.message);
         message=reply.message;
       }
@@ -287,7 +295,9 @@
       for(const key of ['kettle','flask','cup'])if(!has(state.life,key))state.life[key]=key==='cup'?false:0;
       if(!has(state.life,'lunchBox'))state.life.lunchBox=[];
       for(const key of ['packedLunch','packedWater'])if(!has(state.life,key))state.life[key]=false;
-      if(!has(state.life.portions,'plainRice'))state.life.portions.plainRice=0;
+      for(const key of ['plainRice',...Object.values(life.simpleMeals)]){
+        if(!has(state.life.portions,key))state.life.portions[key]=0;
+      }
       for(const [inv,items] of [[state.bag,life.names],[state.stores?.fridge,life.stores.fridge],[state.stores?.pantry,life.stores.pantry],[state.meals,life.recipes]]){
         if(inv)for(const k of Object.keys(items))if(!has(inv,k))inv[k]=0;
       }
@@ -330,7 +340,7 @@
     if(state)state.tick=now;
     return state;
   }
-  const api = {life,journeys,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available};
+  const api = {life,journeys,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available,mealReady,canCook};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.YardRules=api;
 })(globalThis);

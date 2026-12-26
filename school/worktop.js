@@ -156,8 +156,7 @@ window.makeWorktop=function(T,o){
       right=rel(o.spoon,0,.255,0);
       if(amount<.68)dish(food,3,point.clone().add(v(0,.018,0)).toArray(),.26);
     }else if(t.kind==='mix'||t.kind==='squeeze'){
-      const lemon=food==='lemonade',dry=['saltChicken','colaWing'].includes(food);
-      const water=id==='washFood'&&!dry;
+      const lemon=food==='lemonade',water=t.water;
       workSurface(.957);
       if(water)put(o.tap,[0,.961,.306]);
       if(t.pan){
@@ -182,8 +181,8 @@ window.makeWorktop=function(T,o){
         right=rel(spat,0,t.pan?.275:.237,0);
         left=v(t.pan?.218:.159,1.111,.377);
         if(id==='fry')fry(t,tip,middle,dt);
-        else if(food==='tomatoEgg'||dry&&water===false&&!t.pan){
-          put(food==='tomatoEgg'?o.eggMix:o.seasoning,middle.toArray(),0,0,t.effort*6);
+        else if(food==='tomatoEgg'||id==='washFood'&&!water){
+          put(food==='tomatoEgg'||food==='omelette'?o.eggMix:o.seasoning,middle.toArray(),0,0,t.effort*6);
         }else{
           const dishMesh=dish(water?'plainRice':food,0,middle.toArray(),lemon?.44:.93);
           dishMesh.rotation.y=t.effort*4;dishMesh.position.x+=diff*.159;

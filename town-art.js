@@ -141,6 +141,23 @@
     line('M20 23l3 -2M29 16l2 1M37 23l2 -2M28 26l2 1M44 17h1', '#dabc8d', 2.4)
   );
 
+  art.lemon=shadow(17)+turn(-30,32,32,
+    shape('M9 27Q15 12 32 13Q50 12 55 27Q64 32 55 37Q49 52 32 51Q14 52 9 37Q0 32 9 27Z','#ffda48')+
+    line('M16 28Q22 18 35 19',light,4)+dot(42,38,2,'#eba62d')+dot(47,33,1.6,'#eba62d'))+
+    shape('M33 19Q32 6 17 7Q19 20 33 19Z','#70ac56',2.6);
+  art.tomato=shadow(19)+oval(32,35,25,22,'#fa5946',3.2)+line('M15 32Q16 26 21 25',light,4)+
+    shape('M31 15Q27 8 17 10L24 16L14 21Q24 23 30 20L36 26L37 20L50 19L40 14L46 7Q35 8 31 15Z','#70ac56',2.5);
+  for(const [dish,[base,top]] of Object.entries({
+    omelette:['#ffc22b','#ffea85'],warmTomato:['#ef543d','#ff9069'],braisedRadish:['#d69255','#ffdc9b'],
+    carrotSlices:['#ed7127','#ffac42'],braisedEggplant:['#864378','#d79763'],panFish:['#db8c43','#ffe7b3']
+  })){
+    const pieces=[[20,27,-25],[33,24,8],[45,27,27],[26,31,15],[39,31,-16]];
+    art[dish]=steam+bowl('#91d0ba','#58a797',line('M16 42l4 4M27 44l2 4M39 44l-2 4',light,2.7),
+      oval(32,30,22,6,base)+pieces.map(([x,y,a])=>turn(a,x,y,
+        oval(x,y,8,5.6,base,1.8)+oval(x,y-1,6,3.3,top))).join('')+
+      oval(29,20,7,3,'#8ac65a',1.7,30)+oval(39,18,7,3,'#80b750',1.7,-40));
+  }
+
   // Status and tools
   art.time =
     shape('M26 11Q32 -5 38 11Q40 13 44 11Q58 6 53 20Q51 24 53 26Q69 32 53 38Q51 40 53 44Q58 58 44 53Q40 51 38 53Q32 69 26 53Q24 51 20 53Q6 58 11 44Q13 40 11 38Q-5 32 11 26Q13 24 11 20Q6 6 20 11Q24 13 26 11Z', '#ffb83e', 3.1) +

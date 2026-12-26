@@ -339,8 +339,19 @@ button.soil-mark[data-filled="false"]::before { outline: 2px dashed #ffe6aa; }
 }
 .store-row strong, .store-row small { grid-column: 1; }
 .store-row small { color: var(--muted); font-size: .74rem; }
-.store-row button { grid-row: 1 / 3; grid-column: 2; min-width: 44px; min-height: 44px; padding: 4px; }
-.store-row button:last-child { grid-column: 3; }
+.store-row > button { grid-row: 1 / 3; grid-column: 2; min-width: 44px; min-height: 44px; padding: 4px; }
+.store-row > button + button { grid-column: 3; }
+.store-tools, .kitchen-help, .bag-item {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.store-tools {grid-column:1/-1;padding:6px 0}
+.store-caption {color:#286959;margin-top:6px;font-size:14px}
+.kitchen-help {background:#e5f1da;border:1px solid #c4d8b3;color:#245e49;border-radius:16px;padding:10px;margin:4px 0 10px}
+.kitchen-help b {width:100%;font-size:14px}
+.store-tools button,.kitchen-help button {flex:1 0 auto;min-height:44px;font-size:14px;color:#fffdf1;background:#286959;border:1px solid #285e4e;padding:7px;border-radius:12px}
+.store-tools button[data-world-action^="prepare"],.kitchen-help [data-world-action="meal:plainRice"] {color:#734011;background:#ffe5a2;border-color:#e1bb70}
+#book-body .shelf:has(.bag-item){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.bag-item {padding:6px 0;border-bottom:1px solid #e3d9c5}
+.bag-item b {margin-right:auto}
+.bag-item button {font-size:14px;min-height:44px;padding:6px 12px}
 
 #world-choices {
   display: grid;
