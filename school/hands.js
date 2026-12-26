@@ -33,14 +33,14 @@
       const x=id==='eatBox'?(desk?box[0]:0)+(slot?.106:-.106):0;
       return setup('bite',[x,desk?deskTop+.157:1.133,desk?box[2]:.357],mouth,'把这一口送到小满嘴边');
     }
-    const lemon=food==='lemonade',dry=['colaWing','saltChicken'].includes(food);
+    const lemon=food==='lemonade',dry=['colaWing','saltChicken','panFish','omelette'].includes(food);
     if(id==='stir'&&lemon)return setup('squeeze',[0,1.348,.38],null,'按住柠檬，挤出果汁');
     if(id==='washFood'||id==='stir'||id==='fry'||id==='serveFood'&&lemon){
-      const wash=id==='washFood',fruit=wash&&['stew','gardenRice','lemonade','tomatoEgg'].includes(food);
+      const wash=id==='washFood',fruit=wash&&['stew','gardenRice','lemonade','tomatoEgg','carrotSlices','warmTomato','braisedRadish','braisedEggplant'].includes(food);
       const pan=id==='fry'||id==='stir'&&food!=='tomatoEgg';
       const hint=fruit?'拿起食材，在水下转动搓洗':pan?'握住锅铲，在锅里兜圈或来回翻炒':
         wash&&!dry?'在碗里打圈淘洗大米':lemon?'握住小勺，搅匀柠檬水':'用勺子在碗里打圈搅拌';
-      t.fruit=fruit;t.pan=pan;t.work=pan?1.05:.77;
+      t.fruit=fruit;t.pan=pan;t.water=wash&&!dry;t.work=pan?1.05:.77;
       return setup('mix',fruit?[0,1.24,.38]:[-.139,1.35,.381],null,hint);
     }
     const pack=id==='packMeal';

@@ -18,9 +18,10 @@ window.KitchenMoves=(()=>{
     const recipe=window.YardRules.recipes[food];
     const title=id==='drink'&&food?(food==='milk'?'喝牛奶':'喝柠檬水'):type==='prep'?recipe.name+' · '+(
       id==='stir'&&food==='plainRice'?'和大人一起煮饭':id==='washFood'&&food==='plainRice'?'淘洗大米':
-      id==='washFood'&&['saltChicken','colaWing'].includes(food)?'拌好调味料':
+      id==='washFood'&&food==='omelette'?'搅匀蛋液':
+      id==='washFood'&&['saltChicken','colaWing','panFish'].includes(food)?'拌好调味料':
       id==='stir'&&food==='tomatoEgg'?'搅匀蛋液':id==='stir'&&food==='lemonade'?'挤出柠檬汁':
-      id==='serveFood'&&food==='lemonade'?'搅匀柠檬水':labels[id]):labels[id];
+      id==='serveFood'&&food==='lemonade'?'搅匀柠檬水':labels[id]):id==='eat'?('吃'+(recipe?.name||window.YardRules.names[food]||'午餐')):labels[id];
     return {id,title,food,portions:l.lunchBox.slice(),cups:l.flask,stove:type==='prep'||['fillKettle','boil','fillFlask'].includes(type)};
   }
   function create({T,model,tools,expression}){

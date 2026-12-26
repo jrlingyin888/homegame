@@ -51,7 +51,8 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
   const ingredients={};
   for(const [kind,tint,w,h] of [
     ['tomatoEgg','#ff5139',.086,.073],['stew','#fff5dc',.058,.10],
-    ['gardenRice','#8654a6',.054,.115],['lemonade','#ffdb3f',.065,.081]
+    ['gardenRice','#8654a6',.054,.115],['lemonade','#ffdb3f',.065,.081],
+    ['carrotSlices','#ff923d',.048,.112]
   ]){
     const fruit=ingredients[kind]=group();
     oval(fruit,0,0,0,w,h,w,tint);
@@ -66,6 +67,9 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
       leaf.rotation.set(kind==='stew'?-.78:.22,angle,0,'YXZ');
     }
   }
+  ingredients.warmTomato=ingredients.tomatoEgg;
+  ingredients.braisedEggplant=ingredients.gardenRice;
+  ingredients.braisedRadish=ingredients.stew;
   const eggMix=group(),seasoning=group();
   cyl(eggMix,0,0,0,.147,.145,.012,'#f5af1e',24);
   for(let i=0;i<8;i++){
@@ -97,10 +101,17 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
     return chunk;
   });
   const dishes={};
-  for(const food of ['plainRice','tomatoEgg','colaWing','saltChicken','soup','stew','gardenRice','lemonade','apple','bread','milk','lunch']){
+  const palettes={
+    plainRice:['#fffaed','#fffcf4'],tomatoEgg:['#e5482c','#ffd33d','#f57f3a'],colaWing:['#ae572a','#db8b39'],
+    saltChicken:['#efc668','#ffdd90'],soup:['#fff9d2','#f5843d',green],stew:['#fff5ce','#ee9a56',green],
+    gardenRice:['#7c4879',green,'#fff7e0'],lemonade:[gold,'#fff8bc'],apple:['#e94634','#fff1c7'],bread:['#cd8346','#fdc379'],
+    milk:['#fff7dc'],lunch:['#fff7d5','#e94d35',green,gold],lemon:[gold,'#fff2aa'],tomato:['#f54c35','#ff8571'],
+    omelette:['#f3a92b','#ffe066','#ffcb3d'],carrotSlices:['#eb6828','#ffab36'],warmTomato:['#dc4737','#f76e42'],
+    braisedRadish:['#daa26a','#ffdf9a'],braisedEggplant:['#744178','#c38761','#9c5483'],panFish:['#ce8446','#fff1ca','#eab765']
+  };
+  for(const [food,colours] of Object.entries(palettes)){
     const bowl=group();
     const rice=['plainRice','soup','gardenRice','lunch'].includes(food);
-    const colours=({plainRice:['#fffaed','#fffcf4'],tomatoEgg:['#e5482c','#ffd33d','#f57f3a'],colaWing:['#ae572a','#db8b39'],saltChicken:['#efc668','#ffdd90'],soup:['#fff9d2','#f5843d',green],stew:['#fff5ce','#ee9a56',green],gardenRice:['#7c4879',green,'#fff7e0'],lemonade:[gold,'#fff8bc'],apple:['#e94634'],bread:['#cd8346','#fdc379'],milk:['#fff7dc'],lunch:['#fff7d5','#e94d35',green,gold]})[food];
     oval(bowl,0,0,0,.126,.045,.122,colours[0]);
     for(let i=0;i<(rice?31:15);i++){
       const phi=2.39996*i,r=.112*Math.sqrt(i/(rice?31:15));
@@ -108,7 +119,7 @@ window.makeKitchenTools=function({T,figure,piece,oval,cyl,box,twig,lathe,bake,sh
         rice?.022:.036,rice?.013:.027,rice?.035:.049,colours[i%colours.length],true);
       p.rotation.y=phi;
     }
-    if(!['milk','lemonade','apple','bread','plainRice'].includes(food)){
+    if(!['milk','lemonade','apple','tomato','lemon','bread','plainRice'].includes(food)){
       for(const s of [-1,1])oval(bowl,s*.022,.075,0,.035,.007,.014,green).rotation.z=s*.31;
     }
     dishes[food]=bowl;

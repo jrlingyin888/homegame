@@ -13,12 +13,20 @@
     fruit:'苹果在树上长大。自家果树上也有苹果，去看看熟了没有。',
     fish:'这是养鱼塘送来的鱼。鱼要由大人处理、做熟、挑好刺，才能端上桌。'
   };
+  const snacks={apple:22,lemon:8,tomato:14,bread:25,milk:14};
+  const simpleMeals={egg:'omelette',tomato:'warmTomato',radish:'braisedRadish',carrot:'carrotSlices',eggplant:'braisedEggplant',fish:'panFish'};
   const recipes={
     plainRice:{name:'香米饭',age:6,needs:{},steps:['从家里的米缸舀一碗米，淘洗干净','加好水，请大人帮忙煮饭','把热腾腾的米饭盛到碗里']},
     soup:{name:'田园菜粥',age:6,needs:{rice:1,carrot:1},steps:['把米放进碗里淘洗','把洗好的胡萝卜交给大人切丁煮粥','盛一碗热乎乎的菜粥']},
     stew:{name:'萝卜鲜鱼汤',age:6,needs:{radish:1,fish:1},steps:['洗净萝卜，请大人切块','请大人处理鲜鱼、煮汤、挑刺','把鱼汤盛进小碗']},
     gardenRice:{name:'茄子盖饭',age:6,needs:{eggplant:1,rice:1},steps:['把茄子洗干净，交给大人切块','和大人一起煮饭、烧茄子','把香喷喷的茄子盖在米饭上']},
-    lemonade:{name:'柠檬水',age:6,needs:{lemon:1},steps:['洗一洗柠檬','请大人切开，把果汁挤进杯里','加上凉白开，搅一搅']}
+    lemonade:{name:'柠檬水',age:6,needs:{lemon:1},steps:['洗一洗柠檬','请大人切开，把果汁挤进杯里','加上凉白开，搅一搅']},
+    omelette:{name:'金黄炒蛋',age:6,needs:{egg:1},steps:['把鸡蛋打进碗里，搅匀蛋液','和大人一起把蛋液炒熟','把金黄的鸡蛋盛上桌']},
+    warmTomato:{name:'清炒番茄',age:6,needs:{tomato:1},steps:['洗净番茄，请大人切块','和大人一起翻炒，等番茄出汁','连着汤汁盛进盘里']},
+    braisedRadish:{name:'酱烧萝卜',age:6,needs:{radish:1},steps:['洗净萝卜，请大人切块','和大人一起加酱汁翻炒，焖到软糯','盛起软软的萝卜块']},
+    carrotSlices:{name:'清炒胡萝卜',age:6,needs:{carrot:1},steps:['冲洗胡萝卜，请大人切成薄片','和大人一起炒熟胡萝卜片','把橙色的小圆片盛进盘里']},
+    braisedEggplant:{name:'家常烧茄子',age:6,needs:{eggplant:1},steps:['洗净茄子，请大人切块','和大人一起把茄子炒软焖熟','把香软的茄子盛上桌']},
+    panFish:{name:'香煎鱼片',age:6,needs:{fish:1},steps:['大人处理鲜鱼、去刺，小满拌好调料','和大人一起把鱼片两面煎熟','请大人再检查鱼刺，一起摆盘']}
   };
   const orders=[
     ['早餐店的阿姨','明早烤苹果派，想要两个苹果。',{apple:2},3],
@@ -67,7 +75,7 @@
   const limits={full:18,water:26,energy:25};
   const careNames={full:'吃饭',water:'喝水',energy:'休息'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
-  const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','table','cook','prep','eat',
+  const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
     'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
@@ -171,7 +179,7 @@
       memory(s,'生日 · 门框上又多了一条身高线。今年我 '+s.age+' 岁啦。');
     }
   }
-  function act(s,type,value,slot,{names,recipes,rains,memory,available,ingredientSources}){
+  function act(s,type,value,slot,{names,recipes,rains,memory,ingredientSources}){
     const l=s.life,ok=message=>({ok:true,state:s,message}),no=message=>({ok:false,message});
     const note=line=>{record(s,line);return ok(line+'。');};
     switch(type){
@@ -230,15 +238,18 @@
       case 'eatBox':
       case 'eat':{
         if(typeof value!=='string')return no('先选一道菜吧。');
-        const dish=has(recipes,value),n=slot??1,boxed=type==='eatBox';
-        const snack={apple:15,bread:25,milk:14,lunch:36};
-        if(!dish&&!has(snack,value)||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
+        const dish=has(recipes,value),boxed=type==='eatBox';
+        // A fruit picked from a particular shelf must not use up another shelf's stock.
+        const direct=!boxed&&has(snacks,value)&&['fridge','pantry','bag'].includes(slot);
+        const n=direct?1:slot??1;
+        if(!dish&&!has(snacks,value)&&value!=='lunch'||![1,2].includes(n)||(!dish&&n!==1))return no('这份要先请大人做熟。');
+        const source=direct?(slot==='bag'?s.bag:s.stores[slot]):ingredientSources(s,value).find(src=>src[value]>0);
         const drink=value==='lemonade'||value==='milk';
         if(boxed){
           if(n!==1||!l.lunchBox.includes(value))return no('从饭盒里选一份饭菜吧。');
         }else{
           if(value==='lunch'&&!s.journal.lunch)return no('先把班级菜圃的番茄送到食堂吧。');
-          if(dish?l.portions[value]<n:value!=='lunch'&&!available(s,value))return no('这一份还没准备好。');
+          if(dish?l.portions[value]<n:value!=='lunch'&&!source?.[value])return no('这一份还没准备好。');
         }
         if(!drink&&l.full>=95)return no('肚子已经舒服了，留着等饿了再吃。');
         if(drink&&l.water>=98&&l.full>=95)return no('可以把这杯留到等会儿。');
@@ -247,12 +258,12 @@
           l.lunchBox.splice(l.lunchBox.indexOf(value),1);
           if(!l.lunchBox.length)l.packedLunch=false;
         }else if(dish)l.portions[value]-=n;
-        else if(value!=='lunch')ingredientSources(s,value).find(src=>src[value]>0)[value]--;
+        else if(value!=='lunch')source[value]--;
         const title=dish?recipes[value].name:value==='lunch'?'班级番茄炒蛋饭':names[value];
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
         const low=needs(l);
         pass(s,10*n);
-        l.full=cap(l.full+(dish?(drink?3:29):snack[value])*n);
+        l.full=cap(l.full+(dish?(drink?3:29):value==='lunch'?36:snacks[value])*n);
         if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','apple'].includes(value)?10:0)*n);
         if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
         if(value==='lunch')s.journal.lunch=0;
@@ -322,7 +333,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={pass,record,names,prices,sale,stalls,origins,recipes,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
+  const api={pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

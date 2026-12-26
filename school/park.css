@@ -1,6 +1,26 @@
 .class-door{display:flex;gap:6px;padding:2px 0 9px;flex-wrap:wrap}
 .class-door button{border:1px solid #f2dcad;background:#fff6dc;flex:1 1 auto;padding:6px 9px;min-height:42px;border-radius:16px;font-size:14px}
 .class-door [data-lesson]{color:#fffef2;background:#286959;border-color:#24614d}
+#routes button[data-tool=classes],.class-door button[data-tool=classes]{color:#693c10;background:#ffcf65;border:2px solid #fff3bc;font-weight:900;box-shadow:0 2px 0 #ad682c,0 4px 10px #713e1926}
+.class-door button[data-tool=classes]{flex:1 0 100%;margin-bottom:3px;font-size:15px}
+.course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.course-grid button{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:start;column-gap:9px;padding:12px 10px;border:1px solid #b6dcc7;background:#e6f6eb;border-radius:18px;color:#265b4d}
+.course-grid button:nth-child(3n+2){background:#fff0c8;border-color:#f2d691;color:#744826}
+.course-grid button:nth-child(3n){background:#eaf0ff;border-color:#c0d3ef;color:#354d73}
+.course-grid button:hover{border-color:currentColor}
+.course-grid span{font-size:1.6rem;grid-row:span 2}
+.course-grid small{font-size:12px;font-weight:500}
+#activity-needs{width:min(24rem,calc(100vw - 28px));text-align:center}
+#activity-needs h2{margin:8px 0;color:#784521}
+#activity-choices{display:grid;gap:10px}
+#activity-choices button{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#ffedc7;border:1px solid #e8c58b;border-radius:20px;color:#733c1e;text-align:start}
+#activity-choices b{font-size:24px;margin-left:auto}
+#activity-choices [data-help=water]{background:#e2f3ff;border-color:#acd6ed;color:#235b7b}
+#activity-needs [data-continue]{margin-top:16px;width:100%;background:#286959;color:white;border-radius:20px;min-height:44px}
+@media(max-width:410px){
+  .course-grid button{padding:9px 4px;text-align:center;grid-template-columns:1fr}
+  .course-grid span{grid-row:auto}
+}
 @media(min-width:901px) and (max-width:1310px){
   #districts{gap:4px}
   #districts button{padding:5px clamp(3px,calc(3vw - 26px),13px);min-inline-size:0}

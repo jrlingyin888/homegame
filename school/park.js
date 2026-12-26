@@ -175,7 +175,9 @@ window.makeHappyPark=function makeHappyPark(env){
   }
   function fair(id){
     stopControls();map.hidden=true;s.fair=true;
-    window.FunFair.open({id,friend:names[friend],score:s.action.score,close(){
+    window.FunFair.open({id,friend:names[friend],score:s.action.score,
+      canStart:(name,leaveFair)=>s.action.canStart(name,()=>{leaveFair();close();}),
+      close(){
       if(!s)return;
       s.fair=false;s.last=null;syncPassport();
     }});
@@ -232,6 +234,10 @@ window.makeHappyPark=function makeHappyPark(env){
   }
   function board(r){
     if(!r||s.ride)return;
+    if(!s.action.canStart(r.name,close)){
+      stopControls();s.goal=null;
+      return;
+    }
     map.hidden=true;place(r);steps.reset();
     const model=mount(r),[left,right]=model.seats;
     left.add(figure);figure.position.set(0,-.231,.205);figure.rotation.set(0,0,0);

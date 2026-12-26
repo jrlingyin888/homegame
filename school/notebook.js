@@ -29,8 +29,16 @@
     if(!subjects[room])return '';
     const seats=subjects[room].map(id=>'<button data-lesson="'+id+'">'+
       (id==='library'?'坐下读绘本':'上'+root.Stationery.subjects[id].name+'课')+'</button>').join('');
-    return '<div class="class-door">'+seats+'<button data-tool="rooms">换教室</button></div>';
+    return '<div class="class-door"><button data-tool="classes">📚 去上课 · 全部课程和图书馆　›</button>'+seats+'<button data-tool="rooms">换教室</button></div>';
   }
-  const api={get,valid,record,subjects,panel,facilities,booths};
+  function schedule(labels){
+    const icons={chinese:'📖',math:'🧮',nature:'🌱',art:'🎨',music:'🎵',library:'📚'};
+    const cards=Object.entries(subjects).flatMap(([room,ids])=>ids.map(id=>{
+      const title=id==='library'?'绘本阅读':root.Stationery.subjects[id].name+'课';
+      return '<button data-course="'+id+'"><span aria-hidden="true">'+icons[id]+'</span><b>'+title+'</b><small>'+labels[room]+'</small></button>';
+    }));
+    return '<p>选一门喜欢的课，小满会走到自己的座位。</p><div class="course-grid">'+cards.join('')+'</div>';
+  }
+  const api={get,valid,record,subjects,panel,schedule,facilities,booths};
   if(node)module.exports=api;else root.XiaomanNotes=api;
 })(globalThis);
