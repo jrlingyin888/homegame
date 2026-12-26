@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  let asset,defaultLook='b';
+  let asset,defaultLook='b',defaultDesign=null;
   const validLook=value=>['a','b','c'].includes(value)?value:'b';
   function bytes(){
     if(!asset){
@@ -16,34 +16,103 @@
     return asset;
   }
 
-  // Only toggle the outfit and hair groups on the shared school skeleton.
-  // Never touch blinking, hand morphs, tools, or the player's backpack.
-  // Accept the GLTF, its scene, or a containing group such as cycle.body.
-  function applyLook(model,look,helmet){
+  // The same avatar is addressed by its GLTF, scene and the cycle's bank.
+  // Keep live resources out of userData so Object3D serialization stays safe.
+  const fittings=new WeakMap();
+  const slots={hair:'sewHair',top:'sewTop',bottom:'sewBottom',shoes:'sewShoes'};
+  const names=Object.keys(slots);
+  const complete=design=>names.every(name=>typeof design?.[name]?.id==='string');
+  function fitting(model){
     const scene=model?.scene||model;
     if(!scene?.traverse)return;
-    scene.traverse(node=>{
-      const state=node.userData;
-      if(!state?.schoolWardrobe)return;
-      if(look!==undefined)state.look=validLook(look);
-      if(helmet!==undefined)state.helmet=!!helmet;
-      for(const piece of node.children){
-        const {look:style,layer}=piece.userData;
-        if(layer!=='hair'&&layer!=='body')continue;
-        const selected=layer==='hair'&&state.helmet?'a':state.look;
-        piece.visible=style===selected;
-      }
-    });
+    if(fittings.has(scene))return fittings.get(scene);
+    let actor;
+    scene.traverse(node=>{if(node.userData?.schoolWardrobe)actor=node});
+    if(!actor)return;
+    const fit=fittings.get(actor)||{actor,parts:new Map(),design:null};
+    if(model.parser)fit.model=model;
+    fittings.set(actor,fit);
+    fittings.set(scene,fit);
+    return fit;
   }
-  function dress(model,look=defaultLook){
-    applyLook(model,look);
+  function original({actor,design}){
+    const {look,helmet}=actor.userData;
+    for(const piece of actor.children){
+      const {look:style,layer}=piece.userData;
+      if(layer!=='hair'&&layer!=='body')continue;
+      piece.visible=!design&&style===(layer==='hair'&&helmet?'a':look);
+    }
+  }
+  function clear(fit){
+    for(const {kit} of fit.parts.values())kit.dispose();
+    fit.parts.clear();
+    fit.design=null;
+    original(fit);
+  }
+  function undress(model){
+    const fit=fitting(model);
+    if(fit)clear(fit);
+  }
+  function sew(fit,design){
+    if(!complete(design)||!fit.model||!root.makeKit||!names.every(n=>root[slots[n]])){
+      clear(fit);
+      return;
+    }
+    const {actor,parts}=fit;
+    for(const name of names){
+      const data=design[name];
+      // Under the helmet tuck in buns, braids and ribbons, keeping the dye.
+      const id=name==='hair'&&actor.userData.helmet?'bob':data.id;
+      const key=JSON.stringify(data)+'/'+id+(name==='shoes'?'/'+design.bottom.id:'');
+      if(parts.get(name)?.key===key)continue;
+      const kit=root.makeKit(fit.model,name,data);
+      kit.bottom=design.bottom.id;
+      const previous=parts.get(name);
+      parts.set(name,{kit,key});
+      previous?.kit.dispose();
+      const update=root[slots[name]](kit,id);
+      kit.batch?.();
+      if(typeof update==='function')parts.get(name).update=update;
+    }
+    fit.design=design;
+    original(fit);
+  }
+  function dress(model,look=defaultLook,design=null){
+    const fit=fitting(model);
+    if(!fit)return;
+    fit.actor.userData.look=validLook(look);
+    try{
+      sew(fit,design);
+    }catch(error){
+      // An incompatible saved garment must not prevent the town from opening.
+      clear(fit);
+      console.warn('无法穿上这套搭配，已换回原来的衣服。',error);
+    }
   }
   function helmet(model,on=true){
-    applyLook(model,undefined,on);
+    const fit=fitting(model);
+    if(!fit)return;
+    const state=fit.actor.userData;
+    state.helmet=!!on;
+    dress(model,state.look,fit.design);
+  }
+  function tick(model,time=0,dt=0,action='idle'){
+    const fit=fitting(model);
+    if(!fit?.design)return;
+    const frame={time,dt,action};
+    for(const {kit,update} of fit.parts.values())if(update){
+      update(frame);
+      kit.flush?.();
+    }
+  }
+  async function loadBase(){
+    const model=await new root.GLTFLoader().parseAsync(await bytes(),'');
+    fitting(model);
+    return model;
   }
   async function load(){
-    const model=await new root.GLTFLoader().parseAsync(await bytes(),'');
-    dress(model);
+    const model=await loadBase();
+    dress(model,defaultLook,defaultDesign);
     return model;
   }
 
@@ -70,6 +139,7 @@
       mixer.update(0);
     }
     function dispose(){
+      undress(character);
       mixer.stopAllAction();
       mixer.uncacheRoot(character.scene);
       const geometries=new Set(),materials=new Set(),skeletons=new Set(),textures=new Set();
@@ -89,8 +159,10 @@
     return {sample,dispose,duration:name=>clips[name]?.duration};
   }
 
-  root.XiaomanCharacter={load,player,dress,helmet,
+  root.XiaomanCharacter={load,loadBase,player,dress,helmet,tick,undress,
     get look(){return defaultLook},
-    set look(value){defaultLook=validLook(value)}
+    set look(value){defaultLook=validLook(value)},
+    get design(){return defaultDesign},
+    set design(value){defaultDesign=complete(value)?value:null}
   };
 })(window);

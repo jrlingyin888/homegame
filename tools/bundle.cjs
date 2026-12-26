@@ -46,10 +46,16 @@ for(const [entry,output] of releases){
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-asset" type="application/octet-stream">'+character+'</script>');
   }
   if(variant==='school'){
-    const frame=read('school/frame.html')
-      .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read('school/'+file)+'</style>')
-      .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read('school/'+file).replace(/<\/script/gi,'<\\/script')+'\n</script>');
-    html=html.replace('<!--school-frame-->',()=>'<script type="application/json" id="workshop-source">'+JSON.stringify(frame).replace(/</g,'\\u003c')+'</script>');
+    // Both workspaces share the host renderer libraries and school GLB.
+    function embed(marker,id,dir,entry){
+      const frame=read(dir+entry)
+        .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(dir+file)+'</style>')
+        .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read(dir+file).replace(/<\/script/gi,'<\\/script')+'\n</script>')
+        .replace('src="room.svg"',()=> 'src="data:image/svg+xml;base64,'+Buffer.from(read(dir+'room.svg')).toString('base64')+'"');
+      html=html.replace(marker,()=>'<script type="application/json" id="'+id+'">'+JSON.stringify(frame).replace(/</g,'\\u003c')+'</script>');
+    }
+    embed('<!--school-frame-->','workshop-source','school/','frame.html');
+    embed('<!--fashion-frame-->','fashion-source','school/fashion/','index.html');
   }
   html=html.replace('</html>','<!-- Bundled Three.js license:\n'+read('vendor/three.LICENSE')+'\n-->\n</html>');
   fs.writeFileSync(path.join(root,'release',output),html);

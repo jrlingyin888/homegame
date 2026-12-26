@@ -52,6 +52,7 @@ window.makeRecess=function(env,studio){
   const joy=name==='Hello'?band(7,18,55,68):name==='Hooray'?band(11,19,36,47):name==='ReadBook'?band(55,68,86,102):.16;
   const squint=name==='Bow'?band(10,20,36,48):name==='Hooray'?band(15,20,30,36):0;
   expression(mini?0:t,joy,squint);
+  window.parent.XiaomanCharacter?.tick(actor,mini?0:t,mini?0:1/60,'idle');
   expression.grip(name==='Straps'?.58*band(8,16,46,57):0,name==='Straps'?.58*band(15,22,46,57):0);
   prop.root.visible=name==='ReadBook';
   if(prop.root.visible)prop.update(f);

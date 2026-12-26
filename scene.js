@@ -1945,7 +1945,7 @@
         const handR=find('hand.R'),handL=find('hand.L');
         if(!handR||!handL){player.dispose();throw new Error('小满的模型缺少手部骨骼');}
         if(schoolTown){
-          window.XiaomanCharacter.dress(model,window.XiaomanCharacter.look);
+          window.XiaomanCharacter.dress(model,window.XiaomanCharacter.look,window.XiaomanCharacter.design);
           steps=window.makeGait(T,model);
           spine=find('spine');
           expression=window.schoolExpression(model.scene);
@@ -2835,6 +2835,8 @@
         else if(action==='wave')name='WaveWalk';
         else if(action==='plane')name='Plane';
       }else steps?.reset();
+      if(steps)window.XiaomanCharacter.tick(character,time,dt,
+        mount==='chair'?'seat':!striding?'idle':trip.running?'run':action==='auto'?'walk':action);
       if(characterName!==name){canvas.dataset.characterMotion=name;characterName=name;}
     }
     function crossStairs(dt) {
@@ -3019,13 +3021,14 @@
     }
 
     const plotKeys=bedCenters.map(()=>null);
-    let weatherDay=null, pace=1;
+    let weatherDay=null, pace=1, lastDesign;
     function update(state) {
       if (disposed) return;
       if(trip&&state.life?.outfit){
         const outfit=state.life.outfit;
-        if(character&&canvas.dataset.outfit!==outfit.look){
-          window.XiaomanCharacter.dress(character,outfit.look);
+        if(character&&(lastDesign!==outfit.design||canvas.dataset.outfit!==outfit.look)){
+          window.XiaomanCharacter.dress(character,outfit.look,outfit.design);
+          lastDesign=outfit.design;
           shadowDirty=true;
         }
         trip.setOutfit(outfit);

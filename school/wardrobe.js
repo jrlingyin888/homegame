@@ -7,16 +7,18 @@
   const moves={slow:'慢慢走',walk:'散步',fast:'快走',run:'跑步',
     skip:'蹦蹦跳跳',wave:'招手走',plane:'小飞机',start:'起步停步'};
   const svg=(body,size=32)=>'<svg viewBox="0 0 '+size+' '+size+'" aria-hidden="true" focusable="false">'+body+'</svg>';
-  function portrait(look){
-    const buns=look==='b',beret=look==='c';
-    const hair='#50302a',skin='#ffce9d',cream='#fff6d7';
-    const shirt=buns?'#ef795e':beret?cream:'#ffbf42';
+  function portrait(look,design){
+    const buns=design?design.hair.id==='buns':look==='b';
+    const beret=design?design.hair.id==='beret':look==='c';
+    const hair=design?.hair.color||'#50302a',skin='#ffce9d',cream='#fff6d7';
+    const shirt=design?.top.color||(buns?'#ef795e':beret?cream:'#ffbf42');
     return svg(`<g fill="${hair}">
       ${buns?'<circle cx="16" cy="20" r="12"/><circle cx="64" cy="20" r="12"/><path stroke="#ffbb4e" stroke-width="5" d="m8 28 12-6m52 6-12-6"/>':
         '<rect x="12" y="14" width="56" height="51" rx="17"/>'}
       <ellipse cx="40" cy="33" rx="28" ry="26"/></g>
       <path fill="${shirt}" d="M12 80q3-22 28-22t28 22Z"/>
-      ${buns?'<path d="M22 63l18 11 18-11m-18 0v17" fill="none" stroke="#fff8d9" stroke-width="3"/>':
+      ${design?'<path d="M24 64l16 8 16-8m-16 8v8" fill="none" stroke="'+design.top.accent+'" stroke-width="4"/>':
+        buns?'<path d="M22 63l18 11 18-11m-18 0v17" fill="none" stroke="#fff8d9" stroke-width="3"/>':
         beret?'<path d="M26 61l14 11 14-11" fill="none" stroke="#30557b" stroke-width="6"/><path fill="#e65854" d="M31 67l9 4 9-4-3 9-6-2-6 2Z"/>':
         '<path fill="#488867" d="M23 61h6l3 8h16l3-8h6l-3 19H26Z"/><circle fill="#ffbd39" cx="31" cy="71" r="2"/><circle fill="#ffbd39" cx="49" cy="71" r="2"/>'}
       <rect x="34" y="49" width="12" height="15" rx="5" fill="${skin}"/>
@@ -75,11 +77,12 @@
     shadow(.94,1.31,.29).position.set(.085,.006,-.06);
     const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false,powerPreference:'low-power'});
     renderer.outputColorSpace=T.SRGBColorSpace;
-    let width,height,look,elapsed=0,distance=0,previous;
+    let width,height,look,design,elapsed=0,distance=0,previous;
     function draw(s,dt){
       const {look:outfit,style,action}=s.choice;
-      if(look!==outfit){
-        window.XiaomanCharacter.dress(model,outfit);
+      if(look!==outfit||design!==s.choice.design){
+        design=s.choice.design;
+        window.XiaomanCharacter.dress(model,outfit,design);
         look=outfit;
       }
       if(action!==previous){elapsed=0;previous=action;}
@@ -91,6 +94,7 @@
       distance+=moved;
       player.sample('Idle',0,elapsed*.35%1);
       gait.sample({style,action,dt,moved,time:elapsed,run:action==='run',weight});
+      window.XiaomanCharacter.tick(model,elapsed,dt,action);
       face(elapsed+.32,['skip','wave','plane'].includes(action)?.84:.42);
       model.scene.updateMatrixWorld(true);
       for(const {bone,mark} of feet){
@@ -127,11 +131,12 @@
     return {draw,dispose};
   }
 
-  window.makeWardrobe=function makeWardrobe({read,bag,save}){
+  window.makeWardrobe=function makeWardrobe({read,bag,save,fashion}){
     const dialog=document.createElement('dialog');
     dialog.id='wardrobe';dialog.setAttribute('aria-labelledby','wd-title');
     dialog.innerHTML=`
       <header><span>${icon('hanger')}</span><h2 id="wd-title">小满的衣帽间</h2>
+        <button data-fashion>去换装屋 ${icon('arrow')}</button>
         <button data-wardrobe-close aria-label="关闭衣帽间">${icon('close')}</button></header>
       <div class="wd-main">
         <section class="wd-preview" aria-label="试穿效果">
@@ -147,7 +152,7 @@
         </section>
         <div class="wd-list">
           <section role="group" aria-labelledby="wd-looks">
-            <h3 id="wd-looks">今天穿哪套？</h3>
+            <h3 id="wd-looks">经典造型<button data-current hidden>穿回我的搭配</button></h3>
             <div class="wd-three">${Object.entries(looks).map(([k,v])=>'<button data-look="'+k+'">'+
               portrait(k)+'<span>'+k.toUpperCase()+' '+v+'</span><i>'+icon('check')+'</i></button>').join('')}</div>
           </section>
@@ -171,12 +176,13 @@
     let current;
     function sync(){
       const {choice:{look,style,action},angle,playing}=current;
-      pressed('look',look);pressed('gait',style);pressed('motion',action);pressed('angle',angle);
+      $('[data-current]').hidden=!current.original||!!current.choice.design;
+      pressed('look',current.choice.design?null:look);pressed('gait',style);pressed('motion',action);pressed('angle',angle);
       pause.innerHTML=icon(playing?'pause':'play');
       pause.setAttribute('aria-label',playing?'暂停':'播放');
       $('#wd-steps small').textContent=gaits[style][1];
-      still.firstElementChild.innerHTML=portrait(look);
-      message.textContent=looks[look]+' · '+gaits[style][0]+' · '+moves[action];
+      still.firstElementChild.innerHTML=portrait(look,current.choice.design);
+      message.textContent=(current.choice.design?'我的搭配':looks[look])+' · '+gaits[style][0]+' · '+moves[action];
     }
     function release(s){
       cancelAnimationFrame(s.frame);
@@ -236,17 +242,18 @@
         if(s.playing)animate(s,performance.now());
       }catch{fallback(s);}
     }
-    function open(){
+    function open(values=read()||{}){
       if(dialog.open)return;
       if(current)close();
-      const values=read()||{},choice={
+      const choice={
         look:Object.hasOwn(looks,values.look)?values.look:'b',
         style:Object.hasOwn(gaits,values.style)?values.style:'a',
         action:Object.hasOwn(moves,values.action)?values.action:'walk'
       };
+      if(values.design)choice.design=values.design;
       const canvas=document.createElement('canvas');
       canvas.setAttribute('aria-label','小满在校园步道上试穿，左右拖动转身');
-      const s=current={choice,canvas,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,angle:48};
+      const s=current={choice,original:read()?.design,canvas,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,angle:48};
       s.lost=()=>fallback(s);
       canvas.addEventListener('webglcontextlost',s.lost);
       canvas.onpointerdown=e=>{
@@ -274,14 +281,21 @@
       if(!btn||!s)return;
       const d=btn.dataset;
       if('wardrobeClose'in d){close();return;}
+      if('fashion'in d){
+        const choice={...s.choice};
+        close();
+        fashion.open(choice,()=>open(choice));
+        return;
+      }
       if('wear'in d){
         if(save({...s.choice}))close();
-        else message.textContent='这次已穿好。浏览器没能保存，下次可能要重选。';
+        else message.textContent='没能保存这次换装，请检查浏览器空间后重试。';
         return;
       }
       if('play'in d){play(s,!s.playing);return;}
       if(d.angle!==undefined){s.angle=+d.angle;pressed('angle',s.angle);update(s,0);return;}
-      if(d.look)s.choice.look=d.look;
+      if(d.look){s.choice.look=d.look;delete s.choice.design;}
+      if('current'in d&&s.original)s.choice.design=s.original;
       if(d.gait)s.choice.style=d.gait;
       if(d.motion)s.choice.action=d.motion;
       play(s,d.motion?true:s.playing);
