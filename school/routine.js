@@ -206,6 +206,7 @@ window.makeRoutine=function(env){
     canvas.dataset.tilt=(t?.angle||0).toFixed(3);
     moves.pose(s,s.clock,dt);
     if(s.desk)desk.pose();
+    window.XiaomanCharacter.tick(model,s.clock,dt,s.desk?'seat':'idle');
     camera();guide();
     renderer.shadowMap.needsUpdate=true;
     const cut=s.action.stove?[env.backWall]:s.action.id==='packMeal'?[env.table,env.tableSeats,shelf,counter,env.backWall]:[];

@@ -16,8 +16,16 @@ window.makeTownTrip=function(env){
  let belling=0,autoBrake=false,style=school.bag(),pending=null;
  const point=new T.Vector3();
  const riding=()=>!!saddle;
- function setOutfit({look,style,action}){
-   if(cycle&&look!==canvas.dataset.outfit)window.XiaomanCharacter.dress(cycle.body,look);
+ let previousDesign;
+ function setOutfit({look,style,action,design}){
+   if(previousDesign!==design||look!==canvas.dataset.outfit){
+     if(cycle)window.XiaomanCharacter.dress(cycle.body,look,design);
+     previousDesign=design;
+     for(const part of ['hair','top','bottom','shoes']){
+       if(design)canvas.dataset[part]=design[part].id;
+       else delete canvas.dataset[part];
+     }
+   }
    mode=action;
    canvas.dataset.outfit=look;
    canvas.dataset.gait=style;
@@ -260,7 +268,7 @@ window.makeTownTrip=function(env){
  async function load(){
    cycle=await window.makeCycle({...env,parkable:true,loadRider:window.XiaomanCharacter.load});
    if(env.stopped)return;
-   window.XiaomanCharacter.dress(cycle.body,window.XiaomanCharacter.look);
+   window.XiaomanCharacter.dress(cycle.body,window.XiaomanCharacter.look,window.XiaomanCharacter.design);
    wearBag(style);
    window.BagModel.syncSkin(scene,cycle.body);
    for(const [x,z] of [[-3.21,4.11],[12.41,9.56],[42.24,-2.62]]){
@@ -282,6 +290,7 @@ window.makeTownTrip=function(env){
    get riding(){return riding()},get approaching(){return !!coming},
    aim(end){autoBrake=false;aimPoint=end},movement,approach:walkUp,hit,mount,cancel,clear,drive,layout,wearBag,parkBike,
    dispose(){
+     if(cycle)window.XiaomanCharacter.undress(cycle.body);
      window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',keyup,true);
      window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);
      for(const button of controls)button.onclick=button.onmousedown=null;

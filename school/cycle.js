@@ -143,7 +143,9 @@ window.makeCycle=async function(env){
  const glb=env.loadRider?await env.loadRider():await new window.GLTFLoader().parseAsync(
    Uint8Array.from(atob(document.getElementById('model').textContent),c=>c.charCodeAt(0)).buffer,'');
  const model=glb.scene;bank.add(model);
- (window.XiaomanCharacter||window.parent.XiaomanCharacter)?.helmet(glb,true);
+ const actor=window.XiaomanCharacter||window.parent.XiaomanCharacter;
+ actor?.helmet(glb,true);
+ let lastPose=0;
  const bone={},rest={},local={};
  model.traverse(o=>{
   if(o.isMesh){o.frustumCulled=false;o.castShadow=true;}
@@ -321,6 +323,8 @@ window.makeCycle=async function(env){
     solve('upper_arm'+suffix,'forearm'+suffix,'hand'+suffix,wrist,V(side*(.66+.29*wave+.82*lift),-1+.97*lift,-.48));
     orient(bone['hand'+suffix],hand.multiply(rest['hand'+suffix]));
   }
+  actor?.tick?.(glb,t,Math.max(0,Math.min(.1,t-lastPose)),'cycle');
+  lastPose=t;
  }
  return {body,pose,letter,envelopes,spine:bone.spine,parked};
 };

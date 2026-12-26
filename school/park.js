@@ -389,6 +389,7 @@ window.makeHappyPark=function makeHappyPark(env){
       move(x,z,dt);
     }
     expression(clock,inRide?.84:.58);
+    window.XiaomanCharacter.tick(env.model,clock,dt,inRide?'seat':s.walk>.1?(env.trip.running?'run':env.trip.action):'idle');
     const heroPos=hero.position;
     // Passers-by use the avenues between rows, leaving the seats free.
     for(const [i,g] of guests.entries()){

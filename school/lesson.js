@@ -430,6 +430,7 @@ window.makeLesson=function makeLesson(env){
   }
   function frame(now){
     const s=state;if(!s)return;
+    const previous=s.time;
     const t=s.time=Math.max(0,(now-s.start)/1000),f=s.transfer,drag=s.drag?.moved?s.drag:null;
     if(s.packing&&!f&&!s.drag){
       if(!s.out.size){close();return;}
@@ -475,7 +476,9 @@ window.makeLesson=function makeLesson(env){
     reach(arms[0],hand,-1);reach(arms[1],v(.258,1.101,.356),1);
     env.expression?.grip(.1,(writing||drag||f) ? .9 : .12);
     env.expression?.(t,.5,0);
-    desk.pose();room?.step(t);setupCamera();
+    desk.pose();
+    window.XiaomanCharacter.tick(model,t,Math.min(.1,Math.max(0,t-previous)),'seat');
+    room?.step(t);setupCamera();
     renderer.render(scene,camera);
   }
   function play(action){

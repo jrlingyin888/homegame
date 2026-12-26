@@ -1,0 +1,62 @@
+<svg class="room" viewBox="0 0 640 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0.78" y2="1"><stop stop-color="#fff3d5"/><stop offset="1" stop-color="#f9d5bc"/></linearGradient>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a8dfed"/><stop offset="1" stop-color="#faffdc"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#e4ae80"/><stop offset="1" stop-color="#ffe4bb"/></linearGradient>
+  <pattern id="boards" width="39" height="120" patternUnits="userSpaceOnUse"><rect width="39" height="120" fill="#b1cec3"/><path stroke="#92b7ad" stroke-width="2" d="M38 0v120"/><path stroke="#d7eed9" stroke-width="2" d="M1 0v120"/></pattern>
+  <pattern id="fleur" width="56" height="64" patternUnits="userSpaceOnUse"><path d="M28 27l4 6-4 6-4-6zM0-6l4 6-4 6-4-6z" fill="#e99572" opacity=".23"/></pattern>
+  <pattern id="rug" width="36" height="30" patternUnits="userSpaceOnUse"><path d="M0 10q9 12 18 0 9 12 18 0" fill="none" stroke="#fff8dd" stroke-width="2" opacity=".25"/></pattern>
+  <clipPath id="window"><path d="M-22 312V130a112 112 0 0 1 224 0v182Z"/></clipPath>
+  <g id="daisy"><g fill="#fffce1"><ellipse rx="6" ry="16"/><ellipse rx="6" ry="16" transform="rotate(60)"/><ellipse rx="6" ry="16" transform="rotate(120)"/></g><circle r="5" fill="#ffb943"/></g>
+  <g id="leaf"><path d="M0 0Q-38-15-33-62-2-55 0 0" fill="#609f76"/><path d="M0 0l-25-48" stroke="#90bd80" stroke-width="2"/></g>
+  <path id="hanger" d="M-6 5q-1-10 7-9t2 12l-3 4v5l-39 20q-8 7 2 8h73q10-1 2-8L0 17" fill="none" stroke="#b57b55" stroke-linejoin="round" stroke-width="5"/>
+  <path id="windowGlimmer" d="M0-15Q2-2 12 0 2 1 0 15-3 2-12 0-2-2 0-15" fill="#fffdf0"/>
+</defs>
+<rect width="640" height="620" fill="url(#wall)"/>
+<rect width="640" height="335" fill="url(#fleur)"/>
+<rect width="640" height="132" y="332" fill="url(#boards)"/>
+<path d="M0 333h640M0 447h640" stroke="#8ba9a0" stroke-width="12"/>
+<path d="M0 330h640M0 444h640" stroke="#cee4d3" stroke-width="10"/>
+<path d="M0 451h640v180H0z" fill="url(#floor)"/>
+<path d="M0 485h640M0 541h640M0 601h640M90 451-120 632M198 451 90 632M315 451v181M430 451l93 181M550 451l192 181" fill="none" stroke="#c88968" stroke-width="2" opacity=".31"/>
+<path d="M-22 312V130a112 112 0 0 1 224 0v182Z" fill="url(#sky)" stroke="#e5b888" stroke-width="28"/>
+<g clip-path="url(#window)">
+<path fill="#fffcec" d="M-10 146Q-2 125 22 127C22 95 59 92 71 113Q111 109 103 146ZM120 185q6-15 25-12 15-42 53-7l30 20Z"/>
+<g fill="#b0d693"><circle cx="156" cy="274" r="62"/><circle cx="75" cy="287" r="75"/><circle cx="203" cy="229" r="47"/></g>
+<path fill="#80bc8d" d="M0 226q66-60 98 34 17-16 48 10 46-14 56 32v21H0Z"/>
+<use href="#daisy" transform="translate(139 288) scale(.7)"/><use href="#daisy" transform="translate(63 235) scale(.6)"/>
+<path d="M0 144h216M90 8v305" fill="none" stroke="#fffbe7" stroke-width="10"/>
+</g>
+<path d="M-22 312V130a112 112 0 0 1 224 0v182Z" fill="none" stroke="#fff9df" stroke-width="14"/>
+<rect x="-15" y="310" width="250" height="23" rx="9" fill="#cea079"/><rect x="-15" y="304" width="248" height="17" rx="7" fill="#fff8df"/>
+<path d="M0 0h87q-6 115-51 199 20 37 25 101Q22 318-15 300z" fill="#ffa78c"/>
+<path d="M34 0q1 97-15 188M53 0Q46 130 25 188m-6 20q19 62 13 98" fill="none" stroke="#ffcca8" stroke-width="10"/>
+<path d="M0 198l41-7" stroke="#fff6ce" stroke-width="17"/><use href="#daisy" transform="translate(31 196)"/>
+<path d="M60 330h118l320 200-185 45H0v-90Z" fill="#fff9cb" opacity=".21"/>
+<g transform="translate(483,103)">
+<path d="M2 351V30Q2 6 26 6h95q24 0 24 24v321M-8 349h21m122 0h21" stroke="#c08760" stroke-width="12" stroke-linecap="round" fill="none"/>
+<use href="#hanger" x="59" y="3"/><use href="#hanger" x="99" y="3"/>
+<path d="M76 29l-28 12-16 39 22 13 11-12-4 113q27 11 74-3l-4-120 10 13 13-9-9-38-32-9Z" fill="#90bcca"/>
+<path d="M47 28 18 39 2 90l21 8 10-22-13 57-11 81q46 13 96-1L91 80l8 17 23-14-21-44-27-11q-8 23-27 0Z" fill="#f4af56"/>
+<path d="M45 28q-5 36 16 21 22 15 15-21Q59 42 45 28" fill="#fff7dd"/>
+<path d="M62 49v162M26 132l20 14M96 132l-19 14" stroke="#fff1b7" stroke-width="4"/>
+<circle cx="53" cy="67" r="3" fill="#a16f49"/><circle cx="53" cy="89" r="3" fill="#a16f49"/>
+<path d="M12 205q45 11 91-1" fill="none" stroke="#fef1bc" stroke-width="8"/>
+<rect x="8" y="312" width="132" height="18" rx="8" fill="#b47952"/><rect x="24" y="283" width="95" height="29" rx="13" fill="#ea907b"/><rect x="28" y="262" width="95" height="24" rx="11" fill="#fff2d1"/><rect x="21" y="242" width="92" height="22" rx="10" fill="#c6addd"/>
+</g>
+<ellipse cx="88" cy="456" rx="68" ry="10" fill="#a36555" opacity=".22"/>
+<g transform="translate(98 389)">
+<use href="#leaf" transform="rotate(-43) scale(1.04)"/><use href="#leaf" transform="rotate(20) scale(1.47)"/><use href="#leaf" transform="rotate(85) scale(1.2)"/><use href="#leaf" transform="rotate(-15) scale(1.16)"/>
+<path d="M-10 10Q-44-69-23-100M1 0L32-88M-2 6L5-58" stroke="#598459" stroke-width="4" fill="none"/>
+<use href="#daisy" x="-23" y="-100"/><use href="#daisy" x="32" y="-88"/><use href="#daisy" x="5" y="-58"/>
+<path d="M-37 0h74l-9 63q-27 9-56 0" fill="#de8869"/><rect x="-44" y="-9" width="88" height="19" rx="6" fill="#f4ac7e"/>
+<path d="M-32 33q10 13 21 0 10 13 20 0 11 13 22 0" fill="none" stroke="#ffdaa8" stroke-width="5"/>
+</g>
+<ellipse cx="320" cy="551" rx="239" ry="64" fill="#ca8f78" opacity=".36"/>
+<ellipse cx="320" cy="545" rx="239" ry="64" fill="#fff3d8"/>
+<ellipse cx="320" cy="545" rx="222" ry="57" fill="#f6af9c" stroke="#ec9c85" stroke-width="4"/>
+<ellipse cx="320" cy="545" rx="202" ry="49" fill="#ffdebf" stroke="#fff9dc" stroke-width="4" stroke-dasharray="8 6"/>
+<ellipse cx="320" cy="545" rx="193" ry="45" fill="url(#rug)"/>
+<use href="#windowGlimmer" transform="translate(200 188) scale(1.12)"/><use href="#windowGlimmer" transform="translate(178 206) scale(.44)"/>
+<use href="#windowGlimmer" transform="translate(454 282) scale(.85)"/><use href="#windowGlimmer" transform="translate(438 301) scale(.46)"/>
+</svg>
