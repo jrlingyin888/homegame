@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff9e9">
+<title>小满的书包屋与上学日</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="packing.css">
+<link rel="stylesheet" href="recess.css">
+<link rel="stylesheet" href="doodle.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:fixed;visibility:hidden" aria-hidden="true"><defs>
+ <symbol id="bicycle" viewBox="0 0 82 58">
+ <g stroke="#493d31" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
+ <circle cx="17" cy="40" r="13.4" fill="#fff7de"/><circle cx="64" cy="40" r="13.4" fill="#fff7de"/>
+ <path d="M28 19 17 40 38 42 29 20M34 33Q45 38 56 20M64 40 54 11 45 10" fill="none" stroke-width="5.4"/>
+ <path d="M28 19 17 40 38 42 29 20M34 33Q45 38 56 20M64 40 54 11 45 10" fill="none" stroke="#38ae91" stroke-width="2.6"/>
+ <path d="M24 17H33" stroke-width="6"/><circle cx="38" cy="41" r="4" fill="#f1b74d" stroke-width="2"/>
+ <g transform="rotate(-12 65 12)" stroke-width="2"><rect x="58" y="4" width="17" height="12" rx="2" fill="#fff5d8"/><path d="m58 5 9 6 8-6" fill="none"/><path fill="#ec7249" d="M56 12H77L74 23H59Z"/><path d="M63 16h7" stroke="#ffe9c2"/></g>
+ <path d="M2 19h12M7 13h8" stroke="#c78b47" stroke-width="2.5"/></g></symbol>
+ <symbol id="mail" viewBox="0 0 40 32"><rect x="2" y="4" width="36" height="25" rx="5" stroke="#694831" stroke-width="2.3" fill="currentColor"/><path d="m4 6 16 12L36 6M3 27l12-12m22 12L25 15" stroke="#694831" stroke-width="2" fill="none"/><path d="m4 6 16 12L36 6" fill="#fffae4"/><circle cx="20" cy="17" r="4" fill="#febe4f" stroke="#704628" stroke-width="1.4"/></symbol>
+ <symbol id="bellIcon" viewBox="0 0 48 44"><g stroke="#533e28" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff5d0" d="M19 9q3-8 8 0M6 32v5h34v-5M36 22l6-3 2 4-7 4"/><path fill="#f5a431" d="M8 30Q8 10 23 10T39 30Z"/><path fill="#fff6bc" d="M5 30q18-4 37 0v4H5Z"/><path fill="none" stroke="#fff7c9" d="M14 23q1-5 5-6"/><path d="M3 18 1 16m7-4L5 9m31 1 2-4m3 8 4-2"/></g></symbol>
+ <symbol id="brakeIcon" viewBox="0 0 46 44"><g fill="none" stroke="#794332" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="23" r="14" fill="#fff6da"/><circle cx="23" cy="23" r="8" fill="#ea7552"/><path d="M11 7Q-3 23 11 39M35 7q14 16 0 32"/><path d="M23 19v5m0 4v.2" stroke="#fff"/></g></symbol>
+ <symbol id="musicIcon" viewBox="0 0 26 26"><path fill="currentColor" d="M8 4 23 1v18a4.6 3.6 0 1 1-2-3V8L10 10v11a4.6 3.6 0 1 1-2-3Z"/><path id="slash" d="m3 3 20 20" stroke="currentColor" stroke-width="3"/></symbol>
+ <symbol id="mapIcon" viewBox="0 0 26 26"><g stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="m2 5 7-3 8 3 7-3v19l-7 3-8-3-7 3zM9 2v19m8-16v19"/></g></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 26 26"><rect x="5" y="4" width="6" height="18" rx="2" fill="currentColor"/><rect x="15" y="4" width="6" height="18" rx="2" fill="currentColor"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<header>
+ <div class="title"><svg><use href="#bicycle"/></svg><div><h1 id="game-title">小满骑车送信</h1><small id="district">春日小镇 · 老街</small></div></div>
+ <div id="mailbag" aria-label="投递进度"><b id="score">0 / 3</b><div id="stamps"></div></div>
+ <nav><button id="closeup" title="近看骑车动作 · C" aria-label="切换骑行特写" aria-pressed="false"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m17 17 6 6M7 11h8"/><path id="plus" d="M11 7v8"/></svg></button><button id="map" title="看全镇 · V" aria-label="切换全镇地图" aria-pressed="false"><svg><use href="#mapIcon"/></svg></button>
+ <button id="music" title="背景音乐 · M" aria-label="背景音乐" aria-pressed="true"><svg><use href="#musicIcon"/></svg></button>
+ <button id="pause" title="暂停和帮助 · P" aria-label="暂停和帮助"><svg><use href="#pauseIcon"/></svg></button></nav>
+</header>
+<main>
+ <canvas id="game" tabindex="0" aria-label="小满骑车送信。用方向键或拖动画面自由骑行，松手停在信箱前投信。"></canvas>
+ <div id="pins"><div class="pin" id="school-pin" hidden>春芽小学 · 停车处</div></div>
+ <button id="bags" aria-label="打开书包屋"><img alt="" id="currentBag">换书包</button>
+ <button id="step-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M6 12l3-3 4-1 3 5 4 1M13 8l-2 7 5 3 1 4m-6-7-2 4-5 2"/></svg>下车逛逛</button>
+ <button id="raise-hand" title="停下挥手 · H"><svg viewBox="0 0 34 34" fill="#ffd398" stroke="#905729" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 29L3 16C1 12 5 11 7 14L11 18 6 8C5 5 9 4 10 7L15 15 12 5C11 2 15 1 16 4L20 14 19 5C19 2 23 2 23 6L25 19 27 15C30 11 33 15 30 19L27 26C25 32 16 33 12 29Z"/><path d="M2 24L7 30M27 4Q31 6 31 10" fill="none"/></svg>挥挥手</button>
+ <div id="odometer"><svg><use href="#bicycle"/></svg><b id="speed">0.0</b><small>km/h</small><i></i><span id="distance">0 m</span></div>
+ <div id="ringing">叮铃铃 ♪</div>
+ <div class="toast" id="notice" role="status"></div>
+ <div id="guide"><div class="compass"><svg id="needle"><use href="#arrow"/></svg></div><div><b id="sign">先向右骑</b><span id="subtitle">停在信箱前，小满会自己投信</span></div></div>
+ <div id="stick" role="group" aria-label="拖动摇杆，控制骑车方向"><svg><use href="#arrow"/></svg><svg><use href="#arrow"/></svg><svg><use href="#arrow"/></svg><svg><use href="#arrow"/></svg><i id="knob"></i></div>
+ <div id="pad">
+ <button id="bell" aria-label="按车铃" title="按车铃 · B"><svg><use href="#bellIcon"/></svg><b>车铃</b></button>
+ <button id="brake" aria-label="刹车" title="刹车 · 空格"><svg><use href="#brakeIcon"/></svg><b>刹车</b></button>
+ </div>
+ <div id="load"><svg><use href="#bicycle"/></svg><b>正在给小满装上车铃…</b><span></span></div>
+</main>
+<footer><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 或 <kbd>WASD</kbd> 骑行</span><span>按住画面，拖动转向</span><span><kbd>空格</kbd> 刹车</span><span><kbd>B</kbd> 车铃</span><span><kbd>R</kbd> 重新出发</span></footer>
+<dialog id="help">
+ <svg><use href="#bicycle"/></svg><h2>歇一歇，看看路线</h2>
+ <p>按方向键、WASD，或拖动左下角的摇杆。也可以按住小满想去的地方，滑动手指来转向。</p>
+ <p>在信箱前的光圈里松手或刹车，小满停稳就会寄出信件。经过小木桥就能到校园，三家先去哪家都可以。</p>
+ <p>点放大镜近看骑车动作，点地图看全镇。键盘也可以用 C 切换特写，V 看全景。</p>
+ <p>去上学时，向右过桥，沿着操场上边一直骑到路口，再向上转。也可以从这里直接走进校园。</p><div><button id="walkSchool">走进校园</button><button id="changeBag">回书包屋</button></div><p id="record"></p>
+ <div><button id="again">重新出发</button><button id="resume">继续骑车</button></div>
+</dialog>
+<div id="atelier" hidden role="region" aria-label="小满的书包屋">
+ <div class="a-inner">
+  <div class="a-top">
+   <div class="a-brand">
+    <svg viewBox="0 0 74 68" fill="#ffbd6c" stroke="#573b2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M28 18C25 0 47 0 46 18" fill="none" stroke-width="5"/><path fill="#f57f60" d="M8 43Q2 43 4 56Q6 60 17 57H57Q71 61 70 48Q70 41 62 43"/>
+     <path d="M12 39Q12 13 36 13T62 39V54Q62 63 50 63H22Q12 63 12 53Z"/>
+     <path d="M20 44Q20 41 25 41H49Q54 41 54 46V55H20Z" fill="#fff3cb"/>
+     <path d="M24 46H49m-4 0v4M30 32v1m13-1v1m-9 2q3 3 6 0" fill="none" stroke-width="2.4"/>
+     <circle cx="23" cy="35" r="3.2" fill="#fd805f" stroke="none"/><circle cx="50" cy="35" r="3.2" fill="#fd805f" stroke="none"/>
+     <path d="M54 9l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fffbca" stroke-width="1.7"/>
+    </svg>
+    <div><b>小满的书包屋</b><span id="a-day">春芽小学 · 第 1 天</span></div>
+   </div>
+   <div class="a-links">
+    <button id="a-town">逛小镇</button>
+    <button id="a-ride"><svg><use href="#bicycle"/></svg>骑车送信</button>
+    <button id="a-song" aria-label="背景音乐" aria-pressed="true" title="背景音乐"><svg><use href="#musicIcon"/></svg></button>
+    <button id="a-files" aria-label="书包存档" title="导入和导出书包"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 19V5Q3 3 5 3H10L13 6H19Q21 6 21 8V19Q21 21 19 21H5Q3 21 3 19Z"/><path d="M8 13H16M12 9V17"/></svg></button>
+   </div>
+  </div>
+  <div class="a-content">
+   <div class="a-display">
+    <div class="a-stage">
+     <svg viewBox="0 0 600 490" class="a-decor" preserveAspectRatio="none" fill="none" stroke-linecap="round" aria-hidden="true">
+      <path d="M-10 337Q102 397 103 308Q101 270 71 282T115 344Q206 392 265 328M384 167Q478 68 500 121Q518 171 464 155Q422 123 539 70" stroke="#aa7555" stroke-opacity=".53" stroke-width="2" stroke-dasharray="5 9"/>
+      <g stroke="#8b6754" stroke-width="2.3" stroke-linejoin="round" transform="rotate(-12 531 67)"><path d="M502 48L578 39L527 96L523 72Z" fill="#fffefa"/><path d="M527 96L542 77L575 42L523 72Z" fill="#92c7c1"/><path d="M530 73L578 39L560 87Z" fill="#fffefa"/></g>
+      <g stroke="#d99631" stroke-width="2" fill="#ffdb69"><path d="M90 158q1 23 19 25-18 0-19 25-3-25-21-25 18-3 21-25zM122 137q1 13 11 15-11 1-11 14-1-13-11-14 10-2 11-15zM513 278q1 23 19 25-18 0-19 25-3-25-21-25 18-3 21-25z"/></g>
+      <path d="M460 347c6-15 28-10 17 9l-20 15-14-23c-2-17 18-14 17-1z" fill="#ff9688" stroke="#d57162" stroke-width="2"/>
+      <path d="M161 373q-23 9-30 25m41-15-5 21M404 64l9-21m2 30 21-13" stroke="#ec9169" stroke-width="5"/>
+     </svg>
+     <div class="a-shadow"></div>
+     <canvas id="a-view" aria-label="按住拖动，查看书包的不同角度" tabindex="0"></canvas>
+     <div class="a-switch"><button id="a-object" aria-pressed="true">看书包</button><button id="a-fit" aria-pressed="false">试背</button><button id="a-stage-show">看小满</button></div>
+     <button id="a-rotate"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16C-7 10 4 4 16 4S39 15 21 17H13m4-4-5 4 5 4"/></svg>拖动转一转</button>
+     <div id="a-toast" role="status"></div>
+    </div>
+    <div class="a-shelf">
+     <div class="a-row"><strong>我的书包 <small id="a-total"></small></strong><button id="a-delete" hidden>移除这只</button><button id="a-next" title="下一只">换一只 <span>›</span></button></div>
+     <div id="a-list"></div>
+    </div>
+   </div>
+   <div class="a-sheet">
+    <div class="a-row a-name"><label title="给你的书包起个名字"><input id="a-name" aria-label="书包名字" maxlength="10" placeholder="取个名字" autocomplete="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16L17 3 21 7 8 20 3 21ZM14 6l4 4M4 16l4 4"/></svg></label>
+    <button id="a-random"><svg viewBox="0 0 28 28" fill="#ffd970" stroke="#78502d" stroke-width="2.2" transform="rotate(-14)"><rect x="3" y="3" width="22" height="22" rx="6"/><path stroke-linecap="round" stroke-width="3.8" d="M9 9h.1M14 14h.1M19 19h.1"/></svg>随机搭配</button></div>
+    <section><strong>选个包型</strong><div id="a-shape" class="a-grid"></div></section>
+    <section><strong>搭配颜色</strong><span id="a-palette-name"></span><div id="a-palette" class="a-grid"></div></section>
+    <section><strong>缝上贴布</strong><button id="a-draw"><svg viewBox="0 0 24 24" stroke="#82502e" stroke-linejoin="round" stroke-width="1.7" fill="#ffc94d"><path d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L2 22Z"/><path d="M4 15L9 20 2 22Z" fill="#fff8cc"/><path d="M13 6l5 5 3-3-5-5z" fill="#f98068"/></svg><span>自己画</span></button><div id="a-art" class="a-grid"></div></section>
+    <section><strong>挑个挂件</strong><div id="a-charm" class="a-grid"></div></section>
+    <div class="a-buttons"><button id="a-save">＋ 另存新款</button><button id="a-pack">整理书包</button>
+     <button id="a-go">背上去上学 <svg><use href="#arrow"/></svg></button></div>
+   </div>
+  </div>
+ </div>
+</div>
+<dialog id="a-data"><h2>我的书包存档</h2><p>换电脑时，带上所有书包和整理进度。导入的款式会加到书包架上，已有的书包也会保留。</p><div><button id="a-export">导出书包</button><button id="a-import">导入书包</button><button onclick="this.closest('dialog').close()">返回</button></div><input id="a-upload" type="file" accept=".json,application/json" hidden></dialog>
+<dialog id="a-arrival"><div class="a-seal">春芽小学<br>到校啦</div><img alt="" id="a-souvenir"><h2>早上好，小满！</h2><p id="a-memory"></p><button id="a-enter">走进校园 →</button><div><button id="a-free">继续骑车</button><button id="a-tomorrow">明天换一只</button></div></dialog>
+<dialog id="act-book" aria-label="小满的上学日">
+ <div class="act-page">
+  <div class="act-heading">
+   <div class="act-brand">
+    <svg viewBox="0 0 72 66" fill="#ffda83" stroke="#6d4831" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+     <path fill="#ffe9aa" d="M5 34H67V60H5z"/><path fill="#e57743" d="M2 36L9 26H63L70 36Z"/>
+     <path d="M22 21L36 9 50 21V61H22Z" fill="#fff6dc"/><path d="M17 23L36 6 55 23 52 27 36 14 20 27Z" fill="#ff9259"/>
+     <path d="M36 7V1L49 4 36 7M3 61H69" fill="#ff7b61"/><circle cx="36" cy="30" r="8" fill="#fff"/><path d="M36 25V30L40 32" fill="none"/>
+     <path d="M29 61V50A7 7 0 0 1 43 50V61ZM10 43H16V51H10ZM56 43H62V51H56Z" fill="#80ccbe"/>
+    </svg>
+    <div><strong>小满的上学日</strong><small id="act-day">春芽小学 · 小兔班</small></div>
+   </div>
+   <div class="act-shortcuts">
+    <button id="act-music" aria-pressed="true" title="音乐开关" aria-label="音乐开关"><svg><use href="#musicIcon"/></svg></button>
+    <button id="act-town">逛小镇</button>
+    <button id="act-close">去书包屋 <svg><use href="#arrow"/></svg></button>
+   </div>
+  </div>
+  <div class="act-spread">
+   <div class="act-view">
+    <div id="act-yard"></div>
+    <canvas id="act-canvas" tabindex="0" aria-label="小满的三维动作，拖动旋转，空格暂停"></canvas>
+    <div class="act-lens"><button id="act-full" aria-pressed="true">全身</button><button id="act-near" aria-pressed="false">近看</button></div>
+    <button id="act-turn" aria-label="转一圈" title="转一圈"><svg viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18C-11 4 29 -2 31 12Q31 20 13 20L18 15M13 20L18 24"/></svg></button>
+    <div class="act-bar"><button id="act-play" title="暂停" aria-label="暂停"><svg><use href="#pauseIcon"/></svg></button><b id="act-current">打招呼</b><input id="act-phase" aria-label="动作进度" type="range" min="0" max="1000" value="0"><button id="act-slow">慢放</button></div>
+    <span id="act-loading">小满正在背书包…</span>
+   </div>
+   <div class="act-sheet">
+    <div class="act-label"><b>小满的动作册</b><span>点一点，动起来</span></div>
+    <div id="act-picks"></div>
+    <div class="act-line"><span>今天背哪只？</span><button id="act-bag"><img id="act-thumb" alt=""><b id="act-name"></b><span>换一只 ›</span></button></div>
+    <div class="act-leave"><button id="act-pack">整理书包</button><button id="act-go"><svg><use href="#bicycle"/></svg>骑车上学</button></div>
+   </div>
+  </div>
+ </div>
+</dialog>
+
+<script>
+for(const name of ["THREE","Ride","makeCycle","BagModel","schoolExpression","Shelf"])window[name]=parent[name];
+</script>
+<script src="doodle.js"></script>
+<script src="packing.js"></script>
+<script src="fitting.js"></script>
+<script src="book.js"></script>
+<script src="yard-photo.js"></script>
+<script src="recess.js"></script>
+<script src="studio.js"></script>
+<script src="launch.js"></script>
+</body>
+</html>

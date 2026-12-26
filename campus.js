@@ -2,7 +2,7 @@
 // crosses the water. All room furniture is baked with its own hit target.
 (function(){
   'use strict';
-  window.makeCampus=function({T,C,world,piece,group,box,cyl,twig,bead,flower,tree,solid,spots,cover,apple,bottle,girl,camera}){
+  window.makeCampus=function({T,C,world,piece,group,box,cyl,twig,bead,flower,tree,solid,spots,cover,apple,bottle,girl,camera,cycling}){
     const pi=Math.PI, sides=[-1,1];
     const cream='#fff2d3',sun='#ffd275',tile='#db6643',clay='#ae4a39',sky='#6c9bbe',
       blue='#416889',fern='#508570',mint='#8dc6a4',coral='#ee8372',ochre='#d9a254',pool='#96cfd3';
@@ -14,21 +14,23 @@
     const land=piece(world);
     const size=3.24,bank=29.5;
     // The post bicycle is parked at the current delivery stop.
-    const bike=piece(world,0,0,0,'postOffice');
-    for(const side of sides){
-      for(let i=0;i<16;i++){
-        const point=a=>[side*.56+.36*Math.sin(a),.49+.36*Math.cos(a),0];
-        twig(bike,point(i*pi/8),point((i+1)*pi/8),.035,.035,C.darkWood,6);
-        if(i%2===0)twig(bike,point(i*pi/8),[side*.56,.49,0],.011,.011,cream,4);
+    const bike=cycling?null:piece(world,0,0,0,'postOffice');
+    if(bike){
+      for(const side of sides){
+        for(let i=0;i<16;i++){
+          const point=a=>[side*.56+.36*Math.sin(a),.49+.36*Math.cos(a),0];
+          twig(bike,point(i*pi/8),point((i+1)*pi/8),.035,.035,C.darkWood,6);
+          if(i%2===0)twig(bike,point(i*pi/8),[side*.56,.49,0],.011,.011,cream,4);
+        }
       }
+      for(const [x1,y1,x2,y2] of [[-.56,.49,-.23,.96],[-.23,.96,.41,.91],[.41,.91,-.04,.42],[-.04,.42,-.56,.49],[-.04,.42,-.23,.99],[.56,.49,.36,1.22]]){
+        twig(bike,[x1,y1,.026],[x2,y2,.026],.037,.037,fern);
+      }
+      box(bike,-.23,1.02,0,.37,.09,.24,C.edge,.04);
+      box(bike,.36,1.22,0,.09,.081,.55,C.edge);
+      box(bike,.66,1.03,0,.44,.24,.41,ochre);
+      box(bike,.65,1.17,0,.28,.17,.025,cream);
     }
-    for(const [x1,y1,x2,y2] of [[-.56,.49,-.23,.96],[-.23,.96,.41,.91],[.41,.91,-.04,.42],[-.04,.42,-.56,.49],[-.04,.42,-.23,.99],[.56,.49,.36,1.22]]){
-      twig(bike,[x1,y1,.026],[x2,y2,.026],.037,.037,fern);
-    }
-    box(bike,-.23,1.02,0,.37,.09,.24,C.edge,.04);
-    box(bike,.36,1.22,0,.09,.081,.55,C.edge);
-    box(bike,.66,1.03,0,.44,.24,.41,ochre);
-    box(bike,.65,1.17,0,.28,.17,.025,cream);
     // Split the river collision into two long rectangles so even diagonal
     // walks to the far side must enter between the two railings.
     for(const [a,b] of [[-13,8.23],[10.47,18]])solid(27.5,(a+b)/2,4.03,b-a,.12);
@@ -63,9 +65,11 @@
     // Gate, round crest, hanging lanterns and a hedge with small gaps.
     for(const s of sides){
       const z=9.35+s*1.79;
-      box(land,30.7,1.36,z,.61,2.56,.67,C.oat);
-      for(const y of [.24,2.52])box(land,30.7,y,z,.72,.25,.77,ochre);
-      bead(land,30.7,2.86,z,.25,.29,.25,sun);
+      const column=cycling?piece(world):land;
+      if(cycling)cover(column,30.7,z,.83,.78,3.22);
+      box(column,30.7,1.36,z,.61,2.56,.67,C.oat);
+      for(const y of [.24,2.52])box(column,30.7,y,z,.72,.25,.77,ochre);
+      bead(column,30.7,2.86,z,.25,.29,.25,sun);
       solid(30.7,z,.62,.67);
       for(let i=0;i<7;i++){
         const v=z+s*(i+.75)*.62;
@@ -443,7 +447,7 @@
       flying=j?.daily.kite===3;
       const stop=j?.daily.post&&window.TownJourneys?.deliveryRoute(j.daily)[j.daily.post-1];
       const parking={duoduoHome:[23.64,.05,7.89],neighborHome:[16.97,.05,7.84],library:[39.98,.05,5.83]};
-      bike.position.set(...(parking[stop]||[13.58,.05,8.44]));
+      bike?.position.set(...(parking[stop]||[13.58,.05,8.44]));
     }
     function dispose(){
       sign?.material.map.dispose();sign?.material.dispose();

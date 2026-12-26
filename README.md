@@ -1,6 +1,6 @@
 # 小满的生活小镇
 
-**[直接在线玩](https://jrlingyin888.github.io/homegame/)**，或双击 `release/小满绘本版试玩.html` 离线玩。这个文件已经包含游戏、素材和音乐，无需安装 Node.js、Blender 或启动本地服务器。
+**[直接在线玩](https://jrlingyin888.github.io/homegame/)**，或双击 `release/小满的生活小镇.html` 离线玩。这个文件已经包含游戏、素材和音乐，无需安装 Node.js、Blender 或启动本地服务器。
 
 ## 在另一台电脑上打开
 
@@ -11,7 +11,7 @@ git clone https://github.com/jrlingyin888/homegame.git
 cd homegame
 ```
 
-在文件管理器中进入 `release` 文件夹，双击 **小满绘本版试玩.html**。macOS 也可以在项目根目录运行 `open "release/小满绘本版试玩.html"`。后续在项目目录运行 `git pull --ff-only` 即可获取更新。
+在文件管理器中进入 `release` 文件夹，双击 **小满的生活小镇.html**。macOS 也可以在项目根目录运行 `open "release/小满的生活小镇.html"`。后续在项目目录运行 `git pull --ff-only` 即可获取更新。
 
 ### 带走自己的小镇
 
@@ -26,6 +26,10 @@ cd homegame
 [小镇玩法、第一天的亲子路线及模拟边界](docs/小满的生活小镇.md)
 
 ## 怎么玩
+
+- 在立体视角用顶部的慢走、散步、快走和跑步调节步速。按住 Shift 也可以跑。点路边的自行车或「找单车」，小满会走过去骑上车。用方向键、WASD 或摇杆骑行，点「下车」就能继续逛小镇。
+- 在「书包屋」挑款式，换配色、贴布和挂件，或自己画图。按上学日的天气和课表整理用品，拖动或点击拉链。点「背上去上学」骑过小桥，停稳后进校园。每次骑行到校更新一次课表，小镇日期按原来方式推进。还可以在书包屋选择「骑车送信」，或打开「动作册」看小满的动作。
+- 新版沿用原线上小镇的本机存档。用设置导出的文件还会保存书包、画作和上学日进度。若在本地试玩版里设计过书包，先从那里的书包屋导出 JSON，再在新版设置里导入，确认后合并收藏。画册视角也能设计和整理书包。
 
 - 点空地走过去，点实物互动。按住拖动可以转动视角和调整俯视角度，双指或加减键可以缩放。点「回全景」看整个镇。下方七个地点可以直接到达附近，最上方的小按钮可以找到附近实物。也能打开地图找人和店铺。
 - 到「街坊」找绿屋顶的朵朵家，旁边红屋顶是林奶奶家。还可以送信、给小狗添水、画彩粉笔画、在长椅读绘本。回「我家」点「请邻居做客」，选林奶奶或朵朵来玩。
@@ -42,6 +46,8 @@ cd homegame
 ![朵朵家和小木桥东岸的春芽小学](preview/town/campus.jpg)
 
 ## 源码与验证
+
+正式版入口为 `index.html`，开发时用本地 HTTP 服务器打开。离线包和线上入口由同一份源码生成。Blender 角色工程和运行模型为 `assets/xiaoman-school.blend` 和 `assets/xiaoman-school.glb`，建模及动作脚本在 `tools/blender/school_model.py` 和 `school_motion.py`。
 
 C 版有独立的试玩存档。先用 `release/小满 C 版动作预览.html` 看动作，再用 `release/小满 C 版试玩.html` 在院子里测试。Blender 工程为 `assets/xiaoman-c.blend`。
 
@@ -60,7 +66,9 @@ blender -b --python tools/blender/build_xiaoman.py
 
 ```sh
 node --test tests/*.test.cjs
-node tools/bundle.cjs --variant-2d
+node tools/bundle.cjs --school
+node tests/school-browser.cjs
+TOUCH_TOWN=1 node tests/school-browser.cjs
 node tests/expanded-world-browser.cjs
 node tests/town-browser.cjs
 TOUCH_TOWN=1 node tests/town-browser.cjs
@@ -71,6 +79,6 @@ TOUCH_TOWN=1 node tests/campus-browser.cjs
 node tests/daily-browser.cjs
 ```
 
-浏览器回归使用 Playwright Chromium。可用 `PLAYWRIGHT_MODULE` 指定 playwright-core 位置，`CHROME_BIN` 指定 Chrome 或 Chromium 可执行文件，`SCREENSHOT_DIR` 指定已有的截图目录。`TOUCH_TOWN=1` 会关闭 WebGL，验证手机触控画册后备流程。校园与生活测试支持用 `TOWN_URL` 指定已部署的页面。历史 3D 版页面和对应脚本留作比对。
+浏览器回归使用 Playwright Chromium。可用 `PLAYWRIGHT_MODULE` 指定 playwright-core 位置，`CHROME_BIN` 指定 Chrome 或 Chromium 可执行文件，`SCREENSHOT_DIR` 指定已有的截图目录。`TOUCH_TOWN=1` 在上学日测试中使用触控和 WebGL，在原有小镇测试中验证画册后备流程。校园与生活测试支持用 `TOWN_URL` 指定已部署的页面。历史 3D 版页面和对应脚本留作比对。
 
 Three.js r160 随包附带 MIT 许可证。食材和人物图集沿用院子版，新增的物品、状态和导航插图见 town-art.js。

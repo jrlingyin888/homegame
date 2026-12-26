@@ -2,7 +2,9 @@
   'use strict';
   const game=window.YardRules, byId=id=>document.getElementById(id);
   const variant=document.body.dataset.variant;
-  const key=variant==='2d'?'xiaoman.courtyard.2d.v1':variant==='c'?'xiaoman.courtyard.c.v1':'xiaoman.courtyard.v1';
+  const isSchool=variant==='school';
+  const key=variant==='2d'||isSchool?'xiaoman.courtyard.2d.v1':variant==='c'?'xiaoman.courtyard.c.v1':'xiaoman.courtyard.v1';
+  const collection=isSchool?window.SchoolCollection.create({game,key}):null;
   const prefsKey=key+'.prefs';
   const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const read=name=>{try{return localStorage.getItem(name);}catch{return null;}};
@@ -49,6 +51,11 @@
   window.addEventListener('pagehide',()=>playMusic(false));
   window.addEventListener('pageshow',updateMusic);
   updateMusic();
+  const school=isSchool?window.makeSchoolPortal({
+    collection,getScene:()=>scene,track:()=>track(null),goSchool:()=>jumpArea('school'),
+    music:()=>prefs.music,setMusic:on=>{prefs.music=on;interacted=true;storePrefs();updateMusic();},
+    canPlay:()=>prefs.started&&!document.querySelector('dialog[open]')
+  }):null;
   let audio=null, momentTimer=null;
   function feedback(type,value){
     const phrases={greet:value==='ginger'?'🐾 蹭蹭你的手':'🐾 慢慢眨眼睛',water:'💧 泥土湿润了',sow:'🌱 种子睡下了',harvest:'🧺 收成进篮啦',feed:'🌾 添好了水和谷子',collect:'🥚 放进篮子',buy:'🧺 放进篮子',sell:'👛 收到零钱',rest:game.rains(state)?'☂ 新的一天 · 春雨':'☀ 新的一天 · 晴',table:'🥢 三副碗筷',adopt:'🏡 欢迎回家',prep:state.cooking?'🍳 一起做饭':'🍽 上桌啦'};
@@ -221,7 +228,7 @@
     fields:['农田','bed8',['market','can','bed0','bed6','bed8','coop']],
     coop:['农场','pasture',['pasture','coop','market','produce','poultry','can']],
     market:['集市','fair',['fair','bakery','dairy','grain','fruit','fish','produce','poultry','market']],
-    street:['街坊','neighbor',['duoduoHome','neighborHome','bridge','postOffice','neighbor','postman','child','puppy','chalk','bench']],
+    street:['街坊',school?'postOffice':'neighbor',['duoduoHome','neighborHome','bridge','postOffice','neighbor','postman','child','puppy','chalk','bench']],
     school:['学校','school',[...album.campus,'bridge',...album.outings,'chalk','bench']]
   };
   const groups=Object.entries(areas);
@@ -451,14 +458,14 @@
       '<div class="sound-options">'+toggles+'</div>'+
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
-      '<small id="file-status" role="status">换设备时，把导出的 JSON 文件带到新设备上导入。</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p><p>玩的时候，5 秒约是小镇的 5 分钟。饿了要吃饭，渴了要喝水，困了要休息。照顾好小满才能继续玩。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<small id="file-status" role="status">'+(school?'导出包含小镇、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>在立体视角，顶部可调步速，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了要吃饭，渴了要喝水，困了要休息。照顾好小满才能继续玩。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
     const status=byId('file-status');
     try{
-      const file=new Blob([game.exportSave(state)],{type:'application/json'});
+      const file=new Blob([collection?collection.exportSave(state):game.exportSave(state)],{type:'application/json'});
       const link=document.createElement('a');
       link.href=URL.createObjectURL(file);
       link.download='小满的生活小镇-第'+state.day+'天-'+game.life.time(state.life.minute).replace(':','')+'.json';
@@ -471,28 +478,43 @@
     const file=fileInput.files[0],status=byId('file-status');
     fileInput.value='';
     if(!file||!status)return;
-    if(file.size>1024*1024){status.textContent='无法导入，存档文件太大了。请选择小满导出的 JSON 文件。';return;}
+    if(file.size>(collection?13:1)*1024*1024){status.textContent='无法导入，存档文件太大了。请选择小满导出的 JSON 文件。';return;}
     let next=null;
-    try{next=game.importSave(await file.text());}catch{}
+    try{
+      const text=await file.text();
+      if(collection)next=collection.parse(text);
+      else {const town=game.importSave(text);if(town)next={state:town};}
+    }catch{}
     if(!status.isConnected||!byId('book').open)return;
     if(!next){status.textContent='无法导入，文件损坏或版本不兼容。原来的进度没有改变。';return;}
     pendingSave=next;
+    const confirmButtons=button('settings','取消')+'<button class="primary" data-act="confirmImport">确认导入</button>';
+    if(!next.state){
+      book('导入书包','把这份书包收藏加到书包屋吗？','<p>将合并书包款式，保留较新的整理进度。小镇的进度不会改变。</p>',confirmButtons);
+      return;
+    }
     book('导入存档','要换成这份进度吗？',
-      '<div class="save-card"><small>当前进度</small><strong>'+summary(state)+'</strong><small>即将导入</small><strong>'+summary(next)+'</strong></div>'+
-      '<p>确认后会覆盖本机的游戏进度，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',
-      button('settings','取消')+'<button class="primary" data-act="confirmImport">确认导入</button>');
+      '<div class="save-card"><small>当前进度</small><strong>'+summary(state)+'</strong><small>即将导入</small><strong>'+summary(next.state)+'</strong></div>'+
+      '<p>确认后会覆盖本机的游戏进度'+(next.school?'和书包收藏':'')+'，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',confirmButtons);
   });
   byId('book').addEventListener('close',()=>{
     if(!byId('book').open){pendingSave=null;updateCare(game.life.needs(state.life));}
   });
   function confirmImport(){
     if(!pendingSave)return;
-    pendingSave.tick=Date.now();
-    const raw=JSON.stringify(pendingSave);
-    if(!save(key,raw)){
+    const next=pendingSave.state;
+    if(next)next.tick=Date.now();
+    const raw=JSON.stringify(next);
+    if(collection?!collection.apply(pendingSave):!save(key,raw)){
       settings();byId('file-status').textContent='无法导入，请允许浏览器保存数据或腾出空间。原来的进度没有改变。';return;
     }
-    state=pendingSave;lastRaw=raw;pendingSave=null;
+    pendingSave=null;
+    if(!next){
+      school.refresh();settings();
+      byId('file-status').textContent='已导入书包收藏，去书包屋试背吧！';return;
+    }
+    school?.reset();
+    state=next;lastRaw=raw;
     selectedMeal=phase();place='home';tab='buy';animalTab='yard';activeSeconds=0;
     byId('book').close();
     world.dismiss();
@@ -533,6 +555,10 @@
   function applyView(){
     const pic=prefs.picture||graphicsFailed;
     byId('stage').classList.toggle('picture-mode',pic);
+    if(school){
+      document.body.classList.toggle('picture-school',pic);
+      if(pic)scene?.stopTrip?.();
+    }
     for(const btn of byId('pins').children){
       const alias=assistPlace(btn.dataset.object);
       if(prefs.assisted)btn.dataset.go=alias;else delete btn.dataset.go;
@@ -549,7 +575,7 @@
       if(!prefs.assisted){world.arrive(id);track(id);return;}
       const dest=assistPlace(id);
       if(dest!==place)move(dest,true);
-    },{onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);}
+    },{school,onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);if(school)scene.goDistrict('table');}
     catch(error){console.warn('场景载入失败',error);graphicsFailed=true;byId('save-label').textContent='设备使用画册场景，所有玩法都可继续。';}
   }
   function tool(name){
@@ -612,7 +638,7 @@
       book('小满的小线索','下一步，试试看','<div class="hint-note"><i class="food-art" data-food="'+kind+'" aria-hidden="true"></i><p>'+clue+'</p></div>',button('hearHint','听一听')+button('close','自己逛逛')+button('guide','去'+(places[where]?.[1]||world.labels[where]),true));
     }
     else if(name==='guide'){dialog.close();move(guide()[0]);}
-    else if(name==='restart'){dialog.close();world.dismiss();if(scene?.floor>1)scene.setFloor(1);scene?.goDistrict('table');areaDisplay('home');state=game.firstMorning();prefs.started=false;storePrefs();persist();if(prefs.assisted)move('home');else render();byId('welcome').showModal();}
+    else if(name==='restart'){school?.reset();dialog.close();world.dismiss();if(scene?.floor>1)scene.setFloor(1);scene?.goDistrict('table');areaDisplay('home');state=game.firstMorning();prefs.started=false;storePrefs();persist();if(prefs.assisted)move('home');else render();byId('welcome').showModal();}
     else if(name==='view'){world.dismiss();prefs.picture=!prefs.picture;storePrefs();applyView();if(!prefs.picture)initScene();applyView();render();}
     else if(name==='left'||name==='right')scene?.turn(name==='left'?-1:1);
     else if(name==='zoomIn'||name==='zoomOut')scene?.magnify(name==='zoomIn'?1.45:1/1.45);
@@ -660,7 +686,7 @@
   byId('welcome').addEventListener('cancel',event=>{event.preventDefault();tool('start');});
   byId('yard').addEventListener('webglcontextlost',event=>{event.preventDefault();world.dismiss();graphicsFailed=true;scene?.dispose();scene=null;applyView();render();});
   function resume(){const changed=syncSave(),next=game.catchUp(state);if(next!==state){state=next;notice='家人照料了院子，看看今天的变化吧。';persist();render();}else if(changed){render();}}
-  window.addEventListener('storage',event=>{if(event.key===key&&syncSave()){notice='已接上这台设备的最新进度。';render();}});
+  window.addEventListener('storage',event=>{if(collection&&event.key===window.Shelf.version&&collection.sync())school.refresh();if(event.key===key&&syncSave()){notice='已接上这台设备的最新进度。';render();}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
   setInterval(resume,60000);
   if(!prefs.picture)initScene();

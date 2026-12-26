@@ -1,0 +1,33 @@
+#ride-here,#trip-stick,#trip-brake{position:absolute;z-index:2;touch-action:none;user-select:none;box-shadow:0 3px 0 #74512f36,0 5px 16px #442d2122}
+#ride-here:not([hidden]){display:flex;align-items:center}
+#ride-here{transform:translate(-50%,-100%);border-radius:40px;background:#1c7056;color:#fffbed;border:2px solid #fff9d3;font-size:14px;font-weight:750;padding:5px 14px;white-space:nowrap;gap:6px;min-height:37px}
+#ride-here::after{content:'';position:absolute;bottom:-8px;left:calc(50% - 7px);border:7px solid transparent;border-top-color:#1c7056;border-bottom:0}
+#ride-here svg{width:26px;height:22px}
+#trip-stick{bottom:22px;left:22px;width:123px;aspect-ratio:1;border-radius:50%;background:#fffae6bb;border:3px solid #fffced;box-shadow:0 4px 13px #66432430,inset 0 0 0 5px #fffeee77,inset 0 0 0 6px #63553830;cursor:grab}
+#trip-stick svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+#trip-stick i{display:block;position:absolute;width:44%;height:44%;left:28%;top:27%;border-radius:50%;background:linear-gradient(160deg,#6cb58e,#398164);border:3px solid #fff3c5;box-shadow:0 4px #32654e,0 8px 14px #412d222e;pointer-events:none}
+#trip-stick i::after{content:"";position:absolute;inset:15%;border-radius:50%;border:1px solid #fff9d987}
+#trip-brake{right:22px;bottom:83px;width:79px;aspect-ratio:1;border-radius:50%;padding:0;font-size:15px;color:#69341f;background:#ffaf85;border:3px solid #fff8db;box-shadow:0 4px #b96c42,0 8px 15px #503f3433}
+#trip-brake svg{display:block;width:32px;height:31px;margin:0 auto}
+#trip-brake.held{transform:translateY(3px);box-shadow:inset 0 3px #94432645}
+.on-bike #life-thought{bottom:164px}
+.on-bike .floor-buttons,.stage.picture-mode :is(#trip-brake,#trip-stick,#ride-here){display:none}
+@media(max-width:650px),(max-height:640px){
+ #trip-stick{bottom:14px;left:12px;width:97px}
+ #trip-brake{right:14px;bottom:73px;width:67px;font-size:13px}
+ #trip-brake svg{width:26px;height:26px}
+ #ride-here{padding:4px 9px;font-size:13px}
+ .on-bike #life-thought{bottom:122px}
+}
+@media(max-width:500px){
+ .world-first .stage.on-bike>.camera-tools [data-tool=view],.world-first .stage.on-bike>.camera-tools [data-tool=resetView]{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .world-first .stage{height:calc(100svh - 110px);min-height:255px}
+ .town-head{height:78px;grid-template-rows:37px 38px}
+ .town-head #needs button,.town-head .pockets button,#clock{min-height:34px;min-block-size:34px;padding-block:2px}
+ .town-head .town-art{max-height:30px}
+ #routes{top:5px}
+ #trip-stick{width:85px}
+ #trip-brake{bottom:69px}
+}

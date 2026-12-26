@@ -1,0 +1,60 @@
+// The town owns the save slots, music and avatar. Only mount the workshop while in use.
+window.makeSchoolPortal=function({collection,getScene,goSchool,track,music,setMusic,canPlay}){
+  const panel=document.createElement('dialog');
+  panel.id='school-panel';
+  panel.setAttribute('aria-label','小满的上学日');
+  document.body.append(panel);
+  let frame,routeState=null,context;
+  function ring(delivered=false){
+    try{
+      context??=new (window.AudioContext||window.webkitAudioContext)();
+      if(context.state==='suspended')context.resume().catch(()=>{});
+      (delivered?[523,659,784,1046]:[1568,1976]).forEach((frequency,i)=>{
+        const at=context.currentTime+.11*i;
+        const oscillator=context.createOscillator(),gain=context.createGain();
+        oscillator.frequency.value=frequency;
+        gain.gain.setValueAtTime(.0001,at);
+        gain.gain.exponentialRampToValueAtTime(.09,at+.009);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+.7);
+        oscillator.connect(gain);gain.connect(context.destination);
+        oscillator.start(at);oscillator.stop(at+.75);
+      });
+    }catch{}
+  }
+  function refresh(){
+    getScene()?.wearBag?.(collection.bag());
+  }
+  function reset(){
+    routeState=null;
+    getScene()?.stopTrip?.();
+    refresh();
+  }
+  function leave({school,spot}={}){
+    if(!frame)return;
+    const child=frame.contentWindow;
+    routeState=child?.saveRide?.()||routeState;
+    panel.close();
+    try{child?.releaseSchool?.()}finally{frame.remove();frame=null;}
+    refresh();
+    if(school)goSchool();
+    else if(spot)getScene()?.parkBike(spot);
+  }
+  function open(mode){
+    if(frame||!canPlay())return;
+    collection.sync();
+    const source=document.getElementById('workshop-source');
+    frame=document.createElement('iframe');
+    frame.id='school-frame';
+    frame.title='小满的上学日';
+    frame.school={mode,routeState,collection,music:music(),setMusic,ring,leave,flat:document.body.classList.contains('picture-school')};
+    if(source)frame.srcdoc=JSON.parse(source.textContent);
+    else frame.src='school/frame.html';
+    panel.showModal();
+    panel.append(frame);
+    frame.focus();
+  }
+  panel.addEventListener('cancel',e=>{e.preventDefault();leave()});
+  document.getElementById('town-studio').onclick=()=>open('studio');
+  document.getElementById('town-gallery').onclick=()=>open('gallery');
+  return {bag:collection.bag,open,track,ring,refresh,reset};
+};

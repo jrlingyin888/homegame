@@ -4,13 +4,13 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const root = path.resolve(__dirname, '..');
-const url = pathToFileURL(path.join(root, 'release/小满绘本版试玩.html')).href;
+const url=process.env.TOWN_URL||pathToFileURL(path.join(root, 'release/小满的生活小镇.html')).href;
 const key = 'xiaoman.courtyard.2d.v1';
 
 async function play(browser, picture) {
   const context = await browser.newContext({
     viewport: picture ? {width:390,height:844} : {width:1440,height:940},
-    offline:true, hasTouch:picture, reducedMotion:picture?'reduce':'no-preference'
+    offline:!process.env.TOWN_URL, hasTouch:picture, reducedMotion:picture?'reduce':'no-preference'
   });
   const page = await context.newPage();
   // Several days of farm work now include meals, water and rest.
@@ -61,6 +61,7 @@ async function play(browser, picture) {
   try{
     await page.goto(url);
     await tool('start').click();
+    if(!picture)await page.locator('[data-pace=run]').click();
     if(picture){
       await page.locator('#picture:visible').waitFor();
       for(const id of ['hopscotch','ball']){
@@ -131,7 +132,7 @@ async function play(browser, picture) {
       await cook('saltChicken');assert.equal((await read()).finished,true);
       console.log('Touch picture mode: all three chapters reached the supper table using that same save.');
     }else{
-      await page.locator('#yard[data-character="sprite"]').waitFor();
+      await page.locator('#yard[data-character="blender"]').waitFor();
       const table=()=>page.evaluate(()=>testScene.project('table'));
       await tool('resetView').click();
       const initial=await table(),stage=await page.locator('#yard').boundingBox();
@@ -183,7 +184,7 @@ async function play(browser, picture) {
   }finally{await context.close();}
 }
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu']});
   try{
     const modes=process.env.WORLD_MODE==='picture'?[true]:process.env.WORLD_MODE==='3d'?[false]:[false,true];
     const runs=await Promise.allSettled(modes.map(flat=>play(browser,flat)));

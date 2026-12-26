@@ -1,0 +1,103 @@
+
+/* Keep the embroidery hoop and palette reachable on phones, including landscape. */
+dialog.dd-studio{
+  --pine:#23584a;--ink:#503d2c;--edge:#dec49f;--paper:#fffaea;
+  --space:clamp(12px,2.1vmin,24px);
+  margin:auto;position:fixed;inset:0;
+  border:3px solid #fff9e5;border-radius:30px;
+  width:min(900px,95vw);max-width:none;max-height:96vh;max-height:96dvh;
+  font:600 clamp(14px,1.5vw,18px)/1.35 "PingFang SC","Microsoft YaHei",sans-serif;
+  padding:0;color:var(--ink);background:#fff6e0;box-shadow:0 12px 52px #3d281e4d;
+  overflow:auto;touch-action:pan-y;overscroll-behavior:contain;outline:none;
+}
+dialog.dd-studio::backdrop{background:#263d33a8;backdrop-filter:blur(4px)}
+.dd-studio *{min-width:0;min-height:0;box-sizing:border-box}
+.dd-studio svg{display:block;width:1.45em;height:1.45em;margin:0;pointer-events:none}
+.dd-studio button{
+  display:flex;align-items:center;justify-content:center;gap:.42em;flex:none;
+  font:inherit;color:var(--pine);padding:.5em .7em;cursor:pointer;border:1px solid var(--edge);
+  border-radius:1em;background:#fffdf7;box-shadow:0 2px 0 #704a2517;touch-action:manipulation;
+}
+.dd-studio button:focus-visible{outline:3px solid #197198;outline-offset:2px}
+.dd-studio button:disabled{opacity:.45;cursor:default}
+.dd-studio button:active:not(:disabled){transform:translateY(2px)}
+.dd-studio .dd-top{
+  display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e8c88e;
+  background:var(--paper);padding:.7em 1.4em
+}
+.dd-studio .dd-top strong{font-size:1.38em;color:var(--pine);letter-spacing:.07em}
+.dd-studio .dd-top button{font-size:.92em;border-radius:1.5em}
+.dd-studio .dd-top svg{width:1.15em;height:1.15em}
+.dd-studio .dd-layout{
+  display:grid;grid-template-columns:1.28fr 1fr;gap:var(--space);align-items:center;
+  padding:var(--space);
+  background-color:#f4d198;
+  background-image:linear-gradient(#fff7e133 50%,transparent 50%),linear-gradient(90deg,#fff7e133 50%,transparent 50%);
+  background-size:26px 26px;
+}
+.dd-studio .dd-hoop{
+  justify-self:center;position:relative;aspect-ratio:1;
+  width:min(96%,63vh);width:min(96%,63dvh);
+  background:radial-gradient(circle,#ead6a6 60%,#ffda8d 61% 67%,#c58e56 68%,#9d693c 70%);
+  border-radius:100%;box-shadow:0 4px 0 #936035,0 8px 0 #7d4a2826,0 12px 12px #9f6a3a44;
+  outline:2px solid #995d34;outline-offset:-1px;
+  margin-top:.6em
+}
+.dd-studio .dd-hoop::before,.dd-studio .dd-hoop::after{content:'';position:absolute;left:44%;width:12%;height:5%;top:-4%;background:#da9d3c;box-shadow:inset 0 3px #ffe59d;border:2px solid #936237;border-radius:4px}
+.dd-studio .dd-hoop::after{left:40%;width:20%;height:2%;top:-3.2%;background:#ffe5a8;box-shadow:none;border-width:1px}
+.dd-studio canvas{position:absolute;inset:3%;width:94%;height:94%;z-index:1;touch-action:none;cursor:crosshair;border-radius:50%}
+.dd-studio .dd-hint{position:absolute;left:10%;top:47%;width:80%;text-align:center;color:#a37854;pointer-events:none;z-index:2;font-size:.94em}
+.dd-studio .dd-kit {
+  position:relative;display:grid;gap:calc(var(--space)*.7);align-items:center;
+  border:1.5px solid #e5bf83;border-radius:20px;background:var(--paper);padding:var(--space);
+  box-shadow:0 4px 0 #b6834d55,0 8px 10px #a265221c;
+}
+.dd-studio .dd-kit>b{color:var(--pine);text-align:center;font-size:1.08em;letter-spacing:.1em}
+.dd-studio .dd-crayons{display:grid;grid-template-columns:repeat(5,1fr);gap:.4em}
+.dd-studio .dd-crayons button{
+  height:clamp(58px,10vh,96px);padding:.2em .1em;border:2px solid transparent;
+  background:none;box-shadow:none;position:relative;
+}
+.dd-studio .dd-crayons button svg{width:96%;height:100%;transition:transform .16s;filter:drop-shadow(1px 2px 0 #69442627)}
+.dd-studio .dd-crayons button:nth-child(odd) svg{rotate:-6deg}
+.dd-studio .dd-crayons button:nth-child(even) svg{rotate:6deg}
+.dd-studio .dd-crayons button[aria-pressed=true]{border-color:var(--dd-ink);background:white}
+.dd-studio .dd-crayons button[aria-pressed=true] svg{transform:translateY(-5%) scale(1.08);rotate:0deg}
+.dd-studio .dd-crayons button[aria-pressed=true]::after{content:'';position:absolute;bottom:-2px;left:25%;width:50%;height:5px;border-radius:8px;background:var(--dd-ink)}
+.dd-studio .dd-tools,.dd-studio .dd-actions{display:grid;grid-template-columns:repeat(6,1fr);gap:.3em}
+.dd-studio .dd-tools button{padding:0;height:2.55em;color:var(--dd-selected);border-radius:.8em}
+.dd-studio .dd-tools button:last-child{color:#95603b}
+.dd-studio .dd-tools button[aria-pressed=true]{background:#ffefc6;border-color:#83552d;outline:1px solid #83552d}
+.dd-studio .dd-tools i{border-radius:50%;aspect-ratio:1;background:currentColor}
+.dd-studio .dd-actions{grid-template-columns:repeat(3,1fr);font-size:.88em}
+.dd-studio .dd-actions button{gap:.33em;padding:.55em .1em}
+.dd-studio .dd-actions svg{width:1.25em;height:1.25em}
+.dd-studio [data-draw=save]{color:white;background:var(--pine);border-color:#144337;box-shadow:0 3px 0 #123e2f;font-size:1.05em;padding:.58em}
+.dd-studio .dd-warning{font-size:.8em;color:#ae4c24;text-align:center}
+.dd-studio .dd-warning:empty{display:none}
+@media(hover:hover){
+  .dd-studio .dd-crayons button:hover svg{transform:translateY(-7%)}
+}
+@media(orientation:portrait),(max-width:680px) and (min-height:510px){
+  dialog.dd-studio{width:min(560px,96vw);font-size:clamp(13px,3.6vw,18px);--space:clamp(9px,2.7vw,18px);border-radius:23px}
+  .dd-studio .dd-layout{grid-template-columns:1fr;gap:calc(var(--space) + 3px)}
+  .dd-studio .dd-top{padding:.43em .95em}
+  .dd-studio .dd-hoop{width:min(89%,calc(93dvh - 20.2em - 5 * var(--space)));min-width:150px}
+  .dd-studio .dd-crayons{grid-template-columns:repeat(10,1fr);gap:0}
+  .dd-studio .dd-crayons button{height:4.5em;border-radius:.7em;padding:.1em 0}
+  .dd-studio .dd-kit>b{display:none}
+  .dd-studio .dd-kit{gap:.72em;border-radius:16px;padding:.7em}
+  .dd-studio .dd-tools button{height:2.7em}
+}
+@media(max-height:540px) and (orientation:landscape){
+  dialog.dd-studio{font-size:clamp(12px,1.75vw,16px);--space:clamp(6px,2vh,10px);border-radius:18px}
+  .dd-studio .dd-top{padding:.25em 1em}
+  .dd-studio .dd-layout{grid-template-columns:.94fr 1.06fr}
+  .dd-studio .dd-kit{gap:.5em;border-radius:14px}
+  .dd-studio .dd-kit>b{display:none}
+  .dd-studio .dd-crayons{grid-template-columns:repeat(10,1fr);gap:0}
+  .dd-studio .dd-crayons button{height:4.75em;padding:0;border-radius:.7em}
+  .dd-studio .dd-actions{font-size:1em}
+  .dd-studio .dd-hoop{width:min(96%,62dvh)}
+}
+@media(prefers-reduced-motion:reduce){.dd-studio *{transition:none!important}}

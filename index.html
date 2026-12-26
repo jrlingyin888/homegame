@@ -25,8 +25,29 @@
   <link rel="stylesheet" href="farm.css">
   <link rel="stylesheet" href="town.css">
   <link rel="stylesheet" href="album.css">
+<!--school-->
+<link rel="stylesheet" href="school/portal.css">
+<link rel="stylesheet" href="school/town-trip.css">
+<!--/school-->
 </head>
-<body class="world-first">
+<body class="world-first" data-variant="school">
+<!--school-->
+<div id="town-host">
+   <div class="town-tools">
+    <button id="town-ride" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 4-8 4 8H5l9-8h2m-9-2h4m8 10L15 4h-3"/></svg><span>找单车</span></button>
+    <div id="town-pace" role="group" aria-label="走路速度" class="town-options">
+     <button data-pace="slow">慢走</button><button data-pace="walk">散步</button><button data-pace="fast">快走</button><button data-pace="run">跑步</button>
+    </div>
+    <div id="town-saddle" role="group" aria-label="骑车" class="town-options" hidden>
+     <button id="town-bell">车铃</button><span id="town-speed">0.0 km/h</span><button id="town-wave">挥手</button>
+    </div>
+    <div id="town-links">
+     <button id="town-gallery" aria-label="小满的动作册" title="小满的动作册"><svg aria-hidden="true" viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7Q7 3 2 5v16q5-2 11 1 6-3 11-1V5q-5-2-11 2v15M6 10l3 1m-3 3 3 1"/><path fill="currentColor" d="M17 10v6l4-3z"/></svg><span>动作册</span></button>
+     <button id="town-studio" aria-label="书包屋" title="书包屋" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="5"/><path d="M9 5V4a3 2 0 0 1 6 0v1m-8 13v-4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v4M9 9h6"/></svg><span>书包屋</span></button>
+    </div>
+   </div>
+</div>
+<!--/school-->
  <header class="town-head">
   <button id="clock" data-tool="today"><span id="sky"></span><span><b id="town-time"></b><small id="town-day"></small></span></button>
   <div id="needs"></div>
@@ -38,8 +59,14 @@
   </div>
  </header>
  <main class="layout"><section class="world" aria-label="院子场景"><div class="scene-head"><div class="kicker" id="chapter"></div><h1 id="chapter-title"></h1><p id="chapter-line"></p></div>
- <div class="stage" id="stage"><canvas id="yard" tabindex="0" aria-label="点地面走路，点物件互动。拖动画面转动，双指缩放。方向键转动，加减键缩放，Home 键回到全景。"></canvas>
+ <div class="stage" id="stage"><canvas id="yard" tabindex="0" aria-label="点地面走路，点物件互动。拖动画面转动，双指缩放。方向键或 WASD 移动，按住 Shift 跑步，点单车骑行，加减键缩放，Home 键回到全景。"></canvas>
  <div id="picture" hidden><div class="pinboard"><img class="art" src="assets/courtyard-map.webp" alt="门前花园和六块菜地环绕小满的家，沿着木廊能走到书房，再往东就是集市。"><div id="pins"></div></div><div id="east-picture"></div></div>
+ <!--school-->
+<button id="ride-here" hidden><svg aria-hidden="true" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><circle cx="6" cy="16" r="4"/><circle cx="20" cy="16" r="4"/><path d="M6 16l4-8 4 8H6l9-8h2m-10-2h4m9 10L16 4h-3"/></svg>骑上车</button>
+    <div id="trip-stick" hidden role="group" aria-label="拖动摇杆骑车"><i></i><svg viewBox="0 0 100 100" fill="none" stroke="#528165" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M44 11l6-6 6 6M44 89l6 6 6-6M11 44l-6 6 6 6M89 44l6 6-6 6"/></svg></div>
+    <button id="trip-brake" hidden><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><path d="M5 7Q-2 16 5 25M27 7Q34 16 27 25M16 10V17M16 22V21"/></svg>刹车</button>
+
+<!--/school-->
  <div id="world-layer"><div id="plot-badges"></div><button id="nearby" hidden></button>
  <section id="interact" hidden aria-label="物件互动"><header class="interaction-head"><div><small class="kicker" id="world-kicker"></small><strong id="world-title"></strong></div><button class="hear-prompt" data-tool="hear" aria-label="听小满读这条提示" title="听一听">听一听</button><button data-world-close aria-label="收起物件气泡">×</button></header><p id="world-copy" role="status"></p><div id="world-choices"></div><div id="work-meter" hidden><span></span><progress max="1" value="0" aria-label="动作进度"></progress></div></section></div>
  <div class="scene-chip" id="weather"></div>
@@ -64,5 +91,19 @@
  <input type="file" id="save-file" accept=".json,application/json" aria-label="选择小满的存档" hidden></div></dialog>
  <noscript>请开启浏览器的 JavaScript，以便进入院子并保存进度。</noscript>
  <script>window.YardPicturePoints={"home":[0.5304,0.4132],"chair":[0.3409,0.4395],"sofa":[0.3928,0.3636],"table":[0.4546,0.4163],"bedroom":[0.2591,0.3413],"bath":[0.3713,0.1578],"study":[0.4946,0.1848],"toys":[0.5915,0.2497],"kitchen":[0.5379,0.3772],"fridge":[0.4721,0.3491],"pantry":[0.3703,0.4978],"ginger":[0.4737,0.5293],"tux":[0.4457,0.5191],"can":[0.4754,0.5979],"bed0":[0.5752,0.5993],"bed1":[0.667,0.6363],"bed2":[0.5214,0.6924],"bed3":[0.6132,0.7294],"bed4":[0.4775,0.7684],"bed5":[0.5693,0.8055],"coop":[0.6097,0.4343],"market":[0.7385,0.4778],"produce":[0.711,0.2827],"poultry":[0.8387,0.3354],"ball":[0.345,0.6353],"hopscotch":[0.191,0.6094]};</script>
- <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="journeys.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="album.js"></script><script src="town-play.js"></script><script src="campus.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="music.js"></script><script src="app.js"></script>
+ <script src="vendor/three.min.js"></script><script src="vendor/gltf-loader.js"></script><script src="character.js"></script><script src="life.js"></script><script src="journeys.js"></script><script src="rules.js"></script><script src="town-art.js"></script><script src="album.js"></script><script src="town-play.js"></script><script src="campus.js"></script><script src="town.js"></script><script src="pasture.js"></script><script src="scene.js"></script><script src="world.js"></script><script src="music.js"></script>
+<!--school-->
+<script src="school/doodle.js"></script>
+<script src="school/shelf.js"></script>
+<script src="school/collection.js"></script>
+<script src="school/ride.js"></script>
+<script src="school/cycle.js"></script>
+<script src="school/pupil.js"></script>
+<script src="school/bag-model.js"></script>
+<script src="school/gait.js"></script>
+<script src="school/town-trip.js"></script>
+<script src="school/portal.js"></script>
+<!--school-frame-->
+<!--/school-->
+ <script src="app.js"></script>
 </body></html>

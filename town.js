@@ -4,7 +4,7 @@
 
   window.makeEastTown = function ({
     T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
-    walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor
+    walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor,cycling,rideOnly
   }) {
     const pi=Math.PI, tau=2*pi, sides=[-1,1], floor=.12;
     const blocks=[], spots={}, residents=new Map(), walkers=[], cutaways=[];
@@ -99,19 +99,21 @@
       [24.38,15.98,.90],[19,12.45,.91,true]]) tree(x,z,s,pink);
 
     function lamp(x,z) {
-      cyl(street,x,.29,z,.14,.23,.39,C.jade,8);
-      cyl(street,x,1.29,z,.059,.078,1.98,C.jade,8);
-      for (const y of [.52,1.90,2.20]) cyl(street,x,y,z,.104,.104,.075,C.gold,8);
-      cyl(street,x,2.44,z,.205,.16,.42,'#fff0ad',6);
-      cyl(street,x,2.74,z,.055,.31,.21,C.jade,6);
-      bead(street,x,2.87,z,.074,.083,.074,C.gold);
+      const post=cycling?piece(world):street;
+      if(cycling)cover(post,x,z,.62,.62,2.98,.22);
+      cyl(post,x,.29,z,.14,.23,.39,C.jade,8);
+      cyl(post,x,1.29,z,.059,.078,1.98,C.jade,8);
+      for (const y of [.52,1.90,2.20]) cyl(post,x,y,z,.104,.104,.075,C.gold,8);
+      cyl(post,x,2.44,z,.205,.16,.42,'#fff0ad',6);
+      cyl(post,x,2.74,z,.055,.31,.21,C.jade,6);
+      bead(post,x,2.87,z,.074,.083,.074,C.gold);
       for (let i=0;i<6;i++) {
         const a=i*pi/3, u=Math.sin(a), v=Math.cos(a);
-        twig(street,[x+.16*u,2.23,z+.16*v],[x+.21*u,2.65,z+.21*v],.017,.017,C.jade,5);
+        twig(post,[x+.16*u,2.23,z+.16*v],[x+.21*u,2.65,z+.21*v],.017,.017,C.jade,5);
       }
       solid(x,z,.44,.44);
     }
-    for (const z of [-8.38,-1.73,5.10,10.80,15.43]) lamp(12.69,z);
+    for (const z of [-8.38,-1.73,5.10,10.80,15.43]) lamp(cycling&&z===10.80?9.38:12.69,z);
 
     // Portraits are shared by walking neighbours and counter staff. Hair,
     // scarves, hats and aprons distinguish the silhouettes even at a distance.
@@ -481,8 +483,9 @@
     box(mail,0,1.29,.229,.43,.064,.029,C.darkWood);
     box(mail,0,1.12,.231,.201,.112,.022,chalk);
     solid(14.39,8.49,.61,.445);
-    const bench=piece(world,15.26,0,10.99,'bench');
-    spots.bench={stand:[15.26,11.96],yaw:pi,anchor:[15.26,.74,11.04]};
+    const benchZ=cycling?11.84:10.99;
+    const bench=piece(world,15.26,0,benchZ,'bench');
+    spots.bench={stand:[15.26,benchZ+.97],yaw:pi,anchor:[15.26,.74,benchZ+.05]};
     for (const s of sides) {
       for (const z of [-.217,.217]) box(bench,s*.91,.35,z,.123,.51,.108,C.jade);
       box(bench,s*.91,.76,-.219,.118,.923,.094,C.jade);
@@ -491,7 +494,7 @@
       box(bench,0,.598,i*.226,2.33,.084,.194,C.lightWood,.022);
       box(bench,0,.969+i*.163,-.16,2.325,.133,.078,C.plank,.022);
     }
-    solid(15.26,10.99,2.33,.66);
+    solid(15.26,benchZ,2.33,.66);
     for(const s of sides){
       const page=group(bench,s*.18,.70,.07);page.rotation.z=s*.18;
       box(page,0,0,0,.365,.06,.426,berry,.018);
@@ -580,9 +583,13 @@
       }
       return a;
     }
-    person('neighbor','#ab7285',[[15.79,9.44],[14.31,9.33],[16.13,7.86],[16.48,9.77],[15.12,10.07]],.66,.98,.51,1.84);
-    const friend=person('child','#ec805c',[[21.61,10.27],[22.07,7.76],[23.16,9.49],[21.92,12.16],[20.17,11.19]],1.33,.821,-.37,.76);
-    const postman=person('postman','#438877',[[11.53,3.22],[11.52,9.27],[13.84,9.34],[10.49,9.63],
+    // Keep the post route between the doors and the bench clear for riders.
+    person('neighbor','#ab7285',cycling?[[15.76,8.04],[15.68,7.72],[16.13,7.86]]:
+      [[15.79,9.44],[14.31,9.33],[16.13,7.86],[16.48,9.77],[15.12,10.07]],.66,.98,.51,1.84);
+    const friend=person('child','#ec805c',cycling?[[21.64,8.06],[22.07,7.76],[21.94,8.25]]:
+      [[21.61,10.27],[22.07,7.76],[23.16,9.49],[21.92,12.16],[20.17,11.19]],1.33,.821,-.37,.76);
+    const postRoute=rideOnly?[[10.22,6.96],[11.82,6.3],[10.49,4.24]]:[[11.52,9.27],[13.84,9.34],[10.49,9.63]];
+    const postman=person('postman','#438877',[[11.53,3.22],...postRoute,
       [10.5,-5.95],[11.64,-7.26],[11.56,-.29]],1.092,1.04,.26,.12);
     person(null,'#9c718b',[[16.6,-6.16],[21.9,-6.51],[22.12,-7.64],[17.04,-6.14],
       [16.99,-.85],[20.86,-.74],[20.96,-5.53]],.83,1.01,1.31,.54);
@@ -701,7 +708,7 @@
     }
     // Borrow the resident's existing model for the scene. Keep their route paused
     // and put them back at the same waypoint when Xiaoman leaves the room.
-    const campus=window.makeCampus?.({T,C,world,piece,group,box,cyl,twig,bead,flower,tree,solid,spots,cover,apple,bottle,girl,camera});
+    const campus=window.makeCampus?.({T,C,world,piece,group,box,cyl,twig,bead,flower,tree,solid,spots,cover,apple,bottle,girl,camera,cycling});
     if(campus){
       person(null,mint,[[40.4,-2.19],[42.05,1.72],[43.61,-.53],[45.12,-2.43]],.95,.806,-.26,.72,'child');
       person(null,denim,[[44.55,12.96],[43.72,11.61],[40.04,11.91],[38.01,13.61]],1.37,.776,-1.22,1.39,'child');
@@ -750,7 +757,7 @@
       for (const a of walkers) {
         const engaged=a.id && (target===a.id||visit?.person===a), p=a.root.position;
         const resting=a===puppy && water.visible && !engaged && Math.hypot(p.x-byBowl[0],p.z-byBowl[1])<.02;
-        const travel=still || engaged || resting?0:advance(a,dt);
+        const travel=still || (rideOnly&&(a===friend||a.id==='neighbor')) || engaged || resting?0:advance(a,dt);
         if (travel && a.id) moved=true;
         if (engaged && Math.hypot(p.x-girl.position.x,p.z-girl.position.z)<2.1) {
           const yaw=Math.atan2(girl.position.x-p.x,girl.position.z-p.z);
