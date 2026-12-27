@@ -7964,6 +7964,16 @@ const favorites=[
     return rounds?{...card,...rounds[(s.day-1)%rounds.length]}:card;
   }
   const limits={full:18,water:26,energy:25};
+  // A mealtime is a suggestion. Only genuinely low meters restrict activities.
+  // Use the current appetite, so late or early meals work with older saves too.
+  function mealHint(l){
+    if(l.full>=60||l.full<limits.full)return '';
+    const m=l.minute;
+    if(m<10*60+30)return '早餐';
+    if(m>=11*60+30&&m<14*60+30)return '午餐';
+    if(m>=17*60+30&&m<20*60+30)return '晚餐';
+    return '';
+  }
   const careNames={full:'吃饭',water:'喝水',energy:'休息'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
   const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
@@ -8035,8 +8045,9 @@ const favorites=[
     const l=s.life,from=l.minute;
     l.minute=Math.min(1320,l.minute+minutes);
     const units=n=>Math.floor(l.minute/n)-Math.floor(from/n);
-    l.full=cap(l.full-units(6)-effort);
-    l.water=cap(l.water-units(8)-effort);
+    // Chores and games already advance the clock. Extra effort only tires her.
+    l.full=cap(l.full-units(8));
+    l.water=cap(l.water-units(10));
     l.energy=cap(l.energy-units(12)-effort);
     l.clean=cap(l.clean-dirt);
   }
@@ -8110,7 +8121,7 @@ const favorites=[
       case 'drink':
         if(!l.cup)return no(l.flask?'先从随身壶倒一杯水吧。':'随身壶空了，去厨房装水吧。');
         if(l.water>=100)return no('水已经喝够了。');
-        pass(s,5);l.cup=false;l.water=cap(l.water+48);l.glasses++;
+        pass(s,5);l.cup=false;l.water=cap(Math.max(80,l.water+48));l.glasses++;
         if(!l.flask)l.packedWater=false;
         return note('喝了一杯凉白开，喉咙舒服了');
       case 'packMeal':
@@ -8167,7 +8178,11 @@ const favorites=[
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
         const low=needs(l);
         pass(s,10*n);
-        l.full=cap(l.full+(dish?(drink?3:29):value==='lunch'?36:snacks[value])*n);
+        // A single serving covers the long lunch-to-dinner gap even from empty.
+        // Leave room to taste a second dish or finish both slots in the lunchbox.
+        const meal=!drink&&(dish||value==='lunch'||value==='bread');
+        const gain=dish?(drink?3:29):value==='lunch'?36:snacks[value];
+        l.full=meal?cap(Math.max(85,l.full+gain)+(n-1)*gain):cap(l.full+gain*n);
         if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','apple'].includes(value)?10:0)*n);
         if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
         if(value==='lunch')s.journal.lunch=0;
@@ -8237,7 +8252,7 @@ const favorites=[
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
+  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);
@@ -9558,9 +9573,9 @@ window.TownWater=(()=>{
         title='操场上的调色课';copy='拿两支粉笔，在地上画出春天的颜色。';
         go('school','bench');break;
       case 'table':{
-        title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
+        title='一起吃饭';copy=l.full>=85?'吃饱啦，剩下的可以留到下一顿。':l.clean<=60?'手上沾了泥，先洗洗手吧。':'一份饭菜就够啦，另一份可以装进饭盒。';
 
-        if(l.clean>60&&l.full<95&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
+        if(l.clean>60&&l.full<85&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
           copy=rules.mealReady(s)?'点下面的食物就能吃。水果和番茄洗干净就可以直接吃。':'到灶台选香米饭，米缸里有米，不用花零钱。';
         }
         if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
@@ -9654,7 +9669,7 @@ window.TownWater=(()=>{
           if(!count)return '';
           return plate(rules.names[k]+' × '+count,art(k),'taste:'+k+':1',dirty||full&&k!=='milk');
         }).join('');
-        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'快饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
+        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(life.mealHint(l)||(l.full>=85?'吃饱啦':l.full<32?'快饿啦':'慢慢吃'))+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
       }
       if(id==='orchard')return '<div class="apple-tree">'+Array.from({length:l.fruit},(_,i)=>'<button data-v-action="pluck" aria-label="摘苹果 '+(i+1)+'">'+art('apple')+'</button>').join('')+'</div>';
       if(id==='telescope')return '<div class="lens">'+art(rules.rains(s)?'rain':l.minute>=1170?'moon':'home')+'</div>';
@@ -24068,8 +24083,11 @@ window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track
       state.life.cup||state.life.flask?'点上方的饮水，拿出小花杯喝水。':'去灶台点小鸭壶，烧开水，晾温装进随身壶。'];
     if(need==='full')return mealReady()?['table','去餐桌看看，洗好手就能吃东西。']:['kitchen','去灶台看看现在能做的菜。米缸里有米，煮饭不花零钱。'];
     if(state.cooking) return ['kitchen','系好围裙，接着做'+game.recipes[state.cooking.kind].name+'。'];
-    if(state.life.clean<=60 && (state.life.full<25 || Object.values(state.life.portions).some(Boolean)))return ['table','回餐桌洗手，再尝一小份。'];
-    if(Object.values(state.life.portions).some(Boolean)&&state.life.full<65)return ['table','菜做好啦！到餐桌尝一小份，看看肚子有什么感觉。'];
+    const meal=game.life.mealHint(state.life);
+    if(meal&&currentArea==='school'&&state.life.packedLunch)return ['canteen','到'+meal+'时间啦，可以打开饭盒吃饭了。'];
+    if(meal&&Object.entries(state.life.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
+      return ['table',meal+'准备好啦，'+(state.life.clean<=60?'洗好手再吃吧。':'到餐桌吃一份吧。')];
+    }
     if(state.finished) return ['garden','故事讲完了，院子还在。今天种点自己喜欢的吧。'];
     if(phase()==='tomatoEgg'){
       if(!game.available(state,'tomato')){
@@ -24287,8 +24305,9 @@ window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track
     byId('town-time').textContent=game.life.time(l.minute);
     byId('town-day').textContent='第 '+state.day+' 天 · '+(rain?'雨':night?'夜':'晴');
     byId('money').textContent=state.coins+' 元';
+    const meal=game.life.mealHint(l);
     const status={
-      full:low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹',
+      full:meal||(low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹'),
       water:low.includes('water')?'渴啦':'饮水',
       energy:low.includes('energy')?'困啦':'精神',
       clean:l.clean<=60?'洗洗手':'清洁'
@@ -24298,7 +24317,7 @@ window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track
       el.querySelector('em').style.width=l[k]+'%';el.querySelector('b').textContent=status[k];
       el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
       const inSchool=currentArea==='school';
-      el.setAttribute('aria-label',label+' '+l[k]+'，'+({
+      el.setAttribute('aria-label',(k==='full'&&meal?meal+'时间，':'')+label+' '+l[k]+'，'+({
         full:inClass()&&l.packedLunch?'坐到我的课桌吃午餐':inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃东西':'到灶台做饭',
         water:inClass()?'坐到我的课桌喝水':inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
         energy:'去休息',clean:'去洗澡'
@@ -24415,7 +24434,7 @@ window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
       '<small id="file-status" role="status">'+(school?'导出包含小镇进度、衣服、配饰、搭配中的书包和手绘布贴，以及走姿、书包屋和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。早上 8 点、中午 12 点、傍晚 6 点左右吃饭，早一点晚一点都可以。饭碗旁会写出餐名，每餐吃一份饭菜、喝一杯水就够了。点饭碗去灶台做饭，吃一份，另一份可以带去学校。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
