@@ -2814,7 +2814,7 @@
       if(action==='wave'||action==='skip')joy=.89;
       if(action==='plane')joy=.72;
       expression?.(time,['Pet','Harvest','Hello'].includes(name)?.66:joy,name==='LieIdle'?1:0);
-      if(backpack)backpack.visible=!['LieDown','LieIdle','GetUp'].includes(name);
+      if(backpack)backpack.visible=window.XiaomanCharacter.design?.bag!==null&&!['LieDown','LieIdle','GetUp'].includes(name);
       if(gesture==='serve'||gesture==='table'){
         const plate=props[gesture];
         figure.getWorldQuaternion(foodRotation);
@@ -3032,6 +3032,7 @@
           shadowDirty=true;
         }
         trip.setOutfit(outfit);
+        canvas.dataset.backpack=outfit.design?.bag===null?'hidden':'worn';
       }
       const remaining=state.life?.fruit ?? 2;
       appleSets[0].visible=remaining>0;
@@ -3399,7 +3400,8 @@
       if(spine){
         steps.reset();
         backpack=window.BagModel.wear(T,spine,bag).parent;
-        canvas.dataset.backpack='worn';
+        backpack.visible=window.XiaomanCharacter.design?.bag!==null;
+        canvas.dataset.backpack=backpack.visible?'worn':'hidden';
         canvas.dataset.bag=bag.name;
         shadowDirty=true;
       }

@@ -214,7 +214,9 @@ function makeStride(T,model){
      bones[l.elbow].quaternion.copy(upper).invert().multiply(lower);
      bones[l.wrist].quaternion.copy(lower).invert().multiply(hand);
    }
-   if(!bag){
+   // Changing a bag also detaches the old shoulder harness. The next step
+   // should animate the new bag, without waiting for the character to stop.
+   if(!bag||(bag.parent!==bones.spine&&bag.parent?.parent!==bones.spine)){
      bag=bones.spine.getObjectByName('小满的书包');
      if(bag)restY=bag.position.y;
    }

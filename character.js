@@ -19,9 +19,35 @@
   // The same avatar is addressed by its GLTF, scene and the cycle's bank.
   // Keep live resources out of userData so Object3D serialization stays safe.
   const fittings=new WeakMap();
-  const slots={hair:'sewHair',top:'sewTop',bottom:'sewBottom',shoes:'sewShoes'};
-  const names=Object.keys(slots);
-  const complete=design=>names.every(name=>typeof design?.[name]?.id==='string');
+  const slots={hair:'sewHair',top:'sewTop',bottom:'sewBottom',shoes:'sewShoes',hat:'sewHat',
+    clip:'sewClip',glasses:'sewGlasses',scarf:'sewScarf',socks:'sewSocks'};
+  const names=Object.keys(slots),required=['hair','top','bottom','shoes'];
+  const complete=design=>required.every(name=>typeof design?.[name]?.id==='string');
+  // Only rebuild fitted neighbours. Recolouring a sock leaves the shoe alone,
+  // but putting on a sock must first remove the shoe's built-in white lining.
+  const dependencies={hair:['hat','clip'],clip:['hat','hair'],shoes:['bottom','socks'],
+    socks:['shoes','bottom'],top:['scarf'],scarf:['top']};
+  function fashionKey(slot,data,design){
+    if(!data)return null;
+    return JSON.stringify(data)+(dependencies[slot]||[]).map(k=>'/'+(design[k]?.id||'none')).join('');
+  }
+  const drawer={hair:'bob',top:'puff',bottom:'shorts',shoes:'mary'};
+  function fashionKit(model,slot,data,design,display=false){
+    const kit=root.makeKit(model,slot,data);
+    try{
+      kit.display=display;
+      for(const key of names)kit[key]=design?.[key]?.id||(display&&drawer[key])||'none';
+      kit[slot]=data.id;
+      const sew=slot==='hair'&&root.sewUnderHat?root.sewUnderHat:root[slots[slot]];
+      const onPose=sew(kit,data.id);
+      // Glasses batch opaque details before adding their transparent lenses.
+      if(!display&&slot!=='glasses')kit.batch?.();
+      return {kit,onPose:typeof onPose==='function'?onPose:null};
+    }catch(error){
+      kit.dispose();
+      throw error;
+    }
+  }
   function fitting(model){
     const scene=model?.scene||model;
     if(!scene?.traverse)return;
@@ -54,25 +80,27 @@
     if(fit)clear(fit);
   }
   function sew(fit,design){
-    if(!complete(design)||!fit.model||!root.makeKit||!names.every(n=>root[slots[n]])){
+    if(!complete(design)||!fit.model||!root.makeKit||!required.every(n=>root[slots[n]])){
       clear(fit);
       return;
     }
     const {actor,parts}=fit;
-    for(const name of names){
-      const data=design[name];
-      // Under the helmet tuck in buns, braids and ribbons, keeping the dye.
-      const id=name==='hair'&&actor.userData.helmet?'bob':data.id;
-      const key=JSON.stringify(data)+'/'+id+(name==='shoes'?'/'+design.bottom.id:'');
-      if(parts.get(name)?.key===key)continue;
-      const kit=root.makeKit(fit.model,name,data);
-      kit.bottom=design.bottom.id;
-      const previous=parts.get(name);
-      parts.set(name,{kit,key});
+    // Keep the original choices intact for the walk home. Only the rider
+    // tucks in her hair and trades her hat and clip for the bicycle helmet.
+    const riding=!!actor.userData.helmet;
+    const worn=riding?{...design,hair:{...design.hair,id:'bob'},hat:null,clip:null}:design;
+    for(const slot of names){
+      const data=worn[slot],previous=parts.get(slot);
+      if(!data){
+        if(previous){previous.kit.dispose();parts.delete(slot);}
+        continue;
+      }
+      const fitDesign=riding&&slot==='hair'?{...worn,hat:{id:'helmet'}}:worn;
+      const key=fashionKey(slot,data,fitDesign);
+      if(previous?.key===key)continue;
+      const piece=fashionKit(fit.model,slot,data,fitDesign);
       previous?.kit.dispose();
-      const update=root[slots[name]](kit,id);
-      kit.batch?.();
-      if(typeof update==='function')parts.get(name).update=update;
+      parts.set(slot,{key,...piece});
     }
     fit.design=design;
     original(fit);
@@ -100,8 +128,8 @@
     const fit=fitting(model);
     if(!fit?.design)return;
     const frame={time,dt,action};
-    for(const {kit,update} of fit.parts.values())if(update){
-      update(frame);
+    for(const {kit,onPose} of fit.parts.values())if(onPose){
+      onPose(frame);
       kit.flush?.();
     }
   }
@@ -159,7 +187,7 @@
     return {sample,dispose,duration:name=>clips[name]?.duration};
   }
 
-  root.XiaomanCharacter={load,loadBase,player,dress,helmet,tick,undress,
+  root.XiaomanCharacter={load,loadBase,player,dress,helmet,tick,undress,fashionKit,fashionKey,
     get look(){return defaultLook},
     set look(value){defaultLook=validLook(value)},
     get design(){return defaultDesign},

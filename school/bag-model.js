@@ -167,18 +167,43 @@
   }
   root.name='小满的书包';return root;
  }
+ // The shoulder pads wrap from the rear panel, over the shoulders and
+ // under the arms. Narrow the webbing below the chest for free arm swing.
+ function straps(T,harness,b){
+  const points=[[.104,.297,-.194],[.111,.317,-.123],[.126,.357,-.059],[.132,.36,.04],
+    [.134,.318,.088],[.13,.237,.11],[.134,.163,.1],[.15,.094,.068],
+    [.171,.047,.003],[.166,.017,-.086],[.134,.015,-.188]];
+  const shade=new T.Color(b.accent),face=new T.Color(b.color);
+  const p=[],index=[],col=[],steps=42,around=16;
+  for(const sign of [-1,1]){
+   const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(sign*x,y,z)));
+   for(let i=0;i<=steps;i++){
+    const u=i/steps,center=curve.getPointAt(u),dir=curve.getTangentAt(u);
+    const across=new T.Vector3(1,0,0).projectOnPlane(dir).normalize();
+    const normal=new T.Vector3().crossVectors(dir,across);
+    const w=.022-.009*T.MathUtils.smoothstep(u,.55,.71);
+    for(let j=0;j<around;j++){
+     const a=j*Math.PI*2/around;
+     const start=p.length/3,next=start+(j+1===around?1-around:1);
+     p.push(...center.clone().addScaledVector(across,w*Math.cos(a)).addScaledVector(normal,.011*Math.sin(a)).toArray());
+     col.push(...(Math.sin(a)>.63&&u<.63?face:shade).toArray());
+     if(i)index.push(start-around,next-around,start,next-around,next,start);
+    }
+   }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  g.setIndex(index);g.computeVertexNormals();
+  harness.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.87})));
+ }
  function wear(T,spine,b){
   const old=spine.getObjectByName('xiaoman-backpack');
   if(old)dispose(old);
   const harness=new T.Group();harness.name='xiaoman-backpack';spine.add(harness);
-  const bag=create(T,b,true);harness.add(bag);bag.scale.setScalar(.322);
-  bag.rotation.y=Math.PI;bag.position.set(0,.151,-.179);
-  for(const i of [-1,1]){
-   const points=[[.104,.265,-.145],[.125,.343,-.072],[.131,.341,.058],[.139,.263,.093],[.139,.125,.079],[.15,.055,.002],[.13,.046,-.144]];
-   const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(i*x,y,z)));
-   const strap=new T.Mesh(new T.TubeGeometry(curve,30,.017,8),new T.MeshStandardMaterial({color:b.accent}));
-   harness.add(strap);
-  }
+  const bag=create(T,b,true);harness.add(bag);bag.scale.setScalar(.415);
+  bag.rotation.y=Math.PI;bag.position.set(0,.148,-.214);
+  straps(T,harness,b);
   return bag;
  }
  function dispose(node){

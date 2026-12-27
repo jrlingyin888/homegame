@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>小满的换装屋</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../doodle.css">
+<link rel="stylesheet" href="satchel.css">
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -24,7 +26,7 @@
 <symbol id="ic-play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
 <symbol id="ic-spark" viewBox="0 0 24 24"><path fill="#ffb13b" stroke="#e08c24" stroke-width="1" d="M9 3q1 8 8 10-7 1-8 10-2-9-8-10Q8 11 9 3Zm9-2q0 4 5 5-5 1-5 5-1-4-5-5 4-1 5-5Z"/></symbol>
 </defs></svg>
-<div id="load" role="status"><svg><use href="#ic-logo"/></svg><b>小满正在整理衣橱…</b><progress max="9" value="0"></progress><button id="cancelLoad">回到衣帽间</button></div>
+<div id="load" role="status"><svg><use href="#ic-logo"/></svg><b>小满正在整理衣橱…</b><progress max="15" value="0"></progress><button id="cancelLoad">回到衣帽间</button></div>
 <div class="app">
 <header><h1><svg><use href="#ic-logo"/></svg>小满的换装屋</h1>
 <div class="tools"><button id="undo" title="撤销" disabled aria-label="撤销上一步"><svg><use href="#ic-undo"/></svg></button><button id="redo" title="重做" disabled aria-label="重做"><svg><use href="#ic-undo"/></svg></button>
@@ -37,23 +39,29 @@
   <div id="room">
    <img class="room" src="room.svg" alt="">
    <canvas id="stage" aria-label="小满的立体试衣镜，左右拖动可转身"></canvas>
-   <button class="plate" id="pickSet" aria-label="试穿九套推荐搭配"><svg><use href="#ic-spark"/></svg><b id="label"></b><svg class="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+   <button class="plate" id="pickSet" aria-label="试穿十五套推荐搭配"><svg><use href="#ic-spark"/></svg><b id="label"></b><svg class="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
    <div class="side">
     <button id="photo" title="下载照片" aria-label="下载照片"><svg><use href="#ic-camera"/></svg></button>
     <button id="spin" title="转一圈" aria-label="转一圈"><svg><use href="#ic-spin"/></svg></button>
-    <button id="bag" title="试背书包" aria-pressed="false" aria-label="试背书包"><svg><use href="#ic-bag"/></svg></button>
     <button id="zoom" title="放大细看" aria-pressed="false" aria-label="放大细看"><svg><use href="#ic-zoom"/></svg></button>
    </div>
+   <button id="bag" title="转身看书包" hidden><img alt=""><span>看书包</span></button>
    <span class="drag">↔　左右拖动转身</span>
   </div>
   <div class="actions"><button data-act="idle" aria-pressed="true">站好</button><button data-act="walk">散步</button><button data-act="wave">招手</button><button data-act="skip">蹦跳</button><button data-act="run">跑步</button><button id="pause" aria-label="暂停"><svg><use href="#ic-pause"/></svg></button></div>
  </section>
  <section class="workbench" aria-label="服装设计">
+  <div id="drawers">
+    <button data-drawer="accessories"><svg viewBox="0 0 24 24"><path d="M10 10C0 0 0 19 10 13M14 10c10-10 10 9 0 3M10 14l-4 6M14 14l4 6"/><circle cx="12" cy="11.5" r="2.5"/></svg>配饰</button>
+    <button data-drawer="clothes"><svg viewBox="0 0 24 24"><path d="M9 3 3 6l-1 5 4 1.5 1-2V21h10V10.5l1 2 4-1.5-1-5-6-3q-3 6-6 0Z"/></svg>服装</button>
+    <button data-drawer="bags"><svg><use href="#ic-bag"/></svg>书包</button>
+  </div>
+  <div id="backpacks" hidden></div>
   <nav id="tabs" aria-label="选择单件"></nav>
   <div class="inner">
     <div id="pieces"></div>
     <div id="col">
-      <div class="line"><h2 id="coltitle">选颜色</h2><div id="channel"><button data-channel="color" aria-pressed="true">主色</button><button data-channel="accent">细节</button></div></div>
+      <div class="line"><h2 id="coltitle">选颜色</h2><button id="removeExtra" hidden><svg><use href="#ic-x"/></svg>取下</button><div id="channel"><button data-channel="color" aria-pressed="true">主色</button><button data-channel="accent">细节</button></div></div>
       <div id="colors"></div>
     </div>
     <div id="prints">
@@ -64,7 +72,7 @@
  </section>
 </main>
 <section class="looks">
- <div class="line"><h2><svg><use href="#ic-spark"/></svg>今日推荐</h2><button id="seeAll">全部 9 套  ›</button><button id="random"><svg><use href="#ic-random"/></svg>随机搭一套</button></div>
+ <div class="line"><h2><svg><use href="#ic-spark"/></svg>今日推荐</h2><button id="seeAll">全部 15 套  ›</button><button id="random"><svg><use href="#ic-random"/></svg>随机搭一套</button></div>
  <div id="setlist"></div>
 </section>
 </div>
@@ -73,7 +81,7 @@
 <div id="inks"></div>
 <div id="pen"><button data-weight="6">细笔</button><button data-weight="15">粗笔</button><button id="eraser">橡皮</button><button id="back">撤销</button><button id="clear">重画</button></div>
 <div class="bottom"><span id="inkhint">左边画一笔，右边看花布</span><button id="apply" class="primary">印上去</button></div></dialog>
-<dialog id="choose"><div class="line"><h2>九套搭配</h2><button data-close aria-label="关闭"><svg><use href="#ic-x"/></svg></button></div>
+<dialog id="choose"><div class="line"><h2>十五套搭配</h2><button data-close aria-label="关闭"><svg><use href="#ic-x"/></svg></button></div>
 <div id="trysets"></div></dialog>
 <dialog id="saved"><div class="line"><h2>我的衣橱</h2><button data-close aria-label="关闭"><svg><use href="#ic-x"/></svg></button></div>
 <div class="shelves"><button data-shelf="sets">整套</button><button data-shelf="pieces">单件</button></div>
@@ -84,12 +92,15 @@
 <div class="line"><h2 id="collectTitle">收藏到我的衣橱</h2><button type="button" data-close aria-label="关闭"><svg><use href="#ic-x"/></svg></button></div>
 <div id="what"><button type="button" data-collect="sets"><img alt=""><span>整套搭配</span></button>
 <button type="button" data-collect="pieces"><img alt=""><span>这件上衣</span></button></div>
+<p id="withBag"></p>
 <label for="collectName">取个名字</label>
 <input id="collectName" type="text" autocomplete="off" placeholder="最多 12 个字" required>
 <div class="bottom"><span id="result" role="status"></span><button class="primary" id="confirmSave" type="submit">确认收藏</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
 <script>Object.assign(window,window.frameElement.schoolFashion.runtime)</script>
+<script src="../doodle.js"></script>
+<script src="satchel.js"></script>
 <script src="stage.js"></script>
 <script src="studio.js"></script>
 </body>

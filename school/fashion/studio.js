@@ -22,20 +22,39 @@ document.addEventListener('keydown',event=>{
   }
 });
 const icons={
+  hat:'<path fill="#ffb55f" d="M7 22Q7 8 18 8T30 22"/><path fill="#f07d5a" d="M7 20L29 19V24H7Z"/><path fill="#ffcb72" d="M2 24Q2 21 18 21T35 24Q35 28 18 28T2 24Z"/><circle cx="24" cy="19" r="4" fill="#fff1b8"/>',
+  clip:'<g transform="rotate(-18 18 18)"><path d="M4 18Q4 13 11 13H27Q34 14 34 19Q34 24 27 24H10Q4 24 4 18Z" fill="#f37b63"/><path d="M9 19H29" stroke="#fff0b8" stroke-width="2.5"/><path fill="#ffcf54" d="M14 5 18 13 27 14 21 21 22 30 14 26 6 30 7 21 1 14 10 13Z"/></g>',
+  glasses:'<g fill="#a8dcde" stroke-width="2.4"><circle cx="10" cy="19" r="7.2"/><circle cx="27" cy="19" r="7.2"/><path d="M17 18Q18 16 20 18M1 15l3 1M33 16l3-1"/><path d="m7 18 2-2m15 2 2-2" stroke="white"/></g>',
+  scarf:'<path d="M9 14Q8 25 5 30L14 33Q19 27 19 15M18 16Q20 23 24 29L32 25Q28 17 26 12" fill="#e38975"/><path d="M7 22l9 3M23 23l7-4" stroke="#ffebbb" stroke-width="3"/><path fill="#f0968d" d="M6 7Q17 11 29 6Q35 11 31 17Q20 22 6 17Q1 12 6 7Z"/><path d="M10 13Q17 16 26 12" stroke="#c5645a"/>',
+  socks:'<g transform="rotate(-12 19 18)"><path fill="#a799cd" d="M18 4h13v17Q31 30 16 31Q8 31 9 23L18 17Z"/><path fill="#fff3dc" d="M7 4h13v17Q20 30 7 30Q-2 30 2 22L7 17Z"/><path d="M7 9h13M21 9h9M7 13h13M21 13h9" stroke="#ee7771" stroke-width="2.5"/></g>',
+
   hair:'<path fill="#794332" d="M8 12a6 6 0 1 1 5-6 17 17 0 0 1 12 0 6 6 0 1 1 5 7c8 19-6 19-11 19S0 31 8 12Z"/><ellipse fill="#ffcb9e" cx="19" cy="21" rx="11" ry="10"/><path fill="#794332" d="M7 19q10 1 13-8 4 8 12 8l-2-7-12-4-9 4"/><path d="M14 21v1m10-1v1m-7 4q2 2 4 0" stroke="#6f3c2c" stroke-width="2" fill="none"/><path d="m8 9 3 6m-5-1 7-3" stroke="#ffce49" stroke-width="3"/>',
   top:'<path fill="#ff8e89" stroke="#c65e51" stroke-width="1.5" d="M13 6 5 9l-4 9 7 4 2-3-1 13h20l-1-13 2 3 7-4-4-9-8-3q-6 8-12 0Z"/><path d="M14 6q5 8 10 0" stroke="#fff3d7" stroke-width="3" fill="none"/><path d="M19 18c-6-7-10 2 0 7 10-5 6-14 0-7Z" fill="#fff4e5"/>',
   pants:'<path d="M10 5h18l4 28H21l-2-16-2 16H6Z" fill="#75abcf" stroke="#487693" stroke-width="1.5"/><path d="M10 10h18M7 29h9m6 0h9" stroke="#e1f3fa" stroke-width="3"/><circle cx="19" cy="7" r="1.6" fill="#ffd567"/>',
   skirt:'<path fill="#bd9adc" stroke="#8763ae" stroke-width="1.5" d="M11 6h16l1 6 7 16Q20 36 3 28l7-16Z"/><path fill="none" stroke="#fceeff" stroke-width="2" d="M10 12h18M15 13l-4 17m11-17 5 17"/><path d="M18 8q-10-9-5 4l5-2q11 6 5-5Z" fill="#ffc76e"/>',
   shoes:'<path d="m6 9 12 2q3 8 13 10 5 0 5 8L3 29 4 13Z" stroke="#bf783a" stroke-width="1.4" fill="#ffc95b"/><path d="M4 26h31v4H4Zm11-8 4-3m0 6 4-3" stroke="#fff6db" stroke-width="3"/><path d="m5 19 6 2" stroke="#dc7452" stroke-width="3"/>'
 };
-let tab='top',channel='color',look=design(original.design)||design(sets[0]),past=[],future=[],memory={},typeCache={};
+const {accessory,extraKeys,favorites}=Catalog;
+const extra=k=>extraKeys.includes(k);
+const looks=sets.concat(Catalog.mixes,favorites.map(s=>({...s.look,title:s.title,tint:s.tint})));
+const initial=design(original.design)||design(favorites[0].look);
+// Keep a bag already chosen in the school workshop when starting from a classic look.
+if(!original.design&&Shelf.key(host.bag())!==Shelf.key(Shelf.read().bags[0]))initial.bag=clone(host.bag());
+function complete(raw){
+  const next=design(raw);
+  if(!Object.hasOwn(next,'bag'))next.bag=clone(host.bag());
+  return next;
+}
+let drawer='accessories',tab='hat',channel='color',look=complete(initial),past=[],future=[],memory={},typeCache={};
+const lastTab={accessories:'hat',clothes:'top'};
 const slot=()=>tab==='pants'||tab==='skirt'?'bottom':tab;
 const item=()=>look[slot()];
 const lower=id=>Object.hasOwn(groups.pants[1],id)?'pants':'skirt';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const looks=sets.concat(Catalog.mixes);
-const preset=()=>looks.findIndex(set=>['top','hair','bottom','shoes'].every(k=>same(set[k],look[k])));
-const pieceName=(k,p)=>groups[k==='bottom'?lower(p.id):k][1][p.id];
+const choices=k=>(accessory[k]||groups[k])[1];
+const pieceName=(k,p)=>extra(k)?choices(k)[p.id][0]:choices(k==='bottom'?lower(p.id):k)[p.id];
+const themed=looks.map(complete);
+const preset=()=>themed.findIndex(set=>same(set,look));
 const pretty=()=>closet.sets.find(row=>same(row.design,look))?.name||looks[preset()]?.title||'我的搭配';
 
 // If WebGL is unavailable, the same catalog and fabric editor remain usable.
@@ -65,25 +84,55 @@ function swatchStage(){
     canvas:'M6 15L13 16M16 18L19 16M20 21L23 19M4 26H34',
     sport:'M7 14L20 22L27 21M4 26H34'
   };
+  function bagPicture(bag,w=196,h=190){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d');x.scale(w/160,h/160);
+    const box=(color,x0,y0,width,height,r)=>{
+      x.fillStyle=color;x.beginPath();x.roundRect(x0,y0,width,height,r);x.fill();
+    };
+    box(bag.accent,61,5,38,40,14);box(bag.trim,68,12,24,24,7);
+    box(bag.accent,23,21,114,134,26);box(bag.color,27,24,106,124,bag.shape===0?36:19);
+    box(bag.trim,34,99,92,40,12);box(bag.accent,42,108,76,5,3);
+    if(bag.shape===2)box(bag.accent,78,98,4,42,1);
+    if(bag.drawing){
+      const art=document.createElement('canvas');art.width=art.height=256;
+      Doodle.paint(art,bag.drawing);x.drawImage(art,49,32,62,62);
+    }else{
+      x.fillStyle='#593927';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText(Shelf.art[bag.art],80,73);
+    }
+    return c.toDataURL();
+  }
+  const motifs={
+    hat:'M6 20Q6 6 19 6T32 20Q38 22 35 26Q19 30 3 26Q0 22 6 20Z',
+    clip:'M4 12Q3 5 19 16Q35 5 34 12V24Q34 33 19 22Q4 33 4 24Z',
+    glasses:'M3 18a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 18a7 7 0 1 0 14 0a7 7 0 1 0 -14 0',
+    scarf:'M10 6H28L33 30L22 31L18 17L14 31L4 30Z',
+    socks:'M11 3H26V21Q26 32 8 32Q1 28 7 22L11 19Z'
+  };
   function sample(data,w,h,theta,k){
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const ctx=c.getContext('2d');
     ctx.scale(w/280,h/220);
-    const fields=k?[k]:['hair','top','bottom','shoes'];
+    const fields=k?[k]:['hair','top','bottom','shoes',...extraKeys.filter(key=>data[key])];
+    const columns=fields.length>4?3:2,rows=Math.ceil(fields.length/columns);
     fields.forEach((key,i)=>{
       const piece=data[key],type=key==='bottom'?lower(piece.id):key;
       const print=key==='hair'?piece.accent:piece.color;
       const pattern=ctx.createPattern(fabric(print,piece.accent,piece.pattern,piece.paint),'repeat');
       pattern.setTransform(new DOMMatrix().scale(.078*piece.size));
       ctx.save();
-      ctx.translate(k?140:70+i%2*140,k?110:45+110*Math.floor(i/2));
-      ctx.scale(k?5.8:2.1,k?5.8:2.1);ctx.translate(-19,-19);
+      const x=(i%columns+.5)*280/columns,y=(Math.floor(i/columns)+.5)*220/rows;
+      ctx.translate(k?140:x,k?110:y-10);
+      const scale=k?5.8:4.2/rows;
+      ctx.scale(scale,scale);ctx.translate(-19,-19);
       ctx.lineCap='round';ctx.lineJoin='round';
       function draw(path,fill){
         const shape=new Path2D(path);
         ctx.fillStyle=fill;ctx.fill(shape);ctx.strokeStyle='#77452f66';ctx.lineWidth=.65;ctx.stroke(shape);
       }
-      if(key==='hair'){
+      if(extra(key)){
+        draw(motifs[key],piece.color);ctx.fillStyle=piece.accent;ctx.fillRect(14,15,10,6);
+      }else if(key==='hair'){
         const id=piece.id;
         draw('M5 31V19C5 1 33 1 33 19V31Q19 35 5 31',piece.color);
         draw('M8 20Q17 19 20 12Q23 18 30 20C30 35 8 35 8 20','#ffdab8');
@@ -109,7 +158,7 @@ function swatchStage(){
       ctx.restore();
       if(!k){
         ctx.fillStyle='#5d3d32';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
-        ctx.fillText(pieceName(key,piece),70+i%2*140,97+110*Math.floor(i/2));
+        ctx.fillText(pieceName(key,piece),x,y+106/rows-7);
       }
     });
     return c.toDataURL();
@@ -122,16 +171,21 @@ function swatchStage(){
       previews[k+id]=sample(set,165,132,0,k);
     }
   }
+  for(const k of extraKeys)for(const id of Object.keys(choices(k))){
+    previews[k+id]=sample({[k]:Catalog.make(k,id)},165,132,0,k);
+  }
   const mirror=document.createElement('img');mirror.className='swatch-sheet';mirror.alt='小满的搭配小样';
   canvas.replaceWith(mirror);
-  return {cards,previews,sample,apply(data){mirror.src=sample(data,560,440);},run(){},dispose(){},front(){}};
+  return {cards,previews,sample,bagPicture,restore:fn=>fn(),choices(){},back(){},apply(data){mirror.src=sample(data,560,440);},run(){},dispose(){},front(){}};
 }
 try{
   const canvas=$('stage');
   if(!canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})){
     stage=swatchStage();
   }else{
-    stage=await createFittingStage(canvas,host.bag());
+    stage=await createFittingStage(canvas,host.bag(),back=>{
+      $('bag').querySelector('span').textContent=back?'看正面':'看书包';
+    });
     if(closed){stage.dispose();return;}
     await stage.prepare(i=>$('load').querySelector('progress').value=i);
   }
@@ -147,19 +201,20 @@ stage.apply(look);
 const notify=(text)=>{clearTimeout(timer);$('toast').textContent=text;timer=setTimeout(()=>$('toast').textContent='',2200);};
 const active=()=>{if(slot()==='bottom')tab=lower(look.bottom.id);};
 function remember(){
-  for(const k of ['hair','top','bottom','shoes']){
-    const piece=look[k];
+  for(const k of ['hair','top','bottom','shoes',...extraKeys]){
+    const piece=look[k];if(!piece)continue;
     (memory[k]??={})[piece.id]=clone(piece);
     if(k==='bottom')typeCache[lower(piece.id)]=piece.id;
   }
 }
 function shape(id,k=slot()){
-  const p=memory[k]?.[id]||sets.find(s=>s[k].id===id)?.[k]||{...look[k],id};
+  const p=memory[k]?.[id]||Catalog.make(k,id)||sets.find(s=>s[k].id===id)?.[k]||{...look[k],id};
   return clone(p);
 }
 function snapshot(){past.push(clone(look));if(past.length>48)past.shift();future=[];}
 function change(fn,refresh=true){
   const before=clone(look);fn();
+  if(extra(tab)||drawer==='bags')look=complete(look);
   if(!same(look,before)){
     past.push(before);if(past.length>48)past.shift();future=[];
     remember();stage.apply(look);
@@ -171,26 +226,72 @@ function restore(src,dest){
   dest.push(clone(look));look=src.pop();active();remember();stage.apply(look);paint();
 }
 function choose(set){
-  change(()=>{look=design(set);active();channel='color';});
-  stage.front();
+  change(()=>{look=complete(set);active();channel='color';});
+  orient(false);
 }
 function colorButton(c,selected){
   return '<button class="swatch" style="background:'+c+'" data-color="'+c+'" aria-label="颜色 '+c+'" aria-pressed="'+selected+'">'+svg('check')+'</button>';
 }
-$('tabs').innerHTML=Object.entries(groups).map(([k,[name]])=>'<button data-tab="'+k+'"><svg aria-hidden="true" viewBox="0 0 38 38">'+icons[k]+'</svg>'+name+'</button>').join('');
-$('setlist').innerHTML=sets.map((s,i)=>'<button data-set="'+i+'" style="--tint:'+s.tint+'"><img src="'+stage.cards[i]+'" alt=""><span class="desc">'+s.title+'<span class="chips">'+[s.top.color,s.bottom.color,s.shoes.color].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></span>'+tick+'</button>').join('');
+function orient(back){
+  if(back)stage.back();else stage.front();
+  is($('zoom'),false);
+}
+const satchel=makeSatchel({host,stage,notify,read:()=>look.bag,change:bag=>{
+  change(()=>look.bag=clone(bag));orient(!!bag);
+}});
+function switchDrawer(id,next=null){
+  if(tab!=='bag')lastTab[extra(tab)?'accessories':'clothes']=tab;
+  drawer=id;
+  const bag=id==='bags';
+  tab=bag?'bag':next||lastTab[id];channel='color';
+  if(!next)active();
+  document.querySelector('.workbench').dataset.mode=id;
+  eachDrawer();
+  $('backpacks').hidden=!bag;
+  $('tabs').hidden=document.querySelector('.inner').hidden=bag;
+  if(!bag){
+    $('tabs').innerHTML=Object.entries(id==='clothes'?groups:accessory).map(([k,[name]])=>
+      '<button data-tab="'+k+'"><svg aria-hidden="true" viewBox="0 0 38 38">'+icons[k]+'</svg>'+name+'</button>').join('');
+  }
+  orient(bag&&!!look.bag);paint();
+}
+function eachDrawer(){
+  for(const b of $('drawers').children)is(b,b.dataset.drawer===drawer);
+}
+$('drawers').onclick=e=>{const id=e.target.closest('button')?.dataset.drawer;if(id)switchDrawer(id)};
+$('setlist').innerHTML=favorites.map(({look:s,title,tint},j)=>{
+  const i=sets.length+Catalog.mixes.length+j;
+  return '<button data-set="'+i+'" style="--tint:'+tint+'"><img src="'+stage.cards[i]+'" alt=""><span class="desc">'+title+'<span class="chips">'+[s.hat.color,s.top.color,s.bottom.color].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></span>'+tick+'</button>';
+}).join('');
+let lastPack;
 function paint(){
   const name=pretty(),p=item(),index=preset();
   $('label').textContent=name;
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
-  for(const b of $('tabs').children)is(b,b.dataset.tab===tab);
   for(const b of $('setlist').children)is(b,+b.dataset.set===index);
-  if($('pieces').dataset.group!==tab){
-    $('pieces').dataset.group=tab;
-    $('pieces').innerHTML=Object.entries(groups[tab][1]).map(([id,label])=>
-      '<button data-piece="'+id+'"><img alt="" src="'+stage.previews[slot()+id]+'"><span>'+label+'</span>'+tick+'</button>').join('');
+  const current=look.bag?Shelf.key(look.bag):null;
+  $('bag').hidden=!look.bag;
+  if(current&&lastPack!==current){
+    $('bag').firstElementChild.src=stage.restore(()=>stage.bagPicture(look.bag));
+    $('bag').title='转身 · '+look.bag.name;
   }
-  for(const b of $('pieces').children)is(b,b.dataset.piece===p.id);
+  lastPack=current;
+  if(drawer==='bags'){satchel.render();return}
+  for(const b of $('tabs').children)is(b,b.dataset.tab===tab);
+  $('prints').hidden=extra(tab);
+  $('removeExtra').hidden=!extra(tab);$('removeExtra').disabled=!p;
+  if($('pieces').dataset.group!==tab){
+    stage.choices(tab);
+    $('pieces').dataset.group=tab;
+    $('pieces').innerHTML=Object.entries(choices(tab)).map(([id,label])=>
+      '<button data-piece="'+id+'"><img alt="" src="'+stage.previews[slot()+id]+'"><span>'+(Array.isArray(label)?label[0]:label)+'</span>'+tick+'</button>').join('');
+  }
+  for(const b of $('pieces').children)is(b,b.dataset.piece===p?.id);
+  $('channel').hidden=!p;
+  if(!p){
+    $('coltitle').textContent='还没戴上'+accessory[tab][0];
+    $('colors').textContent='选一款试试，还可以自己配色。';return;
+  }
   const h=tab==='hair',dyes=h&&channel==='color'?hairPalette:palette;
   $('coltitle').textContent='选颜色';
   $('printtitle').textContent=h?'发饰图案':'选图案';
@@ -203,6 +304,7 @@ function paint(){
   refreshFabric();
 }
 function refreshFabric(){
+  if(extra(tab))return;
   const p=item();
   $('size').value=Math.round(p.size*100);
   $('size').disabled=p.pattern==='plain';
@@ -222,16 +324,19 @@ function refreshFabric(){
 }
 $('tabs').onclick=e=>{
   const next=e.target.closest('[data-tab]')?.dataset.tab;if(!next)return;
-  tab=next;channel='color';
+  tab=next;channel='color';orient(false);
   if(slot()==='bottom'&&tab!==lower(look.bottom.id)){
     const id=typeCache[tab]||Object.keys(groups[tab][1])[0];
     change(()=>look.bottom=shape(id));
   }else paint();
 };
 $('pieces').onclick=e=>{
-  const id=e.target.closest('[data-piece]')?.dataset.piece;if(!id||item().id===id)return;
+  const id=e.target.closest('[data-piece]')?.dataset.piece;if(!id||item()?.id===id)return;
+  if(stage.behind)orient(false);
   change(()=>look[slot()]=shape(id));
+  if(tab==='socks'&&(look.bottom.id==='jeans'||look.shoes.id==='boots'))notify('换上短裤或裙子，配低帮鞋，袜子花纹更清楚。');
 };
+$('removeExtra').onclick=()=>{if(extra(tab))change(()=>delete look[tab])};
 $('seeAll').onclick=$('pickSet').onclick=()=>{
   $('trysets').innerHTML=looks.map((s,i)=>'<button data-set="'+i+'" style="background:'+s.tint+'" aria-pressed="'+(preset()===i)+'"><img alt="" src="'+stage.cards[i]+'">'+s.title+tick+'</button>').join('');
   $('choose').showModal();
@@ -269,7 +374,9 @@ $('undo').onclick=()=>restore(past,future);$('redo').onclick=()=>restore(future,
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 $('random').onclick=()=>{
   const get=k=>clone(pick(sets)[k]);
-  choose({hair:get('hair'),top:get('top'),bottom:get('bottom'),shoes:get('shoes')});
+  const next={hair:get('hair'),top:get('top'),bottom:get('bottom'),shoes:get('shoes'),bag:pick(host.bags())};
+  for(const k of extraKeys)next[k]=Catalog.make(k,pick(Object.keys(choices(k))));
+  choose(next);
   if(innerWidth<=760)window.scrollTo({top:0,behavior:'smooth'});
 };
 function pauseButton(stop){
@@ -281,9 +388,10 @@ document.querySelector('.actions').onclick=e=>{
   for(const b of document.querySelectorAll('[data-act]'))is(b,b.dataset.act===act);
 };
 $('pause').onclick=()=>pauseButton(stage.pause());
-$('bag').onclick=()=>is($('bag'),stage.toggleBag());
+$('bag').onclick=()=>orient(!stage.behind);
 $('spin').onclick=()=>stage.turn();
-$('zoom').onclick=()=>is($('zoom'),stage.zoom());
+$('zoom').onclick=()=>is($('zoom'),stage.zoom(
+  ['socks','shoes','pants','skirt'].includes(tab)?'foot':['top','scarf','bag'].includes(tab)?'body':'head'));
 $('photo').onclick=()=>{
   const a=document.createElement('a');a.href=stage.capture(1120,1370);
   a.download='小满的穿搭·'+pretty()+'.png';a.click();
@@ -297,7 +405,7 @@ function counter(){
   $('count').hidden=!count;$('count').textContent=count;
 }
 function wear(data){
-  const outfit=design(data);
+  const outfit=complete(data);
   if(outfit&&host.wear(outfit))return;
   const message='没有穿好，请检查存档空间，再试一次。';
   if($('saved').open)$('note').textContent=message;else notify(message);
@@ -313,6 +421,7 @@ function matched(kind){
 }
 function changeCategory(kind){
   category=kind;
+  $('withBag').textContent=kind==='sets'?(look.bag?'和「'+look.bag.name+'」书包一起保存':'不背书包'):'只收藏这件单品';
   for(const b of $('what').children)is(b,b.dataset.collect===kind);
   const found=matched(kind);
   $('collectName').value=closet[kind][found]?.name||(kind==='pieces'?pieceName(slot(),item()):
@@ -323,7 +432,7 @@ function changeCategory(kind){
 function miniature(data,k){
   const key=k?k+JSON.stringify(data[k])+(k==='shoes'?data.bottom.id:''):JSON.stringify(data);
   if(!pictures.has(key)){
-    const presetIndex=k?-1:looks.findIndex(set=>['hair','top','bottom','shoes'].every(id=>same(set[id],data[id])));
+    const presetIndex=k?-1:themed.findIndex(set=>same(set,data));
     if(pictures.size>=18)pictures.delete(pictures.keys().next().value);
     pictures.set(key,presetIndex>=0?stage.cards[presetIndex]:
       stage.sample(data,k?280:236,k?210:270,-.17,k));
@@ -333,9 +442,18 @@ function miniature(data,k){
 $('save').onclick=()=>{
   renaming=null;$('what').hidden=false;$('collectTitle').textContent='收藏到我的衣橱';
   const [whole,single]=$('what').children;
-  single.querySelector('span').textContent=pieceName(slot(),item());
+  single.hidden=!item()||drawer==='bags';
+  $('what').classList.toggle('whole-only',single.hidden);
+  if(!single.hidden){
+    single.querySelector('span').textContent=pieceName(slot(),item());
+    single.querySelector('img').src=miniature(look,slot());
+  }
   whole.querySelector('img').src=miniature(look,null);
-  single.querySelector('img').src=miniature(look,slot());
+  whole.querySelectorAll('.back-view').forEach(img=>img.remove());
+  if(!document.body.classList.contains('flat')){
+    const back=new Image();back.className='back-view';back.alt='背面';
+    back.src=stage.sample(look,210,286,Math.PI-.13,null);whole.prepend(back);
+  }
   changeCategory('sets');$('collect').showModal();
 };
 $('what').onclick=e=>{
@@ -373,11 +491,11 @@ function savedList(){
   $('pages').hidden=total<=1;
   $('pageNum').textContent=(page+1)+' / '+total;
   $('prevPage').disabled=page===0;$('nextPage').disabled=page===total-1;
-  $('note').textContent='先在试玩版的「我的衣橱」里导出搭配文件，再来这里导入。';
+  $('note').textContent='可导入试玩版「我的搭配」下载的文件，也支持旧版「我的衣橱」导出的搭配。';
   list.replaceChildren();cancelAnimationFrame(thumbnailFrame);
   if(!rows.length){
     const tip=document.createElement('p');
-    tip.textContent=shelf==='sets'?'挑一套喜欢的搭配，点「收藏」放进来吧。':'选好发型、上衣、裤裙或鞋子，点「收藏」再选单件。';
+    tip.textContent=shelf==='sets'?'挑一套喜欢的搭配，点「收藏」放进来吧。':'选好衣服或配饰，点「收藏」再选单件。';
     list.append(tip);
   }
   const queue=[];
@@ -387,6 +505,11 @@ function savedList(){
       '<button data-wear="'+i+'">穿回小镇</button><div><button data-rename="'+i+'">改名</button>'+
       '<button data-delete="'+i+'">移除</button></div>';
     article.querySelector('span').textContent=row.name;
+    if(row.design){
+      const tag=document.createElement('small');
+      tag.textContent=!Object.hasOwn(row.design,'bag')?'沿用当前书包':row.design.bag?.name||'不背书包';
+      article.querySelector('span').append(tag);
+    }
     list.append(article);queue.push([article.querySelector('img'),row]);
   }
   function thumbnail(){
@@ -410,12 +533,14 @@ $('savedlist').onclick=e=>{
   const [action,index]=Object.entries(b.dataset)[0],row=closet[shelf][+index];
   if(!row)return;
   if(action==='get'){
-    if(row.slot)tab=row.slot==='bottom'?lower(row.piece.id):row.slot;
-    choose(outfit(row));$('saved').close();window.scrollTo({top:0});
+    choose(outfit(row));
+    if(row.slot)switchDrawer(extra(row.slot)?'accessories':'clothes',row.slot==='bottom'?lower(row.piece.id):row.slot);
+    else if(drawer==='bags')switchDrawer('accessories');
+    $('saved').close();window.scrollTo({top:0});
   }
   if(action==='wear')wear(outfit(row));
   if(action==='rename'){
-    renaming=+index;category=shelf;$('what').hidden=true;
+    renaming=+index;category=shelf;$('withBag').textContent='';$('what').hidden=true;
     $('collectTitle').textContent='给收藏改名字';$('collectName').value=row.name;
     $('confirmSave').textContent='保存名字';$('result').textContent='最多 12 个字';
     $('collect').showModal();$('collectName').focus();
@@ -429,11 +554,13 @@ $('savedlist').onclick=e=>{
 $('importPreview').onclick=async()=>{
   $('importPreview').disabled=true;
   try{
-    const next=await host.importPreview();
-    if(closed||!next)return;
+    const imported=await host.importPreview();
+    if(closed||!imported)return;
+    const next=imported.closet;
     if(!valid(next))throw Error('没有读到搭配，请选择试玩版导出的文件。');
-    closet=clone(next);counter();shelf='sets';page=0;savedList();
-    $('label').textContent=pretty();$('note').textContent='导入完成！点一套试穿吧。';
+    closet=clone(next);counter();shelf=closet.sets.length?'sets':'pieces';page=0;savedList();
+    if(drawer==='bags')satchel.render();
+    $('label').textContent=pretty();$('note').textContent=imported.added?'导入完成！新书包可在「书包」里试背。':'导入完成！点一套试穿吧。';
   }catch(error){$('note').textContent=error.message||'导入失败，请重试。';}
   finally{$('importPreview').disabled=false;}
 };
@@ -487,6 +614,6 @@ $('apply').onclick=()=>{
   if(!strokes.length)return;
   change(()=>{item().pattern='paint';item().paint=clone(strokes);});$('draw').close();
 };
-remember();counter();paint();stage.run();$('load').hidden=true;document.body.dataset.ready='yes';
+remember();counter();switchDrawer('accessories');stage.run();$('load').hidden=true;document.body.dataset.ready='yes';
 window.fitting={stage,get look(){return clone(look);}};
 })();

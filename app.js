@@ -52,7 +52,17 @@
   window.addEventListener('pageshow',updateMusic);
   updateMusic();
   const school=isSchool?window.makeSchoolPortal({
-    collection,getScene:()=>scene,track:()=>track(null),goSchool:()=>jumpArea('school'),
+    collection,getScene:()=>scene,
+    onBagChange(bag,changed){
+      // The bag shelf also lets a player change what Xiaoman wears. Update
+      // only the live outfit; saved combinations retain their own artwork.
+      const design=state.life.outfit?.design;
+      if(!design||!Object.hasOwn(design,'bag')||(!design.bag&&!changed))return;
+      if(design.bag&&window.Shelf.key(bag)===window.Shelf.key(design.bag))return;
+      design.bag=structuredClone(bag);
+      persist();syncOutfit();scene?.update(state);
+    },
+    track:()=>track(null),goSchool:()=>jumpArea('school'),
     provisions:ridingOnCampus=>{
       const kit=window.SchoolLunch.supplies(state.life);
       if(currentArea==='school'||ridingOnCampus){
@@ -107,7 +117,17 @@
     state.life.outfit=next;
     // Let the player move and change clothes even in a storage-blocked tab.
     // In this case a manual download still includes the active outfit.
-    const saved=persist();
+    const target=selection.design?.bag;
+    const switchBag=target&&window.Shelf.key(target)!==window.Shelf.key(school.bag());
+    if(switchBag){
+      if(!collection.fit(state,[],target)){
+        state.life.outfit=previous;
+        return false;
+      }
+      lastRaw=JSON.stringify(state);
+      school.refresh();
+    }
+    const saved=switchBag||persist();
     syncOutfit();
     scene?.update(state);
     if(!moves[selection.action])save(paceKey,selection.action);
@@ -119,12 +139,15 @@
     syncOutfit();
     const readCloset=()=>state.life.closet||window.XiaomanCloset.empty();
     const fashion=window.makeFashionPortal({bag:school.bag,wear,read:readCloset,
-      store(next,original){
+      bags:()=>{collection.sync();return collection.store().bags},
+      store(next,original,additions=[]){
         if(syncSave())render();
         if(JSON.stringify(original)!==JSON.stringify(readCloset()))return false;
         const previous=state.life.closet;
         state.life.closet=next;
-        if(persist())return true;
+        if(additions.length){
+          if(collection.fit(state,additions)){lastRaw=JSON.stringify(state);return true}
+        }else if(persist())return true;
         if(previous)state.life.closet=previous;
         else delete state.life.closet;
         return false;
@@ -556,8 +579,8 @@
       '<div class="sound-options">'+toggles+'</div>'+
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
-      '<small id="file-status" role="status">'+(school?'导出包含小镇、当前穿搭、衣橱收藏、手绘图案、走姿、书包和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」自由搭配、画印花。点「收藏」保存单件或整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<small id="file-status" role="status">'+(school?'导出包含小镇进度、衣服、配饰、搭配中的书包和手绘布贴，以及走姿、书包屋和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
@@ -593,7 +616,7 @@
     }
     book('导入存档','要换成这份进度吗？',
       '<div class="save-card"><small>当前进度</small><strong>'+summary(state)+'</strong><small>即将导入</small><strong>'+summary(next.state)+'</strong></div>'+
-      '<p>确认后会覆盖本机的游戏进度和衣橱'+(next.school?'和书包收藏':'')+'，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',confirmButtons);
+      '<p>确认后会覆盖本机的游戏进度和衣橱'+(next.school?'，包括书包收藏':'')+'，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',confirmButtons);
   });
   byId('book').addEventListener('close',()=>{
     if(!byId('book').open){pendingSave=null;updateCare(game.life.needs(state.life));}
@@ -611,8 +634,8 @@
       school.refresh();settings();
       byId('file-status').textContent='已导入书包收藏，去书包屋试背吧！';return;
     }
-    school?.reset();
     state=next;lastRaw=raw;
+    school?.reset();
     selectedMeal=phase();place='home';tab='buy';animalTab='yard';activeSeconds=0;
     byId('book').close();
     world.dismiss();

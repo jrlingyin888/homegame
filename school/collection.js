@@ -101,11 +101,32 @@
       }catch{return false}
     }
 
+    // Save both shelves together. An outfit can bring back a bag that was
+    // removed from the rack; it must never reset the day or unpack anything.
+    function fit(state,additions=[],selected){
+      try{
+        sync();
+        const next=store(),index=next.selected;
+        const known=new Set(next.bags.map(Shelf.key));
+        for(const item of additions){
+          const bag=Shelf.clean(item),id=Shelf.key(bag);
+          if(!known.has(id)){known.add(id);next.bags.push(bag)}
+        }
+        if(selected)Shelf.keep(next,selected);
+        else next.selected=index;
+        if(next.bags.length>Shelf.fixed+5000)return false;
+        const school=JSON.parse(Shelf.encode(next));
+        const text=JSON.stringify({...JSON.parse(game.exportSave(state)),school});
+        if(new TextEncoder().encode(text).byteLength>13*1024*1024)return false;
+        return apply({state,school:next});
+      }catch{return false}
+    }
+
     function merge(text){
       const pending=parse(text);
       return !!pending&&!pending.state&&apply(pending);
     }
-    return {store,bag,raw,write,sync,exportSave,parse,apply,merge};
+    return {store,bag,raw,write,sync,exportSave,parse,apply,fit,merge};
   }
 
   if(typeof module==='object')module.exports={create};

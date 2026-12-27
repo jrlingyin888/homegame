@@ -27,7 +27,60 @@ const hairPalette=['#281c26','#442729','#6c392f','#955036','#ce804c','#dfae6f','
   Object.assign(c,{title:'樱桃邮差',bottom:copy(2).bottom,shoes:copy(2).shoes,top:copy(2).top});
   Object.assign(c.hair,{accent:'#c24354'});Object.assign(c.top,{color:'#fff1cb',pattern:'cherry',accent:'#d4413d'});Object.assign(c.shoes,{color:'#d64243'});
   const mixes=[a,b,c];
-  const api={groups,sets,mixes,palette,hairPalette};
+const accessory={
+  hat:['帽子',{beret:['画家贝雷','#c73948','#ffc44e'],straw:['晴天草帽','#f7c869','#699749'],cap:['棒球帽','#335797','#f05d46'],bucket:['小熊渔夫帽','#d89763','#753f34'],beanie:['绒球毛线帽','#8961b5','#ffcaf0'],bunny:['兔耳帽','#fff6ea','#f68aa6']}],
+  clip:['发夹',{cherry:['小樱桃','#d93345','#47944c'],daisy:['雏菊','#fff8e3','#ffb22f'],rainbow:['彩虹','#ff8275','#ffce55'],butterfly:['蝴蝶','#6ca5d4','#ffd478'],star:['星星月亮','#ffcc49','#ff9255'],bow:['丝绒蝴蝶结','#ed7398','#fff2c2']}],
+  glasses:['眼镜',{round:['学院圆框','#723f38','#ffba50'],sun:['夏日墨镜','#284567','#ffcd51'],square:['小方框','#23647c','#a3e5d1'],flower:['花朵镜框','#ff9050','#fff3bd'],cat:['小猫耳朵','#7d47a2','#ffbddc'],heart:['爱心镜框','#ea4b70','#fff3cf']}],
+  scarf:['围巾',{bow:['蝴蝶丝巾','#b92945','#fff2d4'],leaf:['花园领巾','#538a52','#ffd852'],sailor:['水手领巾','#2d62a6','#fff2d5'],check:['秋日格纹','#c35031','#ffe3a6'],knit:['流苏围巾','#8958bb','#ffb9de'],puff:['绒球围脖','#ff93ad','#fff4e8']}],
+  socks:['袜子',{frill:['花边短袜','#fff8e5','#dd3647'],bow:['蝴蝶结袜','#fffbdf','#ec8331'],stripe:['运动条纹','#fff8de','#315998'],diamond:['菱格长袜','#fff4d2','#c5552e'],star:['星星长袜','#d7bcf2','#6550b4'],heart:['爱心中筒','#fff5ec','#ef729b']}]
+};
+const extraKeys=Object.keys(accessory),clothes=['hair','top','bottom','shoes'];
+function make(k,id){
+  if(!extraKeys.includes(k)||typeof id!=='string'||!Object.hasOwn(accessory[k][1],id))return null;
+  const [,color,accent]=accessory[k][1][id];
+  return piece(id,color,accent);
+}
+// Complete snapshots keep the catalog independent of the school UI.
+const presetBags=[
+  {"name":"樱桃小兔","art":"bunny","palette":7,"shape":0,"charm":0,"color":"#ef6a60","accent":"#bc4048","trim":"#84d1a2"},
+  {"name":"雏菊花园","art":"flower","palette":3,"shape":2,"charm":3,"color":"#7cd4ad","accent":"#238f7d","trim":"#fff0c3"},
+  {"name":"星星队长","art":"star","palette":6,"shape":1,"charm":2,"color":"#526ba4","accent":"#263d74","trim":"#f6b752"},
+  {"name":"焦糖小熊","art":"bear","palette":2,"shape":1,"charm":1,"color":"#ffca55","accent":"#df7738","trim":"#fff1ca"},
+  {"name":"月光猫咪","art":"cat","palette":4,"shape":2,"charm":2,"color":"#bfacf3","accent":"#8468bf","trim":"#ffe2ef"},
+  {"name":"棉花糖兔","art":"bunny","palette":0,"shape":0,"charm":3,"color":"#ff9d9f","accent":"#e25968","trim":"#ffe7cf"}
+];
+function ensemble(i,title,tint,ink,clothing,extras){
+  const look={};
+  clothes.forEach((key,j)=>{
+    const [id,color,accent,pattern]=clothing[j];
+    look[key]=piece(id,'#'+color,'#'+accent,pattern);
+  });
+  extraKeys.forEach((k,j)=>look[k]=extras[j]?make(k,extras[j]):null);
+  look.bag=presetBags[i];
+  return {title,tint,ink,look};
+}
+const favorites=[
+  ensemble(0,'樱桃画家','#ffe2da','#b74249',[
+    ['braids','543126','dc3448'],['puff','fff2dc','d84649','cherry'],['pleats','ce3c4b','ffdfad','check'],['mary','bd3042','ffdbb3']
+  ],['beret','cherry','round','bow','frill']),
+  ensemble(1,'柠檬野餐','#e7f2c7','#53753c',[
+    ['bob','77472e','ff9843'],['cardigan','ffcb52','bc7233'],['ruffle','74ad77','fff6d9','daisy'],['canvas','eb873a','ffe7b1']
+  ],['straw','daisy','flower','leaf','bow']),
+  ensemble(2,'海盐校队','#d7ecfc','#336395',[
+    ['pony','342328','ffb526'],['sport','548bd1','1a4879'],['shorts','253f76','f75c4d'],['sport','fff9e7','dd463d']
+  ],['cap','rainbow','sun',null,'stripe']),
+  ensemble(3,'小熊远足','#ffe6bc','#9e562c',[
+    ['braids','773f2e','f8ce54'],['hoodie','e7994b','8c4832'],['shorts','785238','b67841','check'],['canvas','aa4d25','ffd569']
+  ],['bucket','butterfly','square','check','diamond']),
+  ensemble(4,'葡萄星愿','#e7dff9','#734998',[
+    ['bob','4f303c','ad78d1'],['frog','c6a7e3','81489d','star'],['bow','7855a6','ffd797'],['mary','673f94','fff3d6']
+  ],['beanie','star','cat','knit','star']),
+  ensemble(5,'雪兔来信','#ffe2ee','#b74673',[
+    ['braids','593331','ff8fa4'],['sailor','ffe9dc','da547e'],['ruffle','f297a9','fff0da','heart'],['boots','ea6382','fff7db']
+  ],['bunny','bow','heart','puff','heart'])
+];
+  const api={groups,sets,mixes,palette,hairPalette,accessory,extraKeys,favorites};
+  Object.defineProperty(api,'make',{value:make});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.Catalog=api;
 })(globalThis);
