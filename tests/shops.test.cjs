@@ -96,3 +96,41 @@ test('all 25 room objects have nonempty meshes that can be installed and removed
  }
  kit.dispose();assert.equal(parent.children.length,0);
 });
+
+test('free positions coexist, survive sleep and a backup, and keep untouched legacy furniture',()=>{
+ let s=g.firstMorning(0);
+ s.coins=120;
+ for(const id of ['bunny','panda','bear','lilac','sea','peach','dawn'])s=step(s,'mallBuy',id);
+ s=step(s,'placeDecor','bear','doll1');
+ const layout=Object.fromEntries(['bunny','panda','lilac','sea','peach','dawn','sofa','diningA','bedroom'].map((id,i)=>
+   [id,{floor:3,x:-10+i,y:0,z:-6.253,yaw:Math.PI*.25*i}]));
+ const applied=step(s,'arrangeHome',{placed:s.life.estate.placed,layout});
+ assert.deepEqual(save(applied),applied);
+ assert.equal(applied.life.estate.placed.doll1,'bear');
+ assert.deepEqual(save(step(applied,'rest')).life.estate.layout,layout);
+ assert.deepEqual(s.life.estate.layout,undefined);
+ const lifted=step(applied,'placeDecor','bunny',null);
+ assert.equal(lifted.life.estate.layout.bunny,undefined);
+ assert.deepEqual(lifted.life.estate.layout.panda,layout.panda);
+});
+test('invalid floor, hole, transform, non-furniture, double placement and unowned items cannot enter a layout',()=>{
+ const s=step(earn(g.firstMorning(0),'bench'),'mallBuy','bunny');
+ const p={floor:1,x:-4,y:0,z:1.65,yaw:0};
+ for(const bad of [null,{bunny:null},{bunny:{...p,x:999}},{bunny:{...p,y:-1}},{bunny:{...p,yaw:NaN}},
+   {bunny:{...p,floor:8}},{bunny:{...p,floor:2,x:-6,z:-5.8}},{bunny:{...p,floor:3,z:-9.3}},
+   {bunny:{...p,other:'broken'}},{panda:p},{sakura:p},{dad:p},{constructor:p}]){
+   assert.equal(g.act(s,'arrangeHome',{layout:bad,placed:{}}).ok,false);
+   const copy=structuredClone(s);copy.life.estate.layout=bad;assert.equal(save(copy),null);
+ }
+ assert.equal(g.act(s,'arrangeHome',{layout:{bunny:p},placed:{doll1:'bunny'}}).ok,false);
+});
+test('concurrent edits in other tabs preserve independent moves and reject conflicting moves',()=>{
+ const base={placed:{},layout:{}};
+ const p={floor:1,x:-6,y:0,z:.34,yaw:0};
+ const a=step(g.firstMorning(0),'arrangeHome',{placed:{},layout:{chair:p}},base);
+ const b=step(a,'arrangeHome',{placed:{},layout:{sofa:{...p,z:-2}}},base);
+ assert.deepEqual(save(b).life.estate.layout,{chair:p,sofa:{...p,z:-2}});
+ const conflict=g.act(b,'arrangeHome',{placed:{},layout:{chair:{...p,yaw:2}}},base);
+ assert.equal(conflict.ok,false);
+ assert.deepEqual(conflict.state,b);
+});

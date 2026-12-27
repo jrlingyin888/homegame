@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation}) {
+  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark}) {
     const rules=window.YardRules, el=id=>document.getElementById(id);
     const labels={market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
     const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
@@ -16,7 +16,7 @@
     const direct={
       bath:'小满在水里搓出了泡泡。',study:'绘本翻了一页。',toys:'小火车出发啦。',
       hopscotch:'点下一格，再跳一下。',ball:'等球滚回来，还能再踢一脚。',
-      chair:'小满坐下了。点地面就能起来。',sofa:'小满躺下了。点地面就能起来。',
+      chair:'小满坐下了。点地面就能起来。',sofa:'小满坐在沙发上。点地面就能起来。',
       ginger:'橘子用脸蹭了蹭小满的手。',tux:'墨点把脑袋靠在小满的手心。'
     };
     const icons={tomatoSeed:'🍅',radishSeed:'🌱',carrotSeed:'🥕',eggplantSeed:'🍆',tomato:'🍅',radish:'🌿',carrot:'🥕',eggplant:'🍆',lemon:'🍋',wing:'🍗',chicken:'🍗',egg:'🥚',wool:'🧶',goose:'🪿',pig:'🐷',dog:'🐕',sheep:'🐑'};
@@ -58,6 +58,34 @@
     let requestedMode=null, restingOn=null, pictureTile=-1;
     let story=null,request=null;
     const album=window.TownAlbum;
+    const landmarks=album.gates.map(gate=>{
+      labels[gate.id]=gate.name;symbols[gate.id]=gate.icon;
+      const btn=document.createElement('button');
+      btn.type='button';btn.dataset.landmark=gate.id;btn.hidden=true;
+      btn.innerHTML=window.townArt(gate.tool)+'<span>'+gate.name+'</span>';
+      btn.addEventListener('click',()=>travel(gate.id));
+      el('world-layer').prepend(btn);
+      return {...gate,btn};
+    });
+    function layoutLandmarks(width,height){
+      const scene=!isPicture()&&el('yard').dataset.editing!=='true'&&sceneOf();
+      let previous=null;
+      for(const {id,btn} of landmarks){
+        const point=scene&&(scene.project(id,true)||scene.project(id));
+        btn.hidden=!point;
+        if(!point)continue;
+        const half=btn.offsetWidth/2+3;
+        let x=clamp(width*point.x,half,width-half);
+        const y=clamp(height*point.y-6,btn.offsetHeight+60,height-8);
+        if(previous&&Math.abs(previous.x-x)<half*2&&Math.abs(previous.y-y)<btn.offsetHeight+4){
+          const center=clamp((x+previous.x)/2,2*half,width-2*half),side=x>=previous.x?1:-1;
+          previous.btn.style.left=(center-side*half)+'px';
+          x=center+side*half;
+        }
+        btn.style.left=x+'px';btn.style.top=y+'px';
+        previous={x,y,btn};
+      }
+    }
     const restButton=document.createElement('button');
     restButton.type='button';restButton.hidden=true;
     function restLabel(){
@@ -130,6 +158,7 @@
     function layout(){
       if(!stage.clientWidth)return;
       const width=stage.clientWidth,height=stage.clientHeight;
+      layoutLandmarks(width,height);
       if(isPicture())fitPicturePins();
       const spot=(node,id,lift=0)=>{
         if(node.hidden)return;
@@ -206,7 +235,7 @@
     function nearby(id){
       nearId=isAssisted()||target||el('yard').dataset.target!=='ground'||!labels[id]||Object.hasOwn(direct,id)?null:id;
       near.hidden=!nearId;
-      if(nearId){near.textContent=({chair:'坐一下',sofa:'躺一会儿',ginger:'摸摸橘子',tux:'摸摸墨点'})[id]||'看看'+labels[id];layout();}
+      if(nearId){near.textContent=({chair:'坐一下',sofa:'坐一会儿',ginger:'摸摸橘子',tux:'摸摸墨点'})[id]||'看看'+labels[id];layout();}
     }
     near.addEventListener('click',()=>{if(nearId)travel(nearId);});
     function objectId(id){
@@ -243,8 +272,27 @@
       start(id);arrive(id,tile);
     }
     function arrive(id,tile){
-      if(isAssisted()||document.querySelector('dialog[open]')||!Object.hasOwn(labels,id))return;
+      if(isAssisted()||document.querySelector('dialog[open]'))return;
+      if(!isPicture()&&el('yard').dataset.carrying===id){
+        dismiss();
+        if(stateOf().held)commit('equip:none');
+        el('world-guide').textContent='小满抱起了'+window.TownGoods.get(id).name+'。可以抱着散步，也可以一起坐下。';
+        return;
+      }
+      if(!isPicture()&&el('yard').dataset.motion==='sitting'){
+        dismiss();restingOn=id;restLabel();restButton.hidden=false;
+        el('world-guide').textContent='小满坐下了。点地面就能起来。';
+        return;
+      }
+      if(!Object.hasOwn(labels,id))return;
       dismiss();
+      const gate=landmarks.find(g=>g.id===id);
+      if(gate){
+        request=null;
+        el('world-guide').textContent='这里是'+gate.name+'门口。沿北街还可以去集市。';
+        visitLandmark(gate.tool);
+        return;
+      }
       if(['stairs','attic','downstairs'].includes(id)){
         const level=({stairs:2,attic:3,downstairs:1})[id];
         if(isPicture()){travel(({1:'home',2:'piano',3:'telescope'})[level]);return;}

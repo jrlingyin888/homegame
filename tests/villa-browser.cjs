@@ -98,8 +98,8 @@ const decor={
     assert.deepEqual(await p.evaluate(()=>window.villaSpots.map(s=>s.id).sort()),Object.keys(decor).sort());
     for(const floor of [1,2,3]){
       await press('#routes [data-tool=furnish]');
-      await shop('floor:'+floor);
-      await shop('home:'+floor);
+      await press('[data-arrange="room-'+(floor===1?0:floor)+'"]');
+      await press('[data-arrange=save]');
       await p.waitForSelector('#yard[data-view=furnishing][data-floor="'+floor+'"]');
       const mounted=await p.evaluate(placed=>window.villaSpots.flatMap(s=>{
         const m=s.parent.getObjectByName(placed[s.id]);

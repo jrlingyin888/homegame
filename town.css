@@ -186,3 +186,13 @@ body:has(#interact:not([hidden])) #life-thought{display:none}
 @media(max-width:360px){
   #districts .town-art{font-size:28px}
 }
+/* Street signs stay readable at town scale, especially on narrow screens. */
+#world-layer [data-landmark]{position:absolute;display:flex;align-items:center;gap:5px;pointer-events:auto;transform:translate(-50%,-100%);padding:3px 12px 3px 6px;min-height:36px;white-space:nowrap;background:#fffcf2;color:#235c62;border:2px solid #fff9dc;border-radius:22px;box-shadow:0 2px 0 #7c68443b,0 5px 12px #432f1738;font-size:14px;font-weight:750}
+#world-layer [data-landmark=parkGate]{color:#a03d55}
+#world-layer [data-landmark]::after{content:"";position:absolute;top:100%;left:calc(50% - 6px);border:6px solid transparent;border-top-color:#fff9dc}
+#world-layer [data-landmark]:hover{background:#ffe6ad}
+#world-layer [data-landmark] .town-art{font-size:28px}
+@media(max-width:650px){
+ #world-layer [data-landmark]{min-height:30px;gap:2px;padding:3px 6px;font-size:11px}
+ #world-layer [data-landmark] .town-art{font-size:19px}
+}

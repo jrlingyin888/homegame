@@ -10,6 +10,16 @@
     natureRoom:'🔬',library:'📚',canteen:'🍚',greenhouse:'🍅',track:'🏃',kitePark:'🪁',swapMeet:'🧩',repair:'🔨',postOffice:'📮',cinema:'🎬'};
   const campus=['school','locker','nurse','musicRoom','artRoom','natureRoom','library','canteen','greenhouse','track','camphor'];
   const outings=['kitePark','swapMeet','repair','cinema'];
+  const gates=document.body.dataset.variant==='school'?
+    [{id:'mallGate',tool:'mall',name:'云朵百货',icon:'🛍️'},{id:'parkGate',tool:'park',name:'开心乐园',icon:'🎡'}]:[];
+  // The printed map starts at the cottages. Add the two northern stops as a
+  // connected street so the schoolroom and delivery pins remain in place.
+  function northStreet(picture){
+    if(!gates.length)return '';
+    const heading=picture?'<b>集市北街</b>':'<button data-tool="showNorth">北街全景</button>';
+    const links=gates.map(g=>'<button data-tool="walk-'+g.id+'">'+window.townArt(g.tool)+g.name+'</button>');
+    return '<div class="north-street">'+links[0]+heading+links[1]+'</div>';
+  }
   const rooms=[['school',17,79],['locker',50,80],['nurse',83,79],['musicRoom',16,44],['artRoom',50,44],['natureRoom',84,44]];
   const pins=[['neighborHome',11,26],['duoduoHome',22,45],['bridge',32,64],['camphor',46,32],['school',73,16],
     ['library',64,53],['canteen',89,36],['greenhouse',87,58],['track',73,80]];
@@ -127,5 +137,5 @@
     }
     return html;
   }
-  window.TownAlbum={map,list,panel,labels,symbols,campus,outings,content};
+  window.TownAlbum={map,list,panel,labels,symbols,campus,outings,content,gates,northStreet};
 })();

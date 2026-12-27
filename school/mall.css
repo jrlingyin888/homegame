@@ -176,3 +176,34 @@
 #mall :is(.ml-row,.ml-shops) span svg{display:block;width:1em;height:1em}
 #mall [data-mall=guide]:focus:not(:focus-visible){outline:none}
 #mall .ml-row [data-mall-shop] strong{text-wrap:balance}
+#mall .ml-place{position:absolute;left:max(12px,env(safe-area-inset-left));top:14%;display:grid;justify-items:start;gap:8px}
+#mall [data-mall=out]{background:#206467;color:white}
+#mall .ml-shops .shop-food{display:flex}
+#mall .ml-shops .shop-food svg+svg{margin-left:-.45em}
+#mall[data-store] .ml-shops button{font-size:14px;padding:4px 7px}
+#mall[data-store] .ml-shops{gap:4px}
+@media(max-width:1250px){
+  #mall[data-store] .ml-prompt,#mall[data-store] .ml-stick{bottom:calc(var(--edge) + 70px)}
+  #mall[data-store] .ml-prompt small{display:none}
+}
+@media(max-width:810px){
+  #mall[data-store] .ml-shops{width:max-content;max-width:97vw}
+  #mall[data-store] .ml-shops button{display:grid;justify-items:center;gap:0;padding:0 4px 3px;font-size:12px;border-radius:14px}
+  #mall .ml-place{top:max(90px,15%);gap:6px}
+  #mall .ml-place button{font-size:13px;min-block-size:36px;padding:4px 10px}
+}
+@media(max-width:580px){
+  #mall[data-store] .ml-shops{width:97vw;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
+  #mall[data-store] .ml-shops button{flex:none}
+}
+@media(max-height:520px){
+  #mall .ml-place{top:18%}
+  #mall .ml-place button{font-size:12px;min-block-size:32px;padding:4px 7px}
+  #mall[data-store] .ml-prompt,#mall[data-store] .ml-stick{bottom:calc(var(--edge) + 5px)}
+  #mall[data-store] .ml-shops button{font-size:12px;padding:3px}
+  #mall[data-store] .ml-shops{max-width:calc(100% - 320px);overflow-x:auto}
+}
+@media(max-width:710px) and (min-height:521px){
+  #mall .ml-prompt small{display:block;max-width:51vw;text-align:center;font-size:12px;line-height:1.4;padding:5px 9px}
+  #mall[data-store] .ml-prompt small{display:block}
+}

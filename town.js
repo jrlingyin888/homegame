@@ -4,7 +4,7 @@
 
   window.makeEastTown = function ({
     T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
-    walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor,cycling,rideOnly
+    walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor,cycling,rideOnly,north
   }) {
     const pi=Math.PI, tau=2*pi, sides=[-1,1], floor=.12;
     const blocks=[], spots={}, residents=new Map(), walkers=[], cutaways=[];
@@ -114,6 +114,186 @@
       solid(x,z,.44,.44);
     }
     for (const z of [-8.38,-1.73,5.10,10.80,15.43]) lamp(cycling&&z===10.80?9.38:12.69,z);
+
+    // North Street continues the old market lane. The two entrance mats are
+    // walkable. Building footprints join the town's normal visibility graph.
+    function northStreet(){
+      const lane=piece(world), sky='#6dbcc6', sea='#377d95', rose='#df6175', aqua='#57b9ab';
+      const gold='#f6b93e', red='#d35443', ivory='#fff4d8';
+      const colors=[rose,gold,aqua,'#9292d9',sky,'#f49a51'];
+      const front=-18.28, mallX=3.56, parkX=18.47;
+      spots.north={stand:[11.08,-14.2],anchor:[11.08,.15,-14.2],yaw:pi};
+      for(const [id,x] of [['mallGate',mallX],['parkGate',parkX]]){
+        const skyline=id==='mallGate'?[x,9.8,front-3.4]:[x-1.1,10.55,front-5.3];
+        spots[id]={stand:[x,front+.95],landing:[x,-14.6],yaw:pi,gate:true,skyline,anchor:[x,2.72,front+.19]};
+        box(lane,x,.095,front+1.08,3.58,.014,2.17,C.honey);
+        for(let j=0;j<3;j++)for(let i=-2;i<=2;i++)box(lane,x+i*.71,.107,front+.37+j*.72,
+          .69,.014,.70,i%2?C.linen:ivory);
+      }
+      // Pave to the existing last row without overlapping the new crossroad.
+      box(lane,11.08,.098,-12.8,2.94,.014,1.68,'#b99779');
+      for(let j=0;j<3;j++)for(const s of sides){
+        const z=-12.237-j*.563;
+        box(lane,11.08+s*1.32,.108,z,.25,.017,.54,j%2?C.tile:C.stone);
+        box(lane,11.08+s*.58,.108,z,1.14,.012,.54,'#d5c4ab');
+      }
+      box(lane,11.08,.096,-15.12,25.4,.015,2.96,'#bf996f');
+      for(let i=-15;i<=15;i++)for(let j=-2;j<=2;j++)box(lane,11.08+i*.817,.11,-15.12+j*.59,
+        .798,.013,.573,Math.abs(j)===2?i%2?C.plank:'#edc18c':stone[(i+2*j+20)%4]);
+      pavingFlower(lane,11.08,-15.12,1.04,sea);
+      for(const x of [mallX,parkX])pavingFlower(lane,x,-15.12,.78,x===mallX?aqua:rose);
+      for(const [x,z,k,pink] of [[-2.67,-13.38,.85,true],[-2.52,-18.08,.78],[9.58,-20.12,.92,true],
+        [12.46,-19.63,.86],[24.13,-18.24,.97,true],[24.24,-13.1,.71]])tree(x,z,k,pink);
+      for(const x of [1.11,6.02,16.02,20.92])lamp(x,-17.21);
+      for(const x of [-.17,7.51,14.57,22.34]){
+        box(lane,x,.28,-17.48,1.53,.37,.84,'#c7774f',.1);
+        box(lane,x,.48,-17.48,1.62,.14,.92,'#e99467',.055);
+        for(let i=-2;i<=2;i++){
+          bead(lane,x+i*.27,.62,-17.48,.27,.24,.34,i%2?C.leaf:C.lightLeaf);
+          flower(lane,x+i*.27,.83,-17.48,i%2?.16:.13,i%2?ivory:gold);
+        }
+        solid(x,-17.48,1.57,.86);
+      }
+
+      // The three shop floors share a cloud-shaped marquee and stepped
+      // cornices. Alternate the display bays and their striped awnings.
+      const mall=piece(world,mallX,.1,front,'mallGate');
+      solid(mallX,front-3.44,10.26,6.88);
+      cover(mall,mallX,front-3.44,10.24,6.88,8.77);
+      box(mall,0,3.41,-3.47,10.2,6.82,6.83,'#efb46c',.25);
+      for(let f=0;f<3;f++){
+        const y=f*2.23;
+        box(mall,0,y+.11,-3.45,10.31,.21,6.96,ivory,.072);
+        for(const s of sides){
+          for(let j=0;j<3;j++){
+            box(mall,s*5.09,y+1.18,-1.42-j*2.04,.09,1.5,1.77,ivory);
+            box(mall,s*5.14,y+1.18,-1.42-j*2.04,.05,1.31,1.57,sky);
+            box(mall,s*5.18,y+1.18,-1.42-j*2.04,.045,1.34,.064,chalk);
+          }
+          for(let j=0;j<2;j++){
+            const x=s*(2.22+j*1.82);
+            box(mall,x,y+1.17,-.035,1.66,1.71,.25,ivory,.12);
+            box(mall,x,y+1.16,.09,1.47,1.5,.08,f?sky:sea,.084);
+            box(mall,x,y+1.16,.14,.069,1.53,.026,ivory);
+            box(mall,x,y+1.54,.14,1.5,.059,.026,ivory);
+            if(f)continue;
+            const color=colors[j+(s>0?2:0)];
+            box(mall,x,.43,.21,1.53,.38,.27,color,.07);
+            bead(mall,x,.91,.25,.285,.32,.18,butter);
+            for(const side of sides){
+              bead(mall,x+side*.24,1.125,.23,.123,.13,.084,butter);
+              bead(mall,x+side*.098,.975,.417,.027,.036,.021,C.darkWood);
+            }
+            bead(mall,x,.872,.424,.103,.084,.05,ivory);
+            bead(mall,x,.91,.466,.043,.029,.023,C.darkWood);
+            for(let k=-2;k<=2;k++){
+              const tint=k%2?ivory:color;
+              box(mall,x+k*.33,2.07,.34,.33,.105,.78,tint).rotation.x=.31;
+              bead(mall,x+k*.33,1.94,.68,.17,.134,.08,tint);
+            }
+          }
+        }
+      }
+      box(mall,0,3.5,-.05,2.97,7.0,.58,sea,.17);
+      for(const s of sides){
+        box(mall,s*.63,3.56,.23,1.18,6.88,.09,sky,.045);
+        box(mall,s*.60,1.29,.34,1.16,2.5,.15,'#306275');
+        box(mall,s*.60,1.34,.44,1.03,2.33,.075,'#92d9db');
+        box(mall,s*.18,1.09,.525,.086,.68,.11,gold,.042);
+      }
+      for(const y of [2.58,4.5,5.63,6.78])box(mall,0,y,.29,2.76,.12,.09,ivory);
+      box(mall,0,2.68,.53,3.23,.25,1.72,'#40999c',.1);
+      box(mall,0,2.77,.56,3.3,.12,1.75,ivory,.043);
+      for(let j=-4;j<=4;j++)bead(mall,.33*j,2.6,1.355,.092,.092,.086,butter);
+      box(mall,0,6.8,-3.45,10.5,.32,7.15,ivory,.12);
+      box(mall,0,7.02,-3.45,10.16,.17,6.8,sea,.08);
+      box(mall,0,7.11,-3.45,9.87,.08,6.51,'#99d1cd');
+      for(const s of sides)for(let i=-2;i<=2;i++){
+        bead(mall,s*3.42,7.27,-3.59+i*.91,.6,.51,.6,i%2?C.leaf:C.lightLeaf);
+      }
+      const cloud=group(mall,0,7.61,-1);
+      cloud.rotation.x=-.23;
+      bead(cloud,.97,.58,-.17,.91,.91,.39,gold);
+      for(const s of sides)bead(cloud,s*1.22,0,0,.74,.67,.52,ivory);
+      bead(cloud,-.18,.44,0,1.0,1.04,.61,ivory);
+      box(cloud,0,-.12,.162,2.64,1.11,.91,ivory,.45);
+      for(const s of sides){
+        bead(cloud,s*.46,.117,.63,.087,.125,.077,sea);
+        bead(cloud,s*.75,-.12,.627,.136,.073,.032,C.pink);
+        twig(cloud,[0,-.259,.626],[s*.18,-.157,.626],.035,.033,sea);
+      }
+
+      // Keep the cars level as the wheel turns. Only the rim and twelve
+      // gondolas move, the ticket towers and pavilion stay batched.
+      const park=piece(world,parkX,.1,front,'parkGate');
+      solid(parkX,front-3.56,10.06,7.12);
+      cover(park,parkX,front-3.56,10.1,7.12,10.72);
+      box(park,0,.078,-3.48,10.07,.15,6.98,'#e4ac82',.071);
+      const hub=piece(park,-1.37,5.64,-5.13),cabins=[];
+      const rim=(a,r,z)=>[Math.cos(a)*r,Math.sin(a)*r,z];
+      for(const side of sides){
+        for(const s of sides)twig(park,[-1.37+2.31*s,.14,-5.13+side*1.02],[-1.37,5.64,-5.13+side*.64],.18,.12,sea);
+        for(let i=0;i<36;i++){
+          const a=i*pi/18;
+          twig(hub,rim(a,4,side*.31),rim(a+pi/18,4,side*.31),.098,.098,side<0?red:rose);
+          bead(hub,...rim(a,4,.45),.095,.095,.095,ivory);
+        }
+      }
+      for(let i=0;i<12;i++){
+        const a=i*pi/6,col=colors[i%6];
+        twig(hub,[0,0,0],rim(a,4,0),.071,.047,ivory);
+        twig(hub,rim(a,4,.43),rim(a,4,-.43),.081,.081,gold);
+        const car=piece(hub,...rim(a,4,0));
+        cabins.push(car);
+        box(car,0,-.5,.025,.94,.86,.77,col,.18);
+        for(const s of sides)box(car,0,-.398,s*.403,.74,.39,.047,'#c6edf1',.02);
+        box(car,0,-.099,0,1.02,.13,.86,col,.06);
+        bead(car,0,-.748,.4,.091,.09,.046,ivory);
+      }
+      for(const [z,r,c] of [[0,.85,red],[.87,.74,gold],[.98,.50,ivory]])cyl(hub,0,0,z,r,r,z?.15:1.72,c,20).rotation.x=pi/2;
+      const carousel=group(park,3.17,0,-3.58);
+      cyl(carousel,0,.32,0,1.64,1.67,.41,rose,20);
+      for(let i=0;i<8;i++){
+        const a=i*pi/4;
+        cyl(carousel,1.18*Math.sin(a),1.66,1.18*Math.cos(a),.064,.066,2.29,ivory,7);
+        bead(carousel,1.18*Math.sin(a),1.33,1.18*Math.cos(a),.26,.28,.36,colors[i%6]);
+      }
+      cyl(carousel,0,3.49,0,.06,2,1.62,rose,16);
+      for(let i=0;i<16;i++){
+        const a=i*pi/8;
+        bead(carousel,1.81*Math.sin(a),2.64,1.81*Math.cos(a),.39,.25,.39,i%2?ivory:gold);
+      }
+      for(const side of sides){
+        const tower=group(park,side*2.47,0,-.91);
+        cyl(tower,0,1.61,0,.89,.99,3.18,ivory);
+        for(const y of [.31,2.91,3.18])cyl(tower,0,y,0,1.02,1.02,.21,gold);
+        cyl(tower,0,4.22,0,.07,1.15,2.04,side<0?sky:rose);
+        bead(tower,0,5.34,0,.18,.18,.18,gold);
+        box(tower,0,1.56,.93,1.01,1.25,.12,sea,.059);
+        box(tower,0,.99,1.07,1.21,.13,.61,rose,.05);
+        for(let i=0;i<6;i++){
+          const x=side*(3.44+i*.28);
+          box(park,x,.68,-.28,.135,1.26,.11,i%2?ivory:aqua);
+          bead(park,x,1.34,-.28,.109,.108,.109,gold);
+        }
+      }
+      for(let i=-6;i<=6;i++){
+        const a=i*.174;
+        const x=Math.sin(a)*2.51,y=1.53+Math.cos(a)*2.35;
+        box(park,x,y,-.35,.467,.65,.69,i%2?rose:red,.043).rotation.z=-a;
+        bead(park,x,y,.012,.103,.103,.086,butter);
+      }
+      for(const side of sides){
+        cyl(park,side*1.56,1.53,-.33,.15,.19,3.05,rose);
+        for(let j=0;j<4;j++)cyl(park,side*1.56,.18+j*.66,-.33,.197,.21,.135,ivory);
+      }
+      return (time,still)=>{
+        if(still)return;
+        hub.rotation.z=time*.12;
+        for(const car of cabins)car.rotation.z=-hub.rotation.z;
+      };
+    }
+    const turnWheel=north?northStreet():null;
 
     // Portraits are shared by walking neighbours and counter staff. Hair,
     // scarves, hats and aprons distinguish the silhouettes even at a distance.
@@ -753,6 +933,7 @@
       let moved=updateVisit(room,target);
       umbrella.visible=room==='bridge'&&companion;
       campus?.step(time,still);
+      turnWheel?.(time,still);
       if(invited && friend.stops===streetStops && girl.position.x<2 && target!=='child'&&visit?.person!==friend)meetInYard(true);
       for (const a of walkers) {
         const engaged=a.id && (target===a.id||visit?.person===a), p=a.root.position;
@@ -860,7 +1041,7 @@
         const z0=(c.z-c.d-.24-z)/(dz || 1e-8), z1=(c.z+c.d+.24-z)/(dz || 1e-8);
         const near=Math.max(0,c.base-2,Math.min(x0,x1),Math.min(z0,z1));
         const far=Math.min(c.h-.46,Math.max(x0,x1),Math.max(z0,z1));
-        const visible=near>far;
+        const visible=near>far || camera.top>=9.5&&!!spots[c.root.userData.place]?.gate;
         if (c.treeScale) {
           const scale=c.treeScale*(visible?1:.29);
           if (c.root.scale.x!==scale) { c.root.scale.setScalar(scale); changed=true; }

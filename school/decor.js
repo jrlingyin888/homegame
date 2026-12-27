@@ -131,26 +131,71 @@
      geo.setAttribute(name,new T.Float32BufferAttribute(array,3));
    return new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,emissive:k==='lamp'?0x31200c:0}));
  }
- function mount({T,spots}){
-   const shown=new Map();
-   function remove(slot){
-     const mesh=shown.get(slot);
-     if(!mesh)return;
-     mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();shown.delete(slot);
+ // Legacy saves refer to surfaces by name. Keep their exact transforms until
+ // the player moves them. All newly arranged objects use independent pivots.
+ function mount({T,spots,originals=new Map(),parents=[],floorY=[0,0,0,0]}){
+   const items=new Map(),goods=root.TownGoods;
+   const sizes={seat:1,table:1,rug:2,lamp:.6,plant:.64,doll:.62,art:1.18,little:.51};
+   for(const [id,data] of originals){
+     const {node}=data;
+     const v=node.getWorldPosition(new T.Vector3());
+     const floor=v.y>=floorY[3]?3:v.y>=floorY[2]?2:1;
+     const origin={floor,x:v.x,z:v.z,y:v.y-floorY[floor],yaw:node.rotation.y};
+     items.set(id,{...data,id,name:root.HomeLayout.originals[id],origin,parent:node.parent});
+   }
+   function product(p){
+     const node=model(T,p),scale=sizes[p.kind],seat=p.kind==='seat',table=p.kind==='table';
+     node.name=p.id;node.castShadow=p.kind!=='rug';node.receiveShadow=true;
+     const item={id:p.id,name:p.name,node,product:p,scale,w:scale,d:seat?.82:table&&p.form==='square'?.78:scale,
+       flat:p.kind==='rug',wall:p.kind==='art',small:['plant','lamp','doll','little'].includes(p.kind),
+       doll:p.kind==='doll',seat:seat?.61:0,top:table?(p.form==='square'?.60:.63):0};
+     items.set(p.id,item);
+     return item;
+   }
+   function remove(item){
+     const {node}=item;
+     node.removeFromParent();node.geometry.dispose();node.material.dispose();items.delete(item.id);
+   }
+   function move(item,p,parent,width){
+     const {node}=item;
+     if(p.floor===1&&p.z<-5&&parents[0])parent=parents[0];
+     if(node.parent!==parent)parent.add(node);
+     node.position.set(p.x,p.y+(p.floor===1?floorY[1]:0),p.z);
+     node.rotation.y=p.yaw;
+     if(item.product){
+       node.scale.setScalar(width);
+       item.w=width;item.d=item.seat?width*.82:width;
+     }
+     item.pos=p;
+     node.visible=true;
    }
    function update(state){
-     const placed=state.life?.estate?.placed||{};
-     for(const {id,parent,x,y,z,angle,width} of spots){
-       const value=placed[id];
-       if(shown.get(id)?.name===value)continue;
-       remove(id);
-       if(!value)continue;
-       const mesh=model(T,root.TownGoods.get(value));
-       mesh.name=value;mesh.scale.setScalar(width);mesh.position.set(x,y,z);mesh.rotation.y=angle;
-       parent.add(mesh);shown.set(id,mesh);
+     const {placed={},layout={}}=state.life?.estate||{},active=new Set();
+     for(const item of items.values()){
+       if(item.product)continue;
+       const {id,origin}=item,p=layout[id];
+       move(item,p||origin,p?parents[p.floor]:item.parent);
+       item.node.visible=!!p||!placed[id];
      }
+     for(const slot of spots){
+       const id=placed[slot.id];
+       if(!id)continue;
+       const floor=+slot.id.slice(-1),item=items.get(id)||product(goods.get(id));
+       move(item,{floor,x:slot.x,y:slot.y-(floor===1?floorY[1]:0),z:slot.z,yaw:slot.angle},slot.parent,slot.width);
+       active.add(id);
+     }
+     for(const [id,p] of Object.entries(layout)){
+       if(originals.has(id))continue;
+       const item=items.get(id)||product(goods.get(id));
+       move(item,p,parents[p.floor],item.scale);
+       active.add(id);
+     }
+     for(const item of items.values())if(item.product&&!active.has(item.id))remove(item);
    }
-   return {update,dispose:()=>spots.forEach(s=>remove(s.id))};
+   return {items,update,dispose(){
+     for(const item of items.values())if(item.product)remove(item);
+     items.clear();
+   }};
  }
- root.XiaomanDecor={mount};
+ root.XiaomanDecor={model,mount};
 })(globalThis);

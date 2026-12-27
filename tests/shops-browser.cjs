@@ -14,6 +14,7 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
  const read=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
  const click=s=>touch?p.locator(s).first().tap():p.locator(s).first().click();
  const shop=id=>click('#boutique[open] [data-shop="'+id+'"]');
+ const arrange=id=>click('[data-arrange="'+id+'"]');
  const mall=id=>click('[data-mall="'+id+'"]');
  const tool=id=>click('[data-tool="'+id+'"]:visible');
  const shot=async id=>{
@@ -30,7 +31,11 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
    await p.waitForSelector('#yard[data-character=blender]');
  }
  async function buy(store,id){
-   await mall('guide');await click('[data-mall-shop="'+store+'"]');await shot(store);
+   await mall('guide');await click('[data-mall-shop="'+store+'"]');
+   await p.waitForSelector('#mall[data-store="'+store+'"] [data-mall-item="'+id+'"]');
+   assert.equal(await p.locator('#boutique[open]').count(),0);
+   await click('[data-mall-item="'+id+'"]');
+   await p.waitForSelector('#boutique[open] [data-product="'+id+'"]');await shot(store);
    await shop('buy:'+id);await p.waitForSelector('.shop-news:not(:empty)');
    assert.ok((await read()).life.estate.owned.includes(id)||goods.get(id).food);
  }
@@ -57,9 +62,10 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
    }
    assert.equal((await read()).coins,44);await shop('mall');await p.waitForSelector('#mall[data-ready="3d"]');
    await buy('value','clock');await shop('close');
-   await buy('toys','bunny');await shop('use:bunny');await shop('set:bunny');
-   await shop('floor:2');await shop('set:bunny');await shot('placed');await shop('close');
-   assert.deepEqual((await read()).life.estate.placed,{doll2:'bunny'});
+   await buy('toys','bunny');await shop('use:bunny');
+   await arrange('room-2');await arrange('bring');await arrange('left');await shot('placed');await arrange('save');
+   assert.equal((await read()).life.estate.layout.bunny.floor,2);
+   await tool('mall');await p.waitForSelector('#mall[data-ready="3d"]');
    await buy('jewels','pearl');await shop('use:pearl');
    assert.equal((await read()).life.outfit.design.scarf.id,'pearl');
    await buy('bags','bamboo');await shop('use:bamboo');
@@ -67,7 +73,8 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
    await buy('bakery','breakfast');await shop('close');
    assert.equal((await read()).life.estate.funds,1);
    assert.equal((await read()).bag.milk,1);
-   await mall('home');await shop('floor:1');await shop('set:clock');await shop('home:1');
+   await mall('home');await shop('floor:1');await shop('home:1');
+   await click('[data-piece=clock]');await arrange('save');
    await p.waitForSelector('#mall',{state:'detached'});
    await click('[data-level="3"]');await tool('stars');
    await click('[data-star=moon]');await click('#st-aim');await p.waitForTimeout(650);
@@ -75,7 +82,9 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
    await click('#st-record:text-is("记入手记")');await click('#st-back');
    const state=await read();
    assert.deepEqual(state.life.estate.found,['moon']);
-   assert.deepEqual(state.life.estate.placed,{doll2:'bunny',little1:'clock'});
+   assert.deepEqual(state.life.estate.placed,{});
+   assert.equal(state.life.estate.layout.clock.floor,1);
+   assert.equal(state.life.estate.layout.bunny.yaw,Math.PI/4);
    await tool('settings');
    const [dl]=await Promise.all([p.waitForEvent('download'),click('[data-act=exportSave]')]);
    const backup=await fs.readFile(await dl.path());

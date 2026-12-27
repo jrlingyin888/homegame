@@ -44,22 +44,68 @@ const touch=process.env.TOUCH_TOWN==='1';
     await mall('enter');await press('[data-mall-lift="3"]');
     await p.waitForSelector('#mall[data-floor="3"]');
     await press('[data-mall-floor="2"]');await p.waitForSelector('#mall[data-floor="2"]');
-    await press('[data-mall-store="bags"]');
-    await p.waitForSelector('#boutique[open] [data-product=bamboo]');
-    const atDoor=await position();await p.waitForTimeout(180);
-    assert.equal(await position(),atDoor);
+    const inside=async id=>{
+      await p.waitForFunction(id=>{
+        const {store,position}=document.querySelector('#mall').dataset;
+        return store===id&&Math.abs(+position.split(',')[1])>=9.95;
+      },id);
+      assert.equal(await p.locator('#boutique[open]').count(),0,'entering a shop must leave walking enabled');
+    };
+    const point=async (x,y)=>{
+      const {width,height}=p.viewportSize();
+      if(touch)await p.touchscreen.tap(x*width,y*height);
+      else await p.mouse.click(x*width,y*height);
+    };
+    await press('[data-mall-store="bags"]');await inside('bags');
     await shot('shop');
+    await press('[data-mall-item=bamboo]');
+    await p.waitForSelector('#boutique[open] [data-product=bamboo]');
+    assert.equal(await p.locator('#boutique [data-product]').count(),1);
+    const atCounter=await position();await p.waitForTimeout(180);
+    assert.equal(await position(),atCounter);
     await boutique('close');
     await mall('guide');await shot('guide');
     assert.equal(await p.locator('#mall [data-mall-shop]').count(),12);
-    await press('#mall [data-mall-shop=toys]');
-    await p.waitForSelector('#boutique[open] [data-product=bear]');
-    await boutique('close');await p.waitForSelector('#mall[data-floor="3"]');
-    await p.waitForFunction(()=>parseFloat(document.querySelector('#mall').dataset.position)<-13);
+    await press('#mall [data-mall-shop=toys]');await inside('toys');
+    await p.waitForSelector('#mall[data-floor="3"]');
+    assert.equal(await p.locator('#mall [data-mall-item]').count(),5);
     await shot('toys');
-    await mall('enter');await p.waitForSelector('#boutique[open] [data-product=bear]');await boutique('close');
+    // Tap the actual lavender bunny at the rear of the shop.
+    await point(.5,touch ? .40 : .36);
+    await p.waitForSelector('#boutique[open] [data-product=lilac]');
+    assert.ok(+((await position()).split(',')[1])<-12);
+    await boutique('close');
+    await mall('enter');await p.waitForSelector('#boutique[open] [data-product=lilac]');await boutique('close');
+    await mall('out');
+    await p.waitForFunction(()=>!document.querySelector('#mall').dataset.store);
+    // Tapping a storefront in the world walks through the door, never into a menu.
+    await press('[data-mall-floor="1"]');
+    await p.waitForFunction(()=>document.querySelector('#mall').dataset.position.startsWith('0.00,'));
+    await point(.5,touch ? .30 : .185);await inside('mart');
+    const initial=await position();
+    await p.keyboard.down('KeyW');
+    await p.waitForFunction(z=>+document.querySelector('#mall').dataset.position.split(',')[1]<z-1.2,+initial.split(',')[1]);
+    await p.keyboard.up('KeyW');
+    assert.equal(await p.locator('#boutique[open]').count(),0);
+    await p.keyboard.down('KeyS');
+    await p.waitForFunction(()=>+document.querySelector('#mall').dataset.position.split(',')[1]>-4);
+    await p.keyboard.up('KeyS');
+    assert.equal(await p.getAttribute('#mall','data-store'),null);
+    // Rotate by about a quarter-turn. Forward should now cross the hall along X.
+    const {width,height}=p.viewportSize(),x=width*.45,y=height*.63,drag=Math.min(width,900)*.42;
+    if(touch){
+      const client=await p.context().newCDPSession(p);
+      const swipe=(type,x)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]});
+      await swipe('touchStart',x+drag);await swipe('touchMove',x);await swipe('touchEnd');
+    }else{
+      await p.mouse.move(x+drag,y);await p.mouse.down();await p.mouse.move(x,y,{steps:4});await p.mouse.up();
+    }
+    const beforeTurn=parseFloat(await position());
+    await p.keyboard.down('KeyW');
+    await p.waitForFunction(x=>parseFloat(document.querySelector('#mall').dataset.position)<x-.65,beforeTurn);
+    await p.keyboard.up('KeyW');
     await mall('work');await p.waitForSelector('#boutique[open] .job-list');await boutique('close');
-    await mall('home');await p.waitForSelector('#boutique[open] .room-places');await boutique('close');
+    await mall('home');await p.waitForSelector('#boutique[open][data-page=furnish]');await boutique('close');
     await mall('exit');await p.waitForSelector('#mall',{state:'detached'});
     await open();await p.waitForSelector('#mall[data-ready="3d"]');
     // Force only the mall canvas to lose its context and verify the map stays usable.
