@@ -148,3 +148,32 @@ test('the browser module supports a game session even if localStorage itself is 
   assert.equal(collection.apply(collection.parse(file)),false);
   assert.equal(collection.bag().name,design.name);
 });
+
+test('wearing a saved set restores its deleted bag with drawing, leaving school progress intact',()=>{
+  const {collection,values}=setup(),town=game.firstMorning(200),store=school();
+  const original=Shelf.clean(design);
+  Shelf.remove(store,Shelf.fixed);
+  assert.ok(collection.write(store));
+  assert.ok(collection.fit(town,[original,original]));
+  assert.equal(collection.store().selected,0);
+  assert.equal(collection.store().bags.length,Shelf.fixed+1);
+  assert.ok(collection.fit(town,[],original));
+  assert.deepEqual(collection.bag(),original);
+  assert.equal(collection.store().bags.length,Shelf.fixed+1);
+  assert.equal(collection.store().day,6);
+  assert.deepEqual(collection.store().packed,store.packed);
+  assert.deepEqual(JSON.parse(values.get(key)),town);
+  assert.deepEqual(JSON.parse(collection.exportSave(town)).school,JSON.parse(values.get(Shelf.version)));
+});
+test('a failed outfit save leaves the old bag, school day and town together',()=>{
+  const {collection,values,storage}=setup(),town=game.firstMorning(200),store=school();
+  assert.ok(collection.write(store));
+  values.set(key,JSON.stringify(town));
+  town.coins++;
+  const all=new Map(values),bag=Shelf.clean({...design,name:'小满新包'});
+  for(const fail of [key,Shelf.version]){
+    storage.fail=fail;
+    assert.equal(collection.fit(town,[bag],bag),false);
+    assert.deepEqual(collection.store(),store);assert.deepEqual(values,all);
+  }
+});

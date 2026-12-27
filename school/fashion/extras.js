@@ -189,24 +189,27 @@ window.sewShoes=function sewShoes(k,id){
   const ankle=p=>blend(foot,shin,k.T.MathUtils.smoothstep(p.y,.065,.144));
   const rows=(profile,tone,bone=ankle,print=false)=>
    loft(profile.map(([y,w,d,z=0])=>[x,y,z,w,d]),tone,bone,26,print);
-  // Soft ankle interpolation covers the heel even during the final toe roll.
-  const h=jeans?.193:mary?.202:boots?.297:sport?.246:.219;
-  rows([[.054,.047,.053,.012],[.09,.05,.056,.006],[.13,.052,.058],[.153,.052,.057],
-   [h-.028,.054,.059],[h-.008,.056,.061],[h,.053,.058],[h+.002,.042,.047]],white);
-  if(!jeans&&!boots){
-   if(mary){
-    rows([[h-.025,.055,.061],[h-.020,.056,.062]],accent,shin);
-    const edge=new k.T.TorusGeometry(.056,.007,7,72);
-    edge.rotateX(PI/2);
-    const v=edge.attributes.position;
-    for(let i=0;i<v.count;i++){
-     const a=Math.atan2(v.getZ(i),v.getX(i));
-     v.setXYZ(i,x+v.getX(i),h-.009+v.getY(i)+.005*sin(12*a),v.getZ(i)*1.07);
+  const sewnIn=!k.socks||k.socks==='none';
+  if(sewnIn){
+   // Soft ankle interpolation covers the heel even during the final toe roll.
+   const h=jeans?.193:mary?.202:boots?.297:sport?.246:.219;
+   rows([[.054,.047,.053,.012],[.09,.05,.056,.006],[.13,.052,.058],[.153,.052,.057],
+    [h-.028,.054,.059],[h-.008,.056,.061],[h,.053,.058],[h+.002,.042,.047]],white);
+   if(!jeans&&!boots){
+    if(mary){
+     rows([[h-.025,.055,.061],[h-.020,.056,.062]],accent,shin);
+     const edge=new k.T.TorusGeometry(.056,.007,7,72);
+     edge.rotateX(PI/2);
+     const v=edge.attributes.position;
+     for(let i=0;i<v.count;i++){
+      const a=Math.atan2(v.getZ(i),v.getX(i));
+      v.setXYZ(i,x+v.getX(i),h-.009+v.getY(i)+.005*sin(12*a),v.getZ(i)*1.07);
+     }
+     edge.computeVertexNormals();k.part(edge,white,shin);
+    }else{
+     for(const [offset,width,tone] of [[.035,.008,accent],[.019,.007,color]])
+      rows([[h-offset,.056,.062],[h-offset+width,.057,.063]],tone,shin);
     }
-    edge.computeVertexNormals();k.part(edge,white,shin);
-   }else{
-    for(const [offset,width,tone] of [[.035,.008,accent],[.019,.007,color]])
-     rows([[h-offset,.056,.062],[h-offset+width,.057,.063]],tone,shin);
    }
   }
   const profile=[[-.080,.005,.027],[-.077,.031,.063],[-.061,.052,mary?.083:.104],
@@ -225,7 +228,7 @@ window.sewShoes=function sewShoes(k,id){
   };
   if(mary){
    // The stocking is visible between the rounded patent toe and heel cup.
-   oval(x,.067,.061,.047,.033,.085,white,foot);
+   if(sewnIn)oval(x,.067,.061,.047,.033,.085,white,foot);
    sweep(k,t=>[x+.060*cos(PI*t),.051+.055*sin(PI*t),.069-.005*sin(PI*t)],
     ()=>[.015,.005],[0,0,1],accent,foot,false,16);
    oval(x+sign*.058,.071,.067,.008,.013,.015,gold,foot);

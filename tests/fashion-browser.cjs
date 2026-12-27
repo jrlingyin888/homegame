@@ -56,12 +56,16 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
     assert.deepEqual((await life()).outfit.design,design);
     assert.deepEqual(await p.evaluate(()=>XiaomanCharacter.design),design??null);
     const visible=await p.evaluate(()=>actors.slice(0,2).map(actor=>({
+      helmet:!!actor.userData.helmet,
       classic:actor.children.some(c=>c.visible&&c.userData.layer),
       parts:actor.children.filter(c=>c.visible&&c.name.startsWith('atelier-')&&c.children.length)
         .map(c=>c.name.slice(8)).sort()
     })));
     assert.equal(visible.length,2);
-    for(const model of visible)assert.deepEqual(model,{classic:!design,parts:design?['bottom','hair','shoes','top']:[]});
+    for(const model of visible){
+      const parts=Object.keys(design||{}).filter(k=>k!=='bag'&&design[k]&&(!model.helmet||!['hat','clip'].includes(k))).sort();
+      assert.equal(model.classic,!design);assert.deepEqual(model.parts,parts);
+    }
   }
   async function upload(button,buffer,root=p){
     const [input]=await Promise.all([p.waitForEvent('filechooser'),click(button,root)]);
@@ -71,8 +75,9 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
     await town();
     await open();
     await shot('start');
-    await tap('#pickSet');assert.equal(await f().locator('#trysets [data-set]').count(),9);
+    await tap('#pickSet');assert.equal(await f().locator('#trysets [data-set]').count(),15);
     await tap('#trysets [data-set="8"]');
+    await tap('[data-drawer=clothes]');
     for(const [tab,id] of Object.entries({hair:'braids',pants:'jeans',skirt:'pleats',shoes:'boots',top:'puff'})){
       await tap('[data-tab='+tab+']');await tap('[data-piece='+id+']');
     }
@@ -89,7 +94,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
     }
     await tap('#apply');await tap('#bag');await shot('design');
     const design=await fitting();
-    assert.deepEqual(Object.values(design).map(v=>v.id),['braids','puff','pleats','boots']);
+    assert.deepEqual(['hair','top','bottom','shoes'].map(k=>design[k].id),['braids','puff','pleats','boots']);
     assert.equal(design.top.pattern,'paint');assert.ok(design.top.paint[0].points.length);
     assert.equal(design.top.color,'#ff935b');assert.equal(design.top.accent,'#678dda');
     await tap('#save');await tap('[data-collect=pieces]');await nameIt('我的印花衫');

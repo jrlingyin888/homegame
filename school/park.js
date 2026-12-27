@@ -202,7 +202,7 @@ window.makeHappyPark=function makeHappyPark(env){
     env.prepare();
     if(!built)decorate();
     hero.add(figure);figure.scale.setScalar(.675);figure.rotation.set(0,0,0);figure.position.set(0,0,0);
-    if(env.bag())env.bag().visible=true;
+    if(env.bag())env.bag().visible=window.XiaomanCharacter.design?.bag!==null;
     canvas.before(slot);dialog.prepend(canvas);dialog.showModal();
     map.hidden=ride.hidden=true;walk.hidden=false;
     dialog.dataset.mode='walk';env.resize();
@@ -213,7 +213,7 @@ window.makeHappyPark=function makeHappyPark(env){
     stopControls();steps.reset();
     const r=s.ride;
     hero.add(figure);figure.position.set(0,0,0);figure.rotation.set(0,0,0);
-    if(env.bag())env.bag().visible=true;
+    if(env.bag())env.bag().visible=window.XiaomanCharacter.design?.bag!==null;
     for(const child of s.passengers)world.add(child.root);
     s.ride=null;s.closeup=false;
     place(r);walk.hidden=false;ride.hidden=true;

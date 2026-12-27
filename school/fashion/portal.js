@@ -1,14 +1,14 @@
 // An isolated fitting room shares Three.js and the GLB buffer with the town.
 // Only validated garment instructions are allowed back into the save.
-window.makeFashionPortal=function({read,bag,store,wear}){
+window.makeFashionPortal=function({read,bag,bags,store,wear}){
   const closet=window.XiaomanCloset,actor=window.XiaomanCharacter;
   const panel=document.createElement('dialog');
   panel.id='fashion-panel';
   panel.setAttribute('aria-label','小满的换装屋');
   document.body.append(panel);
-  const runtime={XiaomanCharacter:{load:actor.loadBase,player:actor.player},XiaomanCloset:{...closet}};
-  for(const name of ['THREE','BagModel','Shelf','makeGait','schoolExpression','makeKit','sewHair','sewTop',
-      'sewBottom','sewShoes','Catalog','AtelierPrint'])runtime[name]=window[name];
+  const runtime={XiaomanCharacter:{load:actor.loadBase,player:actor.player,
+    fashionKey:actor.fashionKey,fashionKit:actor.fashionKit},XiaomanCloset:{...closet}};
+  for(const name of ['THREE','BagModel','Shelf','makeGait','schoolExpression','Catalog','AtelierPrint'])runtime[name]=window[name];
   // Normalize data crossing the iframe boundary before checks on plain records.
   for(const fn of ['design','valid','validPiece','validDesign']){
     runtime.XiaomanCloset[fn]=(...args)=>closet[fn](...structuredClone(args));
@@ -34,28 +34,40 @@ window.makeFashionPortal=function({read,bag,store,wear}){
       input.click();
     });
   }
-  function save(session,next){
-    if(session!==active||!closet.valid(next)||!store(next,session.original))return false;
+  function save(session,next,added=[]){
+    if(session!==active||!closet.valid(next)||!store(next,session.original,added))return false;
     session.original=structuredClone(next);
     return true;
+  }
+  const shelf=window.Shelf;
+  function rack(){
+    const all=bags(),included=window.Catalog.favorites.map(s=>s.look.bag);
+    const items=[...all.slice(shelf.fixed).reverse(),...included,...all.slice(0,shelf.fixed)];
+    return structuredClone([...new Map(items.map(b=>[shelf.key(b),b])).values()]);
   }
   async function importPreview(session){
     const file=await pickFile();
     if(!file||active!==session)return null;
-    if(file.size>6*1024*1024)throw Error('请选择换装屋试玩版导出的搭配文件。');
-    const incoming=closet.fromPreview(await file.text());
-    if(!incoming?.sets.length)throw Error('没有读到有效的试玩搭配，请检查文件。');
+    if(file.size>13*1024*1024)throw Error('请选择换装屋试玩版导出的搭配文件。');
+    const incoming=closet.preview(await file.text());
+    if(!incoming||!incoming.bags.length&&!incoming.closet.sets.length&&!incoming.closet.pieces.length)
+      throw Error('没有读到有效的试玩搭配，请检查文件。');
     const next=structuredClone(session.original);
-    const seen=new Set(next.sets.map(s=>JSON.stringify(closet.design(s.design))));
-    for(const item of incoming.sets){
-      const key=JSON.stringify(item.design);
-      if(seen.has(key))continue;
-      seen.add(key);next.sets.push(item);
+    let count=0;
+    for(const kind of ['sets','pieces']){
+      const key=row=>JSON.stringify(kind==='sets'?closet.design(row.design):[row.slot,row.piece]);
+      const seen=new Set(next[kind].map(key));
+      for(const row of incoming.closet[kind]){
+        const id=key(row);
+        if(!seen.has(id)){seen.add(id);next[kind].push(row);count++}
+      }
     }
-    if(session.original.sets.length===next.sets.length)throw Error('没有新搭配，衣橱保持原样。');
+    const known=new Set(bags().map(shelf.key));
+    const added=incoming.bags.filter(b=>!known.has(shelf.key(b)));
+    if(!count&&!added.length)throw Error('没有新搭配，衣橱保持原样。');
     if(!closet.valid(next))throw Error('衣橱放不下这些搭配了，请先整理一下。');
-    if(!save(session,next))throw Error('保存失败，请检查浏览器空间，重新打开衣橱再试。');
-    return next;
+    if(!save(session,next,added))throw Error('保存失败，请检查浏览器空间，重新打开衣橱再试。');
+    return {closet:next,added:added.length};
   }
   function open(choice,back){
     if(active)return;
@@ -63,7 +75,10 @@ window.makeFashionPortal=function({read,bag,store,wear}){
     frame.id='fashion-frame';frame.title='小满的换装屋';
     const session=active={frame,back,original:structuredClone(read())};
     frame.schoolFashion={
-      runtime,bag,
+      runtime,bag:()=>structuredClone(bag()),bags:rack,
+      addBag(data){
+        try{return save(session,session.original,[shelf.clean(structuredClone(data))])}catch{return false}
+      },
       read:()=>structuredClone({design:choice.design||null,closet:session.original}),
       save:data=>save(session,structuredClone(data)),
       importPreview:()=>importPreview(session),

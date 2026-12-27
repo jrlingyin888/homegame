@@ -21,8 +21,9 @@ window.makeTownTrip=function(env){
    if(previousDesign!==design||look!==canvas.dataset.outfit){
      if(cycle)window.XiaomanCharacter.dress(cycle.body,look,design);
      previousDesign=design;
-     for(const part of ['hair','top','bottom','shoes']){
-       if(design)canvas.dataset[part]=design[part].id;
+     if(riderBag)riderBag.parent.visible=design?.bag!==null;
+     for(const part of ['hair','top','bottom','shoes',...window.Catalog.extraKeys]){
+       if(design?.[part])canvas.dataset[part]=design[part].id;
        else delete canvas.dataset[part];
      }
    }
@@ -245,7 +246,10 @@ window.makeTownTrip=function(env){
  }
  function wearBag(bag){
    style=bag;
-   if(cycle&&style)riderBag=window.BagModel.wear(T,cycle.spine,style);
+   if(cycle&&style){
+     riderBag=window.BagModel.wear(T,cycle.spine,style);
+     riderBag.parent.visible=window.XiaomanCharacter.design?.bag!==null;
+   }
  }
  function park(b,x,z,theta){
    // A mission can end on the edge of the narrower garden paths.

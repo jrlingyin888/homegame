@@ -173,7 +173,7 @@ window.sewTop=function sewTop(kit,id){
         thread(tape,.0033,ivory,'spine');
       }
     }
-    bow(1.096,.092,cherry);
+    if(!kit.scarf||kit.scarf==='none')bow(1.096,.092,cherry);
   }
   if(knit){
     stripe(.857,.052,dark);stripe(.845,.007,light,.005);
@@ -189,7 +189,7 @@ window.sewTop=function sewTop(kit,id){
     }
     welt([[0,.837],[0,.919],[0,.99],[0,1.046]],.015,accent,.004);
     for(const y of [.879,.944,1.011])button(0,y,.014,gold,.021);
-    bow(1.213,.057,accent);
+    if(!kit.scarf||kit.scarf==='none')bow(1.213,.057,accent);
   }
   if(puff){
     // A fluted peplum and a pair of scalloped petals sit over the blouse.

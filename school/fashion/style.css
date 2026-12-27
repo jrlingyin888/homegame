@@ -299,3 +299,69 @@ header{gap:12px}
   .side button{width:32px;height:32px}
   .plate{font-size:12px;top:9px;left:9px;padding:6px 8px}
 }
+
+/* Separate accessories from the fabric editor so controls stay within reach. */
+.workbench{grid-template-rows:auto auto minmax(0,1fr)}
+.workbench[data-mode=bags]{grid-template-rows:auto minmax(0,1fr)}
+#drawers{display:flex;align-items:stretch;background:#faeddd}
+#drawers button{flex:1;padding:.83em .15em;gap:8px;border-radius:20px 20px 0 0;color:#845f4c;font-size:17px;font-weight:750}
+#drawers button[aria-pressed=true]{color:#ac392e;background:var(--paper)}
+#drawers button[aria-pressed=true] svg{fill:#ffcfc0}
+#tabs{padding-block:8px}
+#tabs button{min-height:43px}
+[data-mode=accessories] nav svg{stroke:#74402f;stroke-width:1.6}
+[data-mode=accessories] .inner{grid-template-rows:minmax(0,1fr) auto;padding-top:12px}
+[data-mode=accessories] #col{min-height:88px}
+[data-mode=accessories] #pieces{grid-template-rows:1fr 1fr}
+#removeExtra{margin-right:auto;margin-left:12px;color:#97553e;padding:6px;font-size:14px;gap:3px}
+#removeExtra svg{width:16px;height:16px}
+#bag{flex-direction:column;position:absolute;right:14px;bottom:14px;width:clamp(65px,7.5vw,95px);border:2px solid #fffc;background:#fffdf2ed;box-shadow:0 2px 6px #93553f24;border-radius:20px;font-size:13px;gap:1px;padding:3px 2px 8px;color:#7f4536}
+#bag img{width:96%;aspect-ratio:1;object-fit:contain}
+#bag span:before{content:'↻';margin-right:4px}
+#withBag,#savedlist small{font-weight:550;font-size:13px;display:block;line-height:1.45;color:#8d604b}
+#withBag{margin:-6px 0 9px}
+#withBag:empty{display:none}
+#what{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+#what.whole-only{grid-template-columns:minmax(0,1fr)}
+#what button[data-collect=sets]{grid-template-columns:1fr 1fr;column-gap:0}
+#what .back-view{order:1}
+#what button span{grid-column:1/-1;order:2}
+#what img{min-width:0}
+#collect{max-width:510px}
+#savedlist span{display:grid;gap:3px}
+#choose{width:min(94vw,805px)}
+#trysets{grid-template-columns:repeat(5,minmax(0,1fr))}
+#trysets img{height:clamp(87px,17svh,174px)}
+.flat #bag{display:none}
+.flat #what button[data-collect=sets]{grid-template-columns:1fr}
+@media(max-width:940px){
+ #tabs{padding-block:5px}
+ #drawers button{font-size:15px;padding:.72em .2em}
+ #choose{width:95vw}
+}
+@media(max-width:760px){
+ #trysets{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #trysets img{height:14svh}
+ #bag{width:66px;right:9px;bottom:9px;font-size:11px;padding:1px 2px 4px;border-radius:13px}
+ #drawers button{font-size:14px;padding:.7em .2em;border-radius:15px 15px 0 0}
+ #drawers svg{width:18px;height:18px}
+ [data-mode=accessories] #pieces{height:clamp(163px,23svh,222px)}
+ [data-mode=accessories] #col{min-height:59px}
+ [data-mode=accessories] .inner{padding-top:9px}
+ #tabs button{min-height:41px}
+ #removeExtra{font-size:12px}
+ #what img{height:min(122px,20svh)}
+}
+@media(max-height:625px) and (max-width:760px){
+ .fitting{position:relative}
+ #bag{width:56px;font-size:10px}#bag img{width:43px}
+}
+@media(max-width:480px){
+ #tabs{padding:6px}
+ #tabs button{flex-direction:row;gap:3px;font-size:12px}
+ #tabs svg{width:23px}
+}
+@media(max-width:350px){
+ #tabs button{flex-direction:column;gap:0}
+ #tabs svg{height:22px}
+}

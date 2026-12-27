@@ -57,7 +57,7 @@
     const lane=window.schoolLane(T),face=window.schoolExpression(model.scene);
     const gait=window.makeGait(T,model),bones={};
     model.scene.traverse(o=>{if(o.isBone)bones[o.userData.name||o.name]=o;});
-    if(bag&&window.BagModel)window.BagModel.wear(T,bones.spine,bag);
+    const backpack=bag&&window.BagModel?.wear(T,bones.spine,bag).parent;
     window.BagModel?.syncSkin(scene,model.scene);
     scene.add(lane.root,model.scene,new T.HemisphereLight(0xfff9ef,0xffe0c6,1.77));
     for(const [colour,intensity,x,y,z] of [[0xfff1df,1.95,-3,6,4],[0xffefd4,1.45,4,3,-4],[0xe3f4ff,.38,-5,1,0]]){
@@ -82,6 +82,7 @@
       const {look:outfit,style,action}=s.choice;
       if(look!==outfit||design!==s.choice.design){
         design=s.choice.design;
+        if(backpack)backpack.visible=design?.bag!==null;
         window.XiaomanCharacter.dress(model,outfit,design);
         look=outfit;
       }
@@ -110,11 +111,12 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
         renderer.setSize(w,h,false);
       }
-      const aspect=w/h,half=Math.max(1.22,(action==='plane'?1.03:.82)/aspect),angle=s.angle*Math.PI/180;
+      const tall=design?.hat?.id==='bunny';
+      const aspect=w/h,half=Math.max(tall?1.31:1.22,(action==='plane'?1.03:.82)/aspect),angle=s.angle*Math.PI/180;
       camera.left=-half*aspect;camera.right=half*aspect;
       camera.top=half;camera.bottom=-half;
       camera.position.set(-5*Math.sin(angle),1.45,5*Math.cos(angle));
-      camera.lookAt(0,1,0);camera.updateProjectionMatrix();
+      camera.lookAt(0,tall?1.08:1,0);camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     }
     function dispose(){
