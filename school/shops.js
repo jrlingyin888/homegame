@@ -1,28 +1,29 @@
 (function(root){
  'use strict';
  root.makeShops=function({read,commit,wear,wearBag,bag,picture,goHome}){
-   const goods=root.TownGoods,{shops,items,get,jobs,types,slots}=goods;
+   const goods=root.TownGoods,{shops,items,get,jobs,types}=goods;
    const art=root.shopPicture,estate=()=>goods.read(read());
    const dlg=document.createElement('dialog');
    dlg.id='boutique';dlg.setAttribute('aria-labelledby','shop-title');document.body.append(dlg);
    const floors=['','一楼 · 起居室','二楼 · 书房','三楼 · 露台'];
-   const icon={seat:'🪑',table:'🪵',rug:'🧶',lamp:'💡',plant:'🪴',doll:'🧸',art:'🖼️',little:'🎐'};
    const group={top:'上衣',bottom:'下装',shoes:'鞋子',clip:'发饰',scarf:'项链',bag:'书包',...types};
    const button=(code,text,extra='',disabled=false)=>`<button data-shop="${code}" class="${extra}" ${disabled?'disabled':''}>${text}</button>`;
    const inMall=()=>!!document.querySelector('#mall[open]');
    const equippedBag=()=>read().life.outfit?.design?.bag===null?null:bag();
-   let view='',store='',level=1,job=null,day,answer,progress,activeSlot='',returnTo='',notice='';
+   let view='',store='',level=1,job=null,day,answer,progress,activeItem='',returnTo='',notice='';
+   let displayId;
    function close(){dlg.close();notice='';}
-   function home(floor){
+   function home(floor,item,edit=false){
      close();if(inMall())root.XiaomanMall.close();
-     goHome(floor);
+     goHome(floor,item,edit);
    }
    function open(name,floor=1){
-     level=floor;activeSlot='';notice='';returnTo='';store='';
+     level=floor;activeItem='';notice='';returnTo='';store='';
+     if(name==='furnish'&&!picture())return home(floor,null,true);
      if(name==='mall'){
        root.XiaomanMall.open({shops,bag:equippedBag(),getBag:equippedBag,style:read().life.outfit?.style,
          coins:()=>goods.available(read()),picture:picture(),
-         onShop:id=>{store=id;returnTo='';show('store');},
+         onShop:(id,item)=>{store=id;displayId=item;returnTo='';show('store');},
          onWork:()=>{store='';returnTo='';show('work');},
          onHome:()=>{store='';returnTo='';show('furnish');},onClose:()=>{}});
      }else if(name==='stars'){
@@ -31,12 +32,12 @@
      }else show(name);
    }
    const placeOf=id=>Object.keys(estate().placed).find(k=>estate().placed[k]===id);
-   const slotName=k=>k.slice(-1)+'楼'+types[k.slice(0,-1)];
+   const floorOf=id=>estate().layout?.[id]?.floor||Number(placeOf(id)?.slice(-1));
    function description(p){
      if(p.food)return Object.entries(p.food).map(([k,n])=>root.YardRules.names[k]+' × '+n).join(' ＋ ');
-     const slot=placeOf(p.id);
-     if(slot)return '摆在'+slot.slice(-1)+'楼';
-     if(types[p.kind])return group[p.kind]+' · '+slots.filter(k=>k.startsWith(p.kind)).map(k=>k.slice(-1)).join('、')+'楼';
+     const floor=floorOf(p.id);
+     if(floor)return '摆在'+floor+'楼';
+     if(types[p.kind])return group[p.kind]+(p.kind==='doll'?' · 可以抱起来':p.kind==='seat'?' · 可以坐下':' · 自由摆放');
      return group[p.kind]+(p.bag?' · 放入书包屋':' · 可以搭配');
    }
    function product(p){
@@ -48,24 +49,61 @@
        <b>${p.name}</b><small>${description(p)}</small>${control}</article>`;
    }
    function room(){
-     const owned=estate().owned.map(get).filter(p=>types[p.kind]);
-     const list=slots.filter(k=>k.endsWith(level));
-     const choices=owned.filter(p=>list.includes(p.kind+level)&&(!activeSlot||p.kind+level===activeSlot));
-     const positions=list.map(k=>{
-       const kind=k.slice(0,-1),p=get(estate().placed[k]);
-       return button('slot:'+k,(p?art(p):'<i>'+icon[kind]+'</i>')+'<span>'+(p?.name||types[kind])+'</span>',k===activeSlot?'marked':'');
+     if(!picture())return '<div class="shop-tabs">'+[1,2,3].map(i=>button('floor:'+i,floors[i],i===level?'main':'')).join('')+
+       '</div><p>回家拖动家具，点选后可以旋转或搬到其他楼层。新买的物品在布置箱里。</p><div class="shop-row">'+
+       button('home:'+level,'回家自由布置','main')+button('mine','我的购物袋')+'</div>';
+     // With WebGL unavailable the painted town cannot show free-standing
+     // meshes. Keep the same coordinate saves via an overhead room plan.
+     const {layout={},owned}=estate();
+     const choices=owned.map(get).filter(p=>types[p.kind]);
+     const [l,b,r,f]=root.HomeLayout.rooms[level===1?0:level].box;
+     const controls=choices.map(p=>{
+       return button('select:'+p.id,art(p)+'<div><b>'+p.name+'</b><small>'+description(p)+'</small></div>',activeItem===p.id?'marked':'');
      }).join('');
-     const cards=choices.map(p=>{
-       const here=placeOf(p.id),slot=p.kind+level,other=get(estate().placed[slot]);
-       const op=here===slot?'收回':other?'替换'+other.name:here?'从'+here.slice(-1)+'楼搬来':'摆在'+level+'楼';
-       return button('set:'+p.id,art(p)+'<div><b>'+p.name+'</b><small>'+op+'</small></div>');
+     const plan=choices.map(p=>{
+       const v=layout[p.id];
+       if(!v||v.floor!==level||v.z<b)return '';
+       return '<i data-plan="'+p.id+'" style="left:'+100*(v.x-l)/(r-l)+'%;top:'+100*(v.z-b)/(f-b)+'%;--yaw:'+v.yaw+'rad">'+art(p)+'</i>';
      }).join('');
-     return `<div class="shop-tabs">${[1,2,3].map(i=>button('floor:'+i,floors[i],i===level?'main':'')).join('')}</div>
-       <div class="room-places">${positions}</div><div class="shop-row"><b>${activeSlot?slotName(activeSlot):'我的布置箱'}</b>
-       ${activeSlot?button('floor:'+level,'看全部'):''}${button('home:'+level,'回家看实景','main')}</div>
-       <div class="room-box">${cards}</div>${cards?'':'<p>还没有适合这里的东西。'+(owned.length?'换一层看看，或者去商场挑一件。':'去商场买个娃娃或是小摆件吧！')+'</p>'}
-       <div class="shop-row">${button('mall','逛云朵百货')+button('mine','我的购物袋')}</div>`;
+     const pos=layout[activeItem];
+     return '<div class="shop-tabs">'+[1,2,3].map(i=>button('floor:'+i,floors[i],i===level?'main':'')).join('')+
+       '</div><p>画册里选一件物品，点平面图摆放，拖动物品调整位置。原家具和小满的动作请在立体视角体验。</p>'+
+       '<div class="room-plan" data-storey="'+level+'">'+plan+'</div><div class="shop-row">'+
+       (activeItem?'<b>'+get(activeItem).name+'</b>':'')+(pos?button('rotate','转方向'):'')+
+       (floorOf(activeItem)?button('store-away','收回'):'')+'</div><div class="room-box">'+controls+'</div>'+
+       '<div class="shop-row">'+button('mall','逛云朵百货')+button('mine','我的购物袋')+'</div>';
    }
+   function planChange(p){
+     const {placed,layout}=estate(),draft={placed:{...placed},layout:{...layout}};
+     const old=placeOf(activeItem);
+     if(old)delete draft.placed[old];
+     if(p)draft.layout[activeItem]=p;
+     else delete draft.layout[activeItem];
+     show('furnish',commit('arrangeHome',draft).message);
+   }
+   let moving;
+   dlg.addEventListener('pointerdown',e=>{
+     const map=e.target.closest('.room-plan');if(!map||moving)return;
+     const token=e.target.closest('[data-plan]');
+     if(token)activeItem=token.dataset.plan;
+     if(!activeItem)return;
+     moving={id:e.pointerId,map,token};map.setPointerCapture(e.pointerId);
+   });
+   dlg.addEventListener('pointermove',e=>{
+     if(e.pointerId!==moving?.id||!moving.token)return;
+     const box=moving.map.getBoundingClientRect();
+     moving.token.style.left=(e.clientX-box.left)+'px';moving.token.style.top=(e.clientY-box.top)+'px';
+   });
+   function drop(e){
+     if(e.pointerId!==moving?.id)return;
+     const box=moving.map.getBoundingClientRect();moving=null;
+     const [l,b,r,f]=root.HomeLayout.rooms[level===1?0:level].box;
+     const x=l+(r-l)*(e.clientX-box.left)/box.width,z=b+(f-b)*(e.clientY-box.top)/box.height;
+     const pos={floor:level,x,z,y:get(activeItem).kind==='art'?1.7:.036,yaw:estate().layout?.[activeItem]?.yaw||0};
+     if(e.type==='pointerup'&&root.HomeLayout.within(pos))planChange(pos);
+     else show('furnish','请把物品放在房间地板上。');
+   }
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])dlg.addEventListener(event,drop);
    function tasks(){
      const done=estate().done;
      return `<div class="job-list">${jobs.map(j=>button('job:'+j.id,
@@ -103,7 +141,7 @@
      const tag=view==='store'?current.floor+'F　'+current.tag:view==='job'?'完成赚 '+job.pay+' 元':'第 '+read().day+' 天';
      let body='';
      if(view==='store'||view==='mine'){
-       const list=view==='mine'?estate().owned.map(get).reverse():items.filter(p=>p.shop===store);
+       const list=view==='mine'?estate().owned.map(get).reverse():items.filter(p=>p.shop===store&&(!displayId||p.id===displayId));
        body=`<div class="shop-grid">${list.map(product).join('')}</div>
         ${list.length?'':'<p>还没买过东西。食物会直接放进随身篮。</p>'}
         <div class="shop-row">${button('work','赚零钱')+button('furnish','布置家')+(view==='store'?button('mine','我的购物袋'):button('mall','去逛商场'))}</div>`;
@@ -113,7 +151,7 @@
      else body=parent(view);
      const back=store&&view!=='store'?button('back','回店里'):'';
      dlg.style.setProperty('--dye',view==='store'?current.color:'#35796e');
-     dlg.dataset.page=page;
+     dlg.dataset.page=page;dlg.classList.toggle('at-counter',view==='store'&&!!displayId);
      dlg.innerHTML=`<header><div><small>${tag}</small><h2 id="shop-title">${title}</h2></div>${back}${button('close','✕','exit')}</header>
        <div class="shop-wallet"><b>劳动零钱　${goods.available(read())} 元</b><small>钱包共 ${read().coins} 元</small></div>
        <div class="shop-news" role="status"></div><div class="shop-body">${body}</div>`;
@@ -131,8 +169,8 @@
    function use(id){
      const p=get(id);if(!estate().owned.includes(id))return;
      if(types[p.kind]){
-       level=Number(placeOf(id)?.slice(-1)||slots.find(k=>k.startsWith(p.kind)).slice(-1));
-       activeSlot=p.kind+level;show('furnish','选好楼层，再点下面的物品摆放。');return;
+       if(!picture())return home(floorOf(id)||level,id,true);
+       level=floorOf(id)||level;activeItem=id;show('furnish');return;
      }
      const current=read().life.outfit;
      if(p.bag&&!current?.design){
@@ -151,7 +189,7 @@
      switch(action){
        case 'close':close();break;
        case 'back':show('store');break;
-       case 'home':home(+id);break;
+       case 'home':home(+id,null,true);break;
        case 'mall':close();if(!inMall())open('mall');break;
        case 'sky':home(3);open('stars',3);break;
        case 'buy':show(view,commit('mallBuy',id).message);break;
@@ -161,14 +199,14 @@
          returnTo=view==='mom'||view==='dad'?view:store?'store':'';
          startJob(id);break;
        case 'pick':pick(+id);break;
-       case 'floor':level=+id;activeSlot='';show('furnish');break;
-       case 'slot':activeSlot=activeSlot===id?'':id;show('furnish');break;
-       case 'set':{
-         const k=get(id).kind+level;
-         const result=commit('placeDecor',id,placeOf(id)===k?null:k);
-         show('furnish',result.message);break;
+       case 'floor':level=+id;show('furnish');break;
+       case 'select':activeItem=id;show('furnish');break;
+       case 'store-away':planChange(null);break;
+       case 'rotate':{
+         const p=estate().layout[activeItem];
+         planChange({...p,yaw:(p.yaw+Math.PI/4)%(2*Math.PI)});break;
        }
-       default:activeSlot='';show(action);
+       default:activeItem='';show(action);
      }
    });
    let drag;
@@ -191,6 +229,6 @@
      else show('job');
    }
    for(const type of ['pointerup','pointercancel','lostpointercapture'])dlg.addEventListener(type,release);
-   return {open};
+   return {open,commit};
  };
 })(globalThis);

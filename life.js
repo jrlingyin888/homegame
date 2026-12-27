@@ -91,7 +91,7 @@
   }
   const careNames={full:'吃饭',water:'喝水'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
-  const mealActions=new Set(['mallBuy','family','placeDecor','stargaze','wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
+  const mealActions=new Set(['mallBuy','family','placeDecor','arrangeHome','stargaze','wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
     'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
@@ -216,7 +216,7 @@
     const l=s.life,ok=message=>({ok:true,state:s,message}),no=message=>({ok:false,message});
     const note=line=>{record(s,line);return ok(line+'。');};
     switch(type){
-      case 'work':case 'mallBuy':case 'placeDecor':case 'family':case 'stargaze':
+      case 'work':case 'mallBuy':case 'placeDecor':case 'arrangeHome':case 'family':case 'stargaze':
         return goods().act(s,type,value,slot,{pass,record});
       case 'clock':pass(s,5);return ok('');
       case 'fillKettle':

@@ -221,7 +221,9 @@ window.makeTownTrip=function(env){
      const [px,py]=project(b,.57),u=x-r.left-px,v=y-r.top-py;
      // A forgiving hit area includes the gaps between spokes and the frame.
      const reach=.86*scale*Math.abs(cos(b.theta+env.angle));
-     if(Math.abs(u)<Math.max(21,reach+.21*scale)&&Math.abs(v)<Math.max(21,.69*scale))return b;
+     // Keep the hit area inside its own block on the whole-town view.
+     const min=camera.top>14?Math.min(21,Math.max(6,scale)):21;
+     if(Math.abs(u)<Math.max(min,reach+.21*scale)&&Math.abs(v)<Math.max(min,.69*scale))return b;
    }
    return null;
  }
@@ -239,7 +241,7 @@ window.makeTownTrip=function(env){
    const near=hypot(girl.position.x-b.x,girl.position.z-b.z);
    const [x,y]=project(b,near<1.4?2.36:1.41);
    pin.hidden=near>6||x<45||x>canvas.clientWidth-45||y<95||y>canvas.clientHeight-20||
-     !$('interact').hidden||canvas.dataset.view==='campus';
+     !$('interact').hidden||camera.top>14||canvas.dataset.view==='north';
    if(!pin.hidden){
      pin.style.left=x+'px';pin.style.top=y+'px';
    }
@@ -275,7 +277,7 @@ window.makeTownTrip=function(env){
    window.XiaomanCharacter.dress(cycle.body,window.XiaomanCharacter.look,window.XiaomanCharacter.design);
    wearBag(style);
    window.BagModel.syncSkin(scene,cycle.body);
-   for(const [x,z] of [[-3.21,4.11],[12.41,9.56],[42.24,-2.62]]){
+   for(const [x,z] of [[-3.21,4.11],[12.41,9.56],[42.24,-2.62],[18.47,-12.92]]){
      const b={obj:env.group(scene)};
      b.obj.add(cycle.parked.clone());
      if(!park(b,x,z,0)){b.obj.removeFromParent();continue}

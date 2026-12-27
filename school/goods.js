@@ -4,6 +4,7 @@
  const shelf=node?require('./shelf.js'):root.Shelf;
  const closet=node?require('./fashion/closet.js'):root.XiaomanCloset;
  const stars=()=>node?require('./stars.js'):root.XiaomanStars;
+ const home=node?require('./home-layout.js'):root.HomeLayout;
  const shops=[
    ['mart','好邻居便利店','食材','#4e9982'],['value','两元好物铺','平价小物','#dc7844'],
    ['bakery','麦香烘焙','早餐','#c9804e'],['bloom','青芽花房','绿植','#619750'],
@@ -98,14 +99,17 @@
  const available=s=>Math.min(s.coins,read(s).funds);
  function valid(e){
    const unique=(a,test)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(test);
-   return e&&typeof e==='object'&&Object.keys(e).length===6&&Number.isSafeInteger(e.funds)&&e.funds>=0
+   return e&&typeof e==='object'&&Object.keys(e).length===(Object.hasOwn(e,'layout')?7:6)&&Number.isSafeInteger(e.funds)&&e.funds>=0
      &&unique(e.owned,id=>get(id)&&!get(id).food)
      &&unique(e.done,id=>jobs.some(job=>job.id===id))
      &&unique(e.found,id=>typeof id==='string'&&stars().ids.includes(id))
      &&unique(e.family,id=>['mom','dad'].includes(id))
      &&e.placed&&Object.getPrototypeOf(e.placed)===Object.prototype
      &&unique(Object.values(e.placed),id=>e.owned.includes(id))
-     &&Object.entries(e.placed).every(([slot,id])=>slots.includes(slot)&&slot.slice(0,-1)===get(id).kind);
+     &&Object.entries(e.placed).every(([slot,id])=>slots.includes(slot)&&slot.slice(0,-1)===get(id).kind)
+     &&(!Object.hasOwn(e,'layout')||e.layout&&Object.getPrototypeOf(e.layout)===Object.prototype
+       &&Object.entries(e.layout).every(([id,p])=>home.within(p)&&(
+         Object.hasOwn(home.originals,id)||e.owned.includes(id)&&types[get(id).kind]&&!Object.values(e.placed).includes(id))));
  }
  function account(s,before,type){
    const delta=total(s)-total(before);
@@ -148,9 +152,32 @@
        record(s,'从云朵百货带回了'+p.name);
        return yes(p.name+(p.food?'放进随身篮啦！':p.piece?'可以穿戴啦！':p.bag?'放进书包屋啦！':'放进布置箱啦！'));
      }
+     case 'arrangeHome':{
+       if(!id||!id.layout||!valid({...e,placed:id.placed,layout:id.layout}))return no('这次布置没有保存，请检查物品和位置。');
+       // A long editing session may outlive a save in a second tab.
+       // Only apply our changes, and never silently replace a competing move.
+       const next={placed:{...id.placed},layout:{...id.layout}};
+       if(slot){
+         for(const field of ['placed','layout']){
+           const base=slot[field]||{},now=e[field]||{},changes=next[field];
+           const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+           for(const key of new Set([...Object.keys(base),...Object.keys(now),...Object.keys(changes)])){
+             if(same(base[key],now[key])||same(now[key],changes[key]))continue;
+             if(!same(base[key],changes[key]))return no('另一页也移动了这件家具，请取消后重新布置。');
+             if(Object.hasOwn(now,key))changes[key]=now[key];
+             else delete changes[key];
+           }
+         }
+         if(!valid({...e,...next}))return no('物品有变化，请取消后重新布置。');
+       }
+       e.placed=next.placed;
+       e.layout=Object.fromEntries(Object.entries(next.layout).map(([key,p])=>[key,{...p}]));
+       return yes('新的布置已经保存。');
+     }
      case 'placeDecor':{
        if(!p||!types[p.kind]||!e.owned.includes(id)||(slot!==null&&(!slots.includes(slot)||slot.slice(0,-1)!==p.kind)))return no('先选一件买过的装饰和合适的位置。');
        for(const key of Object.keys(e.placed))if(e.placed[key]===id)delete e.placed[key];
+       if(e.layout)delete e.layout[id];
        if(slot)e.placed[slot]=id;
        return yes(slot?'已把'+p.name+'放在'+slot.slice(-1)+'楼。':p.name+'已收回布置箱。');
      }
