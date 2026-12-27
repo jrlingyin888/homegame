@@ -73,6 +73,16 @@
     return rounds?{...card,...rounds[(s.day-1)%rounds.length]}:card;
   }
   const limits={full:18,water:26,energy:25};
+  // A mealtime is a suggestion. Only genuinely low meters restrict activities.
+  // Use the current appetite, so late or early meals work with older saves too.
+  function mealHint(l){
+    if(l.full>=60||l.full<limits.full)return '';
+    const m=l.minute;
+    if(m<10*60+30)return '早餐';
+    if(m>=11*60+30&&m<14*60+30)return '午餐';
+    if(m>=17*60+30&&m<20*60+30)return '晚餐';
+    return '';
+  }
   const careNames={full:'吃饭',water:'喝水',energy:'休息'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
   const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
@@ -144,8 +154,9 @@
     const l=s.life,from=l.minute;
     l.minute=Math.min(1320,l.minute+minutes);
     const units=n=>Math.floor(l.minute/n)-Math.floor(from/n);
-    l.full=cap(l.full-units(6)-effort);
-    l.water=cap(l.water-units(8)-effort);
+    // Chores and games already advance the clock. Extra effort only tires her.
+    l.full=cap(l.full-units(8));
+    l.water=cap(l.water-units(10));
     l.energy=cap(l.energy-units(12)-effort);
     l.clean=cap(l.clean-dirt);
   }
@@ -219,7 +230,7 @@
       case 'drink':
         if(!l.cup)return no(l.flask?'先从随身壶倒一杯水吧。':'随身壶空了，去厨房装水吧。');
         if(l.water>=100)return no('水已经喝够了。');
-        pass(s,5);l.cup=false;l.water=cap(l.water+48);l.glasses++;
+        pass(s,5);l.cup=false;l.water=cap(Math.max(80,l.water+48));l.glasses++;
         if(!l.flask)l.packedWater=false;
         return note('喝了一杯凉白开，喉咙舒服了');
       case 'packMeal':
@@ -276,7 +287,11 @@
         // Soup can top up water and energy, but cannot replace a needed drink or nap.
         const low=needs(l);
         pass(s,10*n);
-        l.full=cap(l.full+(dish?(drink?3:29):value==='lunch'?36:snacks[value])*n);
+        // A single serving covers the long lunch-to-dinner gap even from empty.
+        // Leave room to taste a second dish or finish both slots in the lunchbox.
+        const meal=!drink&&(dish||value==='lunch'||value==='bread');
+        const gain=dish?(drink?3:29):value==='lunch'?36:snacks[value];
+        l.full=meal?cap(Math.max(85,l.full+gain)+(n-1)*gain):cap(l.full+gain*n);
         if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','apple'].includes(value)?10:0)*n);
         if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
         if(value==='lunch')s.journal.lunch=0;
@@ -346,7 +361,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,careNames,blocked,outing};
+  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

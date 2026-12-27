@@ -233,8 +233,11 @@
       state.life.cup||state.life.flask?'点上方的饮水，拿出小花杯喝水。':'去灶台点小鸭壶，烧开水，晾温装进随身壶。'];
     if(need==='full')return mealReady()?['table','去餐桌看看，洗好手就能吃东西。']:['kitchen','去灶台看看现在能做的菜。米缸里有米，煮饭不花零钱。'];
     if(state.cooking) return ['kitchen','系好围裙，接着做'+game.recipes[state.cooking.kind].name+'。'];
-    if(state.life.clean<=60 && (state.life.full<25 || Object.values(state.life.portions).some(Boolean)))return ['table','回餐桌洗手，再尝一小份。'];
-    if(Object.values(state.life.portions).some(Boolean)&&state.life.full<65)return ['table','菜做好啦！到餐桌尝一小份，看看肚子有什么感觉。'];
+    const meal=game.life.mealHint(state.life);
+    if(meal&&currentArea==='school'&&state.life.packedLunch)return ['canteen','到'+meal+'时间啦，可以打开饭盒吃饭了。'];
+    if(meal&&Object.entries(state.life.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
+      return ['table',meal+'准备好啦，'+(state.life.clean<=60?'洗好手再吃吧。':'到餐桌吃一份吧。')];
+    }
     if(state.finished) return ['garden','故事讲完了，院子还在。今天种点自己喜欢的吧。'];
     if(phase()==='tomatoEgg'){
       if(!game.available(state,'tomato')){
@@ -452,8 +455,9 @@
     byId('town-time').textContent=game.life.time(l.minute);
     byId('town-day').textContent='第 '+state.day+' 天 · '+(rain?'雨':night?'夜':'晴');
     byId('money').textContent=state.coins+' 元';
+    const meal=game.life.mealHint(l);
     const status={
-      full:low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹',
+      full:meal||(low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹'),
       water:low.includes('water')?'渴啦':'饮水',
       energy:low.includes('energy')?'困啦':'精神',
       clean:l.clean<=60?'洗洗手':'清洁'
@@ -463,7 +467,7 @@
       el.querySelector('em').style.width=l[k]+'%';el.querySelector('b').textContent=status[k];
       el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
       const inSchool=currentArea==='school';
-      el.setAttribute('aria-label',label+' '+l[k]+'，'+({
+      el.setAttribute('aria-label',(k==='full'&&meal?meal+'时间，':'')+label+' '+l[k]+'，'+({
         full:inClass()&&l.packedLunch?'坐到我的课桌吃午餐':inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃东西':'到灶台做饭',
         water:inClass()?'坐到我的课桌喝水':inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
         energy:'去休息',clean:'去洗澡'
@@ -580,7 +584,7 @@
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
       '<small id="file-status" role="status">'+(school?'导出包含小镇进度、衣服、配饰、搭配中的书包和手绘布贴，以及走姿、书包屋和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。饿了点饭碗去灶台做饭，到餐桌吃。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。早上 8 点、中午 12 点、傍晚 6 点左右吃饭，早一点晚一点都可以。饭碗旁会写出餐名，每餐吃一份饭菜、喝一杯水就够了。点饭碗去灶台做饭，吃一份，另一份可以带去学校。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){

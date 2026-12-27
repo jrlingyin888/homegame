@@ -11,10 +11,13 @@ function reject(s,...args){
   assert.equal(out.ok,false);
   assert.strictEqual(out.state,s);assert.deepEqual(s,before);
 }
-test('active play leaves Xiaoman hungry and she can prepare rice and drinking water with no coins',()=>{
+test('morning play leaves time for breakfast and rice and drinking water need no coins',()=>{
   let s=g.fresh(0);s.coins=0;
   for(let i=0;i<4;i++)s=step(s,'activity','ball');
-  assert.ok(s.life.full<18);assert.ok(s.life.water<50);
+  assert.deepEqual(g.life.needs(s.life),[]);
+  assert.ok(s.life.water>60);
+  while(s.life.minute<11*60&&!g.life.needs(s.life).length)s=step(s,'clock');
+  assert.deepEqual(g.life.needs(s.life),['full']);
   reject(s,'activity','ball');
   const tired=s.life.energy;
   s.life.clean=50;

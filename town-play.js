@@ -43,9 +43,9 @@
         title='操场上的调色课';copy='拿两支粉笔，在地上画出春天的颜色。';
         go('school','bench');break;
       case 'table':{
-        title='一起吃饭';copy=l.clean<=60?'手上沾了泥，先洗洗手吧。':l.full>=95?'已经吃饱啦。剩下的留给下一顿。':'先尝一小份，肚子舒服了就停。';
+        title='一起吃饭';copy=l.full>=85?'吃饱啦，剩下的可以留到下一顿。':l.clean<=60?'手上沾了泥，先洗洗手吧。':'一份饭菜就够啦，另一份可以装进饭盒。';
 
-        if(l.clean>60&&l.full<95&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
+        if(l.clean>60&&l.full<85&&!l.lunchBox.length&&!Object.entries(l.portions).some(([kind,n])=>kind!=='lemonade'&&n)){
           copy=rules.mealReady(s)?'点下面的食物就能吃。水果和番茄洗干净就可以直接吃。':'到灶台选香米饭，米缸里有米，不用花零钱。';
         }
         if(!s.table)add('table','摆好碗筷','请家人一起吃饭');
@@ -139,7 +139,7 @@
           if(!count)return '';
           return plate(rules.names[k]+' × '+count,art(k),'taste:'+k+':1',dirty||full&&k!=='milk');
         }).join('');
-        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(l.full>=85?'吃饱啦':l.full<30?'快饿啦':'慢慢吃')+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
+        return '<div class="table-tray"><div class="feeling">肚子<span><i style="width:'+l.full+'%"></i></span><b>'+(life.mealHint(l)||(l.full>=85?'吃饱啦':l.full<32?'快饿啦':'慢慢吃'))+'</b></div>'+(dirty?plate('先洗手',art('clean'),'clean',false):'')+mains+'<div class="breakfast">'+snacks+'</div></div>';
       }
       if(id==='orchard')return '<div class="apple-tree">'+Array.from({length:l.fruit},(_,i)=>'<button data-v-action="pluck" aria-label="摘苹果 '+(i+1)+'">'+art('apple')+'</button>').join('')+'</div>';
       if(id==='telescope')return '<div class="lens">'+art(rules.rains(s)?'rain':l.minute>=1170?'moon':'home')+'</div>';

@@ -84,7 +84,7 @@ const key='xiaoman.courtyard.2d.v1';
     await pick('taste:plainRice:1');
     assert.equal((await read()).life.eaten,1);
     assert.equal((await read()).life.portions.plainRice,1);
-    // A long morning of errands and field work needs both servings.
+    // One serving is enough. A player can still choose to finish the other one.
     await pick('taste:plainRice:1');
     assert.equal((await read()).life.portions.plainRice,0);
     await close();await area('yard');await physical('orchard');

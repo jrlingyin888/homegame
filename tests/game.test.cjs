@@ -181,8 +181,15 @@ test('cooking consumes each ingredient from pantry, then fridge, then bag', () =
     assert.equal(state.bag.egg, eggs);
     reject(state, 'cook', 'tomatoEgg');
     state = step(step(step(state, 'prep'), 'prep'), 'prep');
-    state = step(state,'eat','tomatoEgg');
+    assert.equal(state.life.portions.tomatoEgg,(3-eggs)*2);
   }
+  // Batch cooking leaves portions for later even when the first two are eaten together.
+  state = step(state,'eat','tomatoEgg',2);
+  reject(state,'eat','tomatoEgg');
+  assert.equal(state.life.portions.tomatoEgg,4);
+  while(state.life.minute<12*60)state = step(state,'clock');
+  state = step(state,'eat','tomatoEgg');
+  assert.equal(state.life.portions.tomatoEgg,3);
   state.bag.tomato = 1;
   state = step(state, 'deposit', 'tomato', 'pantry');
   reject(state, 'cook', 'tomatoEgg');
