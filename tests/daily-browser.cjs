@@ -22,9 +22,6 @@ const touch=process.env.TOUCH_TOWN!=='0';
   p.setDefaultTimeout(touch?12000:30000);
   const tap=townControls(p,touch);
   const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
-  await p.addLocatorHandler(p.locator('#care[open]'),async dialog=>{
-    while(await dialog.isVisible())await tap('#care-actions button');
-  });
   const menu=()=>tap('#districts [data-tool="journeys"]');
   async function run(id,...seq){
     await menu();

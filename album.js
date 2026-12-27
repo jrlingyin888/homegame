@@ -60,7 +60,11 @@
       if(l.clean<=60)cards.push(card('wash','','先洗手','',false,true));
       else if(s.journal.lunch)cards.push(card('eat:lunch','','吃校园午餐','班级番茄炒蛋饭',l.full>=95,true));
     }
-    if(id==='nurse')cards.unshift(card('pause','','小睡一会儿','半小时',false,true));
+    if(id==='nurse'){
+      const period=window.YardRules.life.restPeriod(l);
+      cards.push(period==='night'?card('walk:bedroom','','回家睡觉','去卧室',false,true):
+        card('pause','',period==='noon'?'午休半小时':'小睡一会儿',period==='noon'?'醒来继续上课':'半小时',false,true));
+    }
     cards.push(...routes[id].map(route));
     const extra=id==='library'&&journeys.away(s)?'朵朵找到了一本新书，正等你来读。':'';
     return {title:labels[id],copy:extra+descriptions[id],cards};

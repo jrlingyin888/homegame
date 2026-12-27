@@ -72,7 +72,13 @@
     const {rounds,...card}=outings[id];
     return rounds?{...card,...rounds[(s.day-1)%rounds.length]}:card;
   }
-  const limits={full:18,water:26,energy:25};
+  const limits={full:18,water:26};
+  // Sleep is chosen by the player. Energy never locks the clock or an activity.
+  function restPeriod(l){
+    if(l.minute>=20*60+30)return 'night';
+    if(!l.napped&&l.minute>=12*60&&l.minute<14*60)return 'noon';
+    return 'day';
+  }
   // A mealtime is a suggestion. Only genuinely low meters restrict activities.
   // Use the current appetite, so late or early meals work with older saves too.
   function mealHint(l){
@@ -83,23 +89,21 @@
     if(m>=17*60+30&&m<20*60+30)return '晚餐';
     return '';
   }
-  const careNames={full:'吃饭',water:'喝水',energy:'休息'};
+  const careNames={full:'吃饭',water:'喝水'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
   const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
     'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
     if(!low.length)return '';
-    if(low.includes('full')||low.includes('water')){
-      if(mealActions.has(type))return '';
-      if((type==='buy'||type==='checkout')&&typeof value==='string'&&!value.includes('Seed'))return '';
-    }
-    if(low.includes('energy')&&(type==='pause'||type==='rest'))return '';
+    if(mealActions.has(type))return '';
+    if(type==='rest'&&restPeriod(l)==='night')return '';
+    if((type==='buy'||type==='checkout')&&typeof value==='string'&&!value.includes('Seed'))return '';
     return '小满需要先'+low.map(k=>careNames[k]).join('、')+'，照顾好自己再继续吧。';
   }
   const zero=keys=>Object.fromEntries(Object.keys(keys).map(k=>[k,0]));
   const fresh=all=>({
-    minute:450,full:38,water:70,energy:96,clean:100,portions:zero(all),
+    minute:450,full:38,water:70,energy:96,napped:false,clean:100,portions:zero(all),
     kettle:0,flask:0,cup:false,
     lunchBox:[],packedLunch:false,packedWater:false,
     eaten:0,glasses:0,spent:0,earned:0,fruit:2,line:'basket',dryAt:0,
@@ -131,7 +135,7 @@
       &&['full','water','energy','clean'].every(k=>count(data[k])&&data[k]<=100)
       &&[0,1,2].includes(data.kettle)&&count(data.flask)&&data.flask<=4&&typeof data.cup==='boolean'
       &&Array.isArray(data.lunchBox)&&data.lunchBox.length<=2&&data.lunchBox.every(kind=>boxDish(all,kind))
-      &&['packedLunch','packedWater','order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
+      &&['napped','packedLunch','packedWater','order','friend','played','helped','music'].every(k=>typeof data[k]==='boolean')
       &&(!data.packedLunch||data.lunchBox.length>0)&&(!data.packedWater||data.flask>0||data.cup)
       &&['post','bag','sent'].includes(data.letter)&&['basket','line','folded'].includes(data.line)
       &&data.outings&&typeof data.outings==='object'&&!Array.isArray(data.outings)
@@ -157,7 +161,8 @@
     // Chores and games already advance the clock. Extra effort only tires her.
     l.full=cap(l.full-units(8));
     l.water=cap(l.water-units(10));
-    l.energy=cap(l.energy-units(12)-effort);
+    // Bound the extra cost of strenuous play to one point per half hour.
+    l.energy=cap(l.energy-units(12)-Math.min(effort,units(30)));
     l.clean=cap(l.clean-dirt);
   }
   const costs={sow:[20,3,40],water:[10,2,10],harvest:[20,3,30],feed:[10,1,20],collect:[5,0,10],care:[15,2,20],checkout:[10],buy:[5],sell:[10],prep:[10,1],greet:[5],compost:[10,2,35],weed:[10,2,30]};
@@ -284,7 +289,7 @@
         }else if(dish)l.portions[value]-=n;
         else if(value!=='lunch')source[value]--;
         const title=dish?recipes[value].name:value==='lunch'?'班级番茄炒蛋饭':names[value];
-        // Soup can top up water and energy, but cannot replace a needed drink or nap.
+        // Soup can top up water, but cannot replace a needed drink.
         const low=needs(l);
         pass(s,10*n);
         // A single serving covers the long lunch-to-dinner gap even from empty.
@@ -293,14 +298,23 @@
         const gain=dish?(drink?3:29):value==='lunch'?36:snacks[value];
         l.full=meal?cap(Math.max(85,l.full+gain)+(n-1)*gain):cap(l.full+gain*n);
         if(!low.includes('water'))l.water=cap(l.water+(drink?36:['soup','stew','apple'].includes(value)?10:0)*n);
-        if(!low.includes('energy'))l.energy=cap(l.energy+(drink?3:8)*n);
+        l.energy=cap(l.energy+(drink?3:8)*n);
         if(value==='lunch')s.journal.lunch=0;
         l.eaten+=n;
         memory(s,'餐桌手记 · 我会听肚子的声音，想先尝一小份也可以。');
         return note((boxed?'吃了饭盒里的':drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
       }
       case 'wash':pass(s,5);l.clean=100;return note('抹上肥皂，搓搓手心、手背和指缝，冲干净啦');
-      case 'pause':pass(s,30);l.energy=cap(l.energy+35);return note('闭眼休息了半小时，精神好多了');
+      case 'pause':{
+        const period=restPeriod(l);
+        if(period==='night')return no('天晚啦，回卧室睡到明早吧。');
+        pass(s,30);l.energy=cap(l.energy+35);
+        if(period==='noon'){
+          l.napped=true;
+          return note('午休了半小时，下午又有精神啦');
+        }
+        return note('闭眼休息了半小时，精神好多了');
+      }
       case 'outing':{
         const card=outing(s,value);
         if(!card||!Number.isInteger(slot)||!card.choices[slot])return no('挑一个喜欢的选项吧。');
@@ -361,7 +375,7 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,careNames,blocked,outing};
+  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,restPeriod,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

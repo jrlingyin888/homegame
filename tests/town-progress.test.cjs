@@ -46,7 +46,7 @@ test('import rejects incompatible or malformed files without substituting a new 
 
 test('each urgent need prevents unrelated activities until the right care is given',()=>{
   for(const [key,limit,phrase,solution] of [
-    ['full',18,/吃饭/,['eat','plainRice']],['water',26,/喝水/,['drink']],['energy',25,/休息/,['pause']]
+    ['full',18,/吃饭/,['eat','plainRice']],['water',26,/喝水/,['drink']]
   ]){
     const s=game.firstMorning(0);
     s.life.cup=true;
@@ -58,12 +58,7 @@ test('each urgent need prevents unrelated activities until the right care is giv
       ['equip','can'],['greet','ginger'],['letter'],['outing','math',1]]){
       assert.match(blocked(s,...args),phrase);
     }
-    if(key!=='energy'){
-      blocked(s,'rest');blocked(s,'pause');
-    }else{
-      assert.equal(step(s,'rest').day,2);
-      blocked(s,'eat','plainRice');blocked(s,'drink');
-    }
+    blocked(s,'rest');blocked(s,'pause');
     const cared=step(s,...solution);
     assert.ok(cared.life[key]>=limit);
     assert.equal(step(cared,'letter').life.letter,'bag');
@@ -73,7 +68,8 @@ test('each urgent need prevents unrelated activities until the right care is giv
 test('an empty kitchen and purse cannot strand a tired, muddy child at closing time',()=>{
   let s=game.fresh(0);s.coins=0;
   Object.assign(s.life,{minute:1320,full:0,water:0,energy:0,clean:0,fruit:0});
-  s=step(s,'pause');
+  assert.equal(step(s,'rest').day,2);
+  blocked(s,'pause');
   blocked(s,'eat','porridge');blocked(s,'eat','lunch');blocked(s,'drink');
   s=step(s,'cook','plainRice');
   for(let i=0;i<3;i++){

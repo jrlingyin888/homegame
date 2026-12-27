@@ -53,9 +53,13 @@
         if(l.clean>60)add('wash','洗洗手');
         break;
       }
-      case 'bedroom':
-        title='我的小床';copy='小睡一会儿能恢复精神。睡到明早，去看看田里有什么变化。';
-        add('pause','小睡一会儿','半小时');add('rest','睡一晚','明早七点半起床',false,true);break;
+      case 'bedroom':{
+        const period=life.restPeriod(l),noon=period==='noon';
+        title='我的小床';
+        copy=noon?'午休半小时，醒来还有一下午可以玩。':period==='night'?'准备好就睡觉吧，明早七点半起床。':'小睡一会儿能恢复精神。睡一晚就到明天啦。';
+        if(period!=='night')add('pause',noon?'午休半小时':'小睡一会儿',noon?'醒来还是今天':'半小时',false,noon);
+        add('rest','睡一晚','明早七点半起床',false,!noon);break;
+      }
       case 'orchard':
         title='树上的苹果';copy=l.fruit?'红苹果成熟了，点一颗摘下来。十字路口的小摊可以接单。':'今天的红苹果都摘好啦，剩下的明天再来。';
         go('table','fair','pantry');break;

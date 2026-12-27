@@ -291,6 +291,7 @@
       }
       if(!has(state,'life'))state.life=life.fresh(recipes);
       if(!has(state.life,'outings'))state.life.outings={};
+      if(!has(state.life,'napped'))state.life.napped=false;
       // Older v1 kitchens had no kettle or pot of rice. Keep any dish already in progress.
       for(const key of ['kettle','flask','cup'])if(!has(state.life,key))state.life[key]=key==='cup'?false:0;
       if(!has(state.life,'lunchBox'))state.life.lunchBox=[];
