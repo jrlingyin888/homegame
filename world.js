@@ -230,7 +230,7 @@
       request=episode||afterArrival?{place:id,id:episode,afterArrival}:null;
       if(!isPicture()&&sceneOf()){
         const scene=sceneOf();
-        if((!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
+        if((!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','dad','telescope'].includes(id)){
           if(scene.floor>1)scene.setFloor(1);
           scene.goDistrict(id);
         }
@@ -249,7 +249,7 @@
         const level=({stairs:2,attic:3,downstairs:1})[id];
         if(isPicture()){travel(({1:'home',2:'piano',3:'telescope'})[level]);return;}
         sceneOf()?.setFloor?.(level);
-        el('world-guide').textContent=['','回到一楼了。','二楼有架小钢琴，试着弹一首吧。','阁楼里有望远镜，看看窗外吧。'][level];
+        el('world-guide').textContent=['','回到一楼了。','二楼有架小钢琴，试着弹一首吧。','三楼露台有望远镜，看看星空吧。'][level];
         return;
       }
       if(Object.hasOwn(direct,id)){

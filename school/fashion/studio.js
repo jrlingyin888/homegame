@@ -52,7 +52,7 @@ const item=()=>look[slot()];
 const lower=id=>Object.hasOwn(groups.pants[1],id)?'pants':'skirt';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const choices=k=>(accessory[k]||groups[k])[1];
-const pieceName=(k,p)=>extra(k)?choices(k)[p.id][0]:choices(k==='bottom'?lower(p.id):k)[p.id];
+const pieceName=(k,p)=>extra(k)?(choices(k)[p.id]?.[0]||(p.id==='pearl'?'珍珠链':'宝石链')):choices(k==='bottom'?lower(p.id):k)[p.id];
 const themed=looks.map(complete);
 const preset=()=>themed.findIndex(set=>same(set,look));
 const pretty=()=>closet.sets.find(row=>same(row.design,look))?.name||looks[preset()]?.title||'我的搭配';

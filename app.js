@@ -19,8 +19,8 @@
   Object.assign(places,additions);
   const album=window.TownAlbum;
   const locationGroups=[
-    ['别墅一楼',['home','chair','sofa','table','kitchen','pantry','fridge','bedroom','bath','study','toys']],
-    ['二楼与阁楼',['stairs','piano','attic','telescope','downstairs']],
+    ['别墅一楼',['home','mom','chair','sofa','table','kitchen','pantry','fridge','bedroom','bath','study','toys']],
+    ['二楼与三楼露台',['stairs','dad','piano','attic','telescope','downstairs']],
     ['花园',['orchard','well','laundry','hopscotch','ball','ginger','tux']],
     ['沿街店铺和集市',['fair','market','produce','poultry','bakery','dairy','grain','fruit','fish']],
     ['春芽小学',album.campus],
@@ -354,10 +354,38 @@
       }).join('');
   }
   const draw={table:()=>head('家里的餐桌','一起吃饭','先洗手，再尝一小份。')+button('walk-table','在餐桌吃饭',true),home,cats,market,garden,coop,kitchen,fridge:()=>storePanel('fridge'),pantry:()=>storePanel('pantry'),can:()=>head('GARDEN · 浇水工具','水壶架','提起水壶，再回菜地浇水。')+actions(state.held==='can'?action('equip:none','放回水壶'):action('equip:can','拿起水壶'),jump('garden','走回菜地')),bedroom};
-  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table'].includes(id))track(id);},openBag:()=>tool('bag'),goBook:()=>perform('source')});
+  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table','dad','mom','piano','telescope'].includes(id))track(id);},openBag:()=>tool('bag'),goBook:()=>perform('source')});
   for (const [id,[,name]] of Object.entries(additions)) {
     draw[id]=()=>head('院子里的生活',name,'到了，试试这里的东西吧。')+button('walk-'+id,'打开'+name,true);
   }
+  const bazaar=school?window.makeShops({
+    read:()=>state,bag:school.bag,wear,picture:()=>prefs.picture||graphicsFailed,
+    wearBag(target){
+      syncSave();
+      if(!collection.fit(state,[],target))return false;
+      lastRaw=JSON.stringify(state);
+      school.refresh();
+      return true;
+    },
+    goHome(level){
+      jumpArea('home');
+      if(level>1)chooseLevel(level);
+      if(!prefs.picture&&!graphicsFailed)scene?.showFurnishing?.(level);
+    },
+    commit(type,value,slot){
+      if(syncSave())render();
+      const reply=game.act(state,type,value,slot);
+      if(!reply.ok)return reply;
+      const bag=type==='mallBuy'&&window.TownGoods.get(value)?.bag;
+      if(!collection.fit(reply.state,bag?[bag]:[])){
+        return {ok:false,message:'没有保存成功。请检查浏览器存储空间，零钱和物品都没有变。'};
+      }
+      state=reply.state;lastRaw=JSON.stringify(state);
+      if(bag)school.refresh();
+      render();
+      return reply;
+    }
+  }):null;
   const art=window.townArt;
   const areas={
     home:['我家','table',['table','kitchen','fridge','pantry','bedroom','home','bath','study','toys']],
@@ -372,8 +400,10 @@
   const needs=[['full','hunger','饱腹','table'],['water','water','饮水','flask'],['energy','energy','精神','bedroom'],['clean','clean','清洁','bath']];
   const districtNav=byId('districts');
   districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+
+    (bazaar?'<button data-tool="mall" aria-label="云朵百货商场">'+art('mall')+'<span>商场</span></button>':'')+
     (school?'<button data-tool="park" aria-label="开心乐园">'+art('park')+'<span>乐园</span></button>':'')+
     '<button data-tool="journeys">'+art('star')+'<span>生活</span></button><button data-tool="locations">'+art('map')+'<span>地图</span></button>';
+  if(bazaar)districtNav.children[0].after(districtNav.querySelector('[data-tool=mall]'));
   byId('needs').innerHTML=needs.map(([k,icon,label,dest])=>'<button data-need="'+k+'" data-need-action="'+dest+'">'+art(icon)+'<span><b>'+label+'</b><i><em></em></i></span></button>').join('');
   for(const node of document.querySelectorAll('[data-art]'))node.innerHTML=art(node.dataset.art);
   let currentArea='',currentLevel=1,areaKey='',lastSky='';
@@ -388,7 +418,10 @@
     const classes=school&&area==='school'?button('classes','📚 去上课',true):'';
     const tour=east?classes+button('showCampus','校园全景',!classes)+button(area==='school'?'rooms':'atlas',area==='school'?'教学楼导览':'老街地图'):'';
     byId('east-picture').innerHTML=east?album.map(area==='school',world.labels):'';
-    byId('routes').innerHTML=tour+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
+    const family=bazaar&&area==='home'?
+      (level===3?button('stars','观星'):level===1?'<button data-visit="mom">妈妈</button>':'<button data-visit="dad">爸爸</button>')+
+      button('furnish','布置家')+button('work','赚零钱')+(!prefs.picture&&!graphicsFailed?button('villa','看全屋'):''):'';
+    byId('routes').innerHTML=tour+family+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
     updateLife();
   }
@@ -403,7 +436,7 @@
     if(/^bed\d+$/.test(id)||id==='can')return areaDisplay('fields');
     if(['market','poultry','produce','coop','pasture'].includes(id))return areaDisplay('coop');
     const entry=groups.find(([,a])=>a[2].includes(id));
-    if(entry)areaDisplay(entry[0]);else areaDisplay('home',id==='piano'?2:id==='telescope'?3:1);
+    if(entry)areaDisplay(entry[0]);else areaDisplay('home',id==='piano'||id==='dad'?2:id==='telescope'?3:1);
   }
   function useWorld(){
     if(prefs.assisted){prefs.assisted=false;storePrefs();assistView();applyView();render();}
@@ -432,7 +465,7 @@
     if(level===1&&Number(byId('yard').dataset.floor||1)===1)scene.goDistrict('table');
     else scene.setFloor(level);
     areaDisplay('home',level);
-    byId('world-guide').textContent=['','一楼有厨房、卧室，沿木廊可去书房。','坐到琴前，试试弹一首小星星。','把望远镜转向夜空，找找星星。'][level];
+    byId('world-guide').textContent=['','一楼有厨房、卧室，沿木廊可去书房。','二楼有爸爸和小钢琴，去找他聊聊天吧。','把望远镜转向夜空，找找星星。'][level];
   }
   function updateLife(){
     const l=state.life,night=l.minute>=1170,rain=game.rains(state);
@@ -877,6 +910,11 @@
   }
   function tool(name){
     const dialog=byId('book');
+    if(bazaar&&['mall','work','mom','dad','furnish','stars','villa'].includes(name)){
+      dialog.close();syncSave();
+      if(name==='villa'){world.dismiss();if(scene?.showVilla?.())areaDisplay('home',1);return;}
+      bazaar.open(name,currentLevel);return;
+    }
     if(name==='park'){dialog.close();openPark();return;}
     if(name==='classes'){classMenu();return;}
     if(name==='enterClasses'){useWorld();if(prefs.picture)tool('view');classMenu();return;}
@@ -901,7 +939,8 @@
     else if(name==='today')todaysPage();
     else if(name==='ledger'){
       const l=state.life;
-      book('第 '+state.day+' 天 · 小账本','还有 '+state.coins+' 元','<div class="stats"><span>早上 '+(state.coins-l.earned+l.spent)+' 元</span><span>收到 '+l.earned+' 元</span><span>花了 '+l.spent+' 元</span></div><h3>今天的足迹</h3>'+l.log.map(line=>'<div class="memory">'+esc(line)+'</div>').join(''),button('walk-fair','去摆摊')+button('close','合上',true));
+      const earnings=bazaar?'<p>其中有 '+window.TownGoods.available(state)+' 元劳动零钱，可以在云朵百货花。卖菜、交货或帮忙都能赚到。</p>':'';
+      book('第 '+state.day+' 天 · 小账本','还有 '+state.coins+' 元','<div class="stats"><span>早上 '+(state.coins-l.earned+l.spent)+' 元</span><span>收到 '+l.earned+' 元</span><span>花了 '+l.spent+' 元</span></div>'+earnings+'<h3>今天的足迹</h3>'+l.log.map(line=>'<div class="memory">'+esc(line)+'</div>').join(''),button('walk-fair','去摆摊')+(bazaar?button('work','赚零钱')+button('mall','逛商场'):'')+button('close','合上',true));
     }
     else if(name==='read')say(byId('panel').innerText.replace('听一听 ♪',''),true);
     else if(name==='hear'){

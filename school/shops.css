@@ -1,0 +1,88 @@
+#routes [data-tool=furnish],#routes [data-tool=stars],#routes [data-tool=work]{font-weight:800;background:#ffdf95;color:#684229}
+#routes [data-tool=stars]{background:#41406e;color:#fff4d1}
+#routes [data-tool=furnish]{background:#d7f2d9;color:#255e52}
+#interact button.family-cta{width:100%;margin:4px 0;padding:13px;border-radius:16px;border:0;color:#fff5db;background:#387a68;font-weight:800}
+#interact button.star-cta{background:linear-gradient(110deg,#20395f,#635492);color:#fff1b9}
+#boutique{--paper:#fffaee;position:fixed;inset:0;box-sizing:border-box;width:min(780px,96vw);max-width:96vw;height:fit-content;max-height:92dvh;border:4px solid #fff4d8;background:var(--paper);color:#4e342b;padding:0;margin:auto;border-radius:30px;box-shadow:0 20px 68px #25313952;overflow:hidden;font-family:inherit}
+#boutique[open]{display:flex;flex-direction:column}
+#boutique::backdrop{background:#1e303a70}
+#boutique :is(h2,p,header,div,button){box-sizing:border-box;margin:0}
+#boutique button{color:#684332;font:inherit;font-weight:760;font-size:15px;line-height:1.4;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;background:#fff0cd;border:0;border-radius:15px;box-shadow:inset 0 -3px #7248221a;padding:9px 16px;cursor:pointer;touch-action:manipulation}
+#boutique button.main{background:#277362;color:#fffced}
+#boutique button.earn{background:#ffdfa1}
+#boutique button:disabled{opacity:.55;cursor:default}
+#boutique button:enabled:hover{filter:brightness(.97);box-shadow:inset 0 0 0 2px #c58347}
+#boutique button:focus-visible{outline:3px solid #1c5da6;outline-offset:-4px}
+#boutique header,#boutique .shop-wallet,#boutique .shop-row,#boutique .shop-tabs{display:flex;align-items:center;gap:10px;flex:none;justify-content:space-between;padding:12px 24px}
+#boutique header{background:var(--dye);color:white;position:relative}
+#boutique header:after{content:'';width:100%;height:7px;position:absolute;bottom:-6px;left:0;background:radial-gradient(ellipse 12px 7px at 50% 0,var(--dye) 96%,transparent) repeat-x 0 0/24px 100%}
+#boutique header div{flex:1}
+#boutique h2{font-size:clamp(20px,4.8vw,27px);color:white;line-height:1.35;letter-spacing:1px}
+#boutique header small{color:#fff7db;letter-spacing:1px}
+#boutique button.exit{border-radius:50%;width:42px;padding:4px;font-size:20px}
+#boutique .shop-wallet{background:#ffedc2;color:#764720;padding-top:17px}
+#boutique small{font-size:14px;font-weight:600;color:#715747;line-height:1.45}
+#boutique .shop-news:not(:empty){padding:9px 16px;background:#e0f1d9;text-align:center;color:#305a41;font-weight:bold}
+#boutique .shop-body{overflow:auto;overscroll-behavior:contain;padding:18px 20px}
+#boutique .shop-row{justify-content:center;gap:8px;padding:12px 0 0;flex-wrap:wrap}
+#boutique .shop-body p{padding:14px 12px 0;line-height:1.7}
+#boutique .shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#boutique .shop-grid:has(article:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+#boutique article{display:flex;align-items:stretch;flex-direction:column;border:2px solid #f3dfbd;border-radius:20px;gap:5px;background:#fffef9;text-align:center;padding:8px}
+#boutique article small{flex:1;font-size:13px}
+#boutique article button{padding:6px}
+#boutique .product-art{border-radius:14px;background:linear-gradient(155deg,#fff5e6,color-mix(in srgb,var(--dye) 18%,#fffbec));position:relative;padding-top:15px;display:grid;place-items:center}
+#boutique .product-art strong{position:absolute;top:3px;left:4px;border-radius:10px;color:#75451a;font-size:13px;background:#ffe3a0;padding:3px 10px}
+#boutique .product-art :is(.boutique-art,.shop-food){height:clamp(86px,14vh,142px);max-width:100%}
+#boutique .shop-food{display:flex;align-items:center;font-size:60px}
+#boutique .shop-food svg+svg{margin-left:-14px}
+#boutique .job-list,#boutique .room-box{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#boutique .job-list button,#boutique .room-box button{background:#fff;border:2px solid #ecdcc2;text-align:left;justify-content:flex-start;flex-wrap:nowrap;padding:14px 10px;gap:11px}
+#boutique .job-list button strong{margin-left:auto;color:#307965}
+#boutique .job-list button b,#boutique .room-box button b{display:block}
+#boutique i{font-style:normal;font-size:32px;line-height:1.2}
+#boutique .job-ticket,#boutique .job-pool{display:flex;gap:8px;justify-content:center}
+#boutique .job-ticket span,#boutique .job-pool button{position:relative;flex:1;flex-direction:column;text-align:center;display:flex;gap:5px;align-items:center;font-size:15px;min-width:0;background:#f4edda;padding:10px 2px;border-radius:14px}
+#boutique .job-ticket .current{background:#ffe7a5;outline:3px solid #f3b54e}
+#boutique .job-ticket .right{background:#d7f4e0;color:#32745e}
+#boutique .job-pool button{touch-action:none;background:white;border:2px solid #ffdc9a;cursor:grab;user-select:none}
+#boutique .job-pool button:disabled{visibility:hidden}
+#boutique .job-box{background:#d9f1e3;color:#24684e;border:2px dashed #5e9f7b;text-align:center;border-radius:20px;margin:18px 0;padding:32px 8px}
+#boutique .job-box b{font-size:18px}
+#boutique .family-letter{display:flex;align-items:center;background:#fceed2;border-radius:22px;padding:16px;gap:9px}
+#boutique .family-letter i{font-size:64px}
+#boutique .family-letter p{padding:6px}
+#boutique .family-list,#boutique .room-places{display:flex;gap:8px;padding:14px 0 0;flex-wrap:wrap;justify-content:center}
+#boutique .shop-tabs{padding:0}
+#boutique .shop-tabs button{flex:1}
+#boutique .room-places button{flex:1 1 11%;flex-direction:column;background:white;padding:10px 3px;border:2px solid #f0debc;font-size:14px}
+#boutique .room-places :is(i,svg){height:55px;display:grid;place-items:center}
+#boutique .room-places button.marked{background:#fff3c8;border-color:#df9150}
+#boutique .room-box{margin-top:14px}
+#boutique .room-box svg{width:76px}
+#boutique .room-box button{padding:6px}
+@media(max-width:690px){
+ #boutique .shop-grid,#boutique .shop-grid:has(article:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #boutique header,#boutique .shop-wallet,#boutique .shop-body{padding:10px 12px}
+ #boutique .job-list{grid-template-columns:1fr;gap:6px}
+ #boutique .job-list button{padding:9px}
+ #boutique .shop-row button,#boutique .shop-tabs button{padding:8px;font-size:14px}
+ #boutique .job-ticket,#boutique .job-pool,#boutique .shop-tabs{gap:4px}
+ #boutique .job-ticket span,#boutique .job-pool button{font-size:12px;white-space:nowrap}
+ #boutique :is(.job-ticket,.job-pool) i{font-size:24px}
+ #boutique .job-box{font-size:14px}
+ #boutique .room-places button{flex:1 1 21%}
+ #boutique .room-box button{font-size:14px;gap:3px}
+ #boutique .room-box svg{width:50px}
+ #boutique .room-box small{font-size:12px}
+ #boutique .room-box{gap:5px}
+ #boutique .shop-food{font-size:46px}
+}
+@media(max-height:510px){
+ #boutique header{padding:4px 14px}
+ #boutique header small{display:none}
+ #boutique .shop-wallet{padding:8px 14px 4px}
+ #boutique .shop-body{padding:8px}
+ #boutique .job-box{margin:6px 0;padding:6px}
+ #boutique .job-ticket span,#boutique .job-pool button{padding:4px 0}
+}

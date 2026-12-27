@@ -304,6 +304,7 @@
       }
       if (state.version!==1 || ![6,7,8,9,10].includes(state.age) || !number(state.day) || state.day<1 || !number(state.tick) || !life.valid(state.life,recipes,state.day)
         || ![state.coins,state.sold,state.eggs].every(number) || ![state.fed,state.finished,state.table].every(bool)
+        || state.life.estate?.funds>state.coins+state.journal.bank
         || !sameKeys(state.bag,names)||!Object.values(state.bag).every(number)
         || !sameKeys(state.meals,recipes)||!Object.values(state.meals).every(number)
         || !Array.isArray(state.plots) || ![2,6,plotCount].includes(state.plots.length)

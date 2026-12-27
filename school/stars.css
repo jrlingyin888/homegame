@@ -1,0 +1,136 @@
+#stargazer {
+  --st-ink:#ebf4ff;
+  --st-gold:#ffdf9a;
+  --st-sub:#b4cbe3;
+  --st-line:#a1c9f431;
+  color-scheme:dark;
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:100%;
+  max-width:none;
+  height:100%;
+  height:100dvh;
+  max-height:none;
+  border:0;
+  padding: max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+           max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  border-radius:0;
+  background:
+    radial-gradient(ellipse at 30% 50%,#25436382 0,transparent 55%),
+    linear-gradient(150deg,#13223a,#060e1d 64%,#132239);
+  color:var(--st-ink);
+  font:15px/1.45 var(--sans,system-ui);
+  overflow:hidden;
+  overscroll-behavior:none;
+  box-sizing:border-box;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#stargazer[open] {display:flex;flex-direction:column}
+#stargazer * {box-sizing:border-box}
+#stargazer::backdrop {background:#060e1d}
+#stargazer button {
+  min-block-size:40px;min-inline-size:0;
+  font:600 14px/1.25 var(--sans,system-ui);
+  padding:6px 12px;
+  background:#293e597a;
+  color:var(--st-ink);
+  border:1px solid var(--st-line);
+  border-radius:12px;
+  cursor:pointer;touch-action:manipulation;
+}
+#stargazer button:focus-visible, #stargazer input:focus-visible {outline:2px solid #e8d09a;outline-offset:-3px;box-shadow:none}
+#stargazer button:active {background:#435978}
+@media(hover:hover){#stargazer button:hover {border-color:#ffda9490;background-color:#50699065}}
+#stargazer .st-top,#stargazer .st-main {width:min(100%,1400px);margin:auto}
+#stargazer .st-top {display:flex;align-items:center;gap:12px;padding:4px 2px 12px;font-size:20px;font-weight:700;letter-spacing:.06em}
+#stargazer .st-top svg {color:var(--st-gold)}
+#stargazer .st-top small {display:block;color:var(--st-sub);font-size:12px;font-weight:400}
+#stargazer #st-back {margin-left:auto}
+#stargazer .st-main {display:grid;grid-template-columns:1fr clamp(338px,30vw,410px);gap:20px;min-height:0;flex:1}
+#stargazer .st-scope {display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
+#stargazer .st-view {position:relative;min-height:0;flex:1}
+#stargazer #st-sky {display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab;outline:none;box-shadow:none}
+#stargazer #st-sky:active {cursor:grabbing}
+#stargazer #st-lines,#stargazer #st-power {position:absolute;top:0;padding:8px;color:var(--st-sub);background:#0c1828d1;border-radius:12px}
+#stargazer #st-lines {left:0;font-size:13px}
+#stargazer #st-lines[aria-pressed=true] {color:var(--st-gold);border-color:#d9bb7780}
+#stargazer #st-power {right:0;font:600 15px/1.5 monospace;pointer-events:none}
+#stargazer #st-inspect {position:absolute;bottom:0;left:0;padding:6px 10px;color:var(--st-sub);background:#071426de;border-radius:10px;font-size:13px;pointer-events:none}
+#stargazer #st-inspect:empty {display:none}
+#stargazer .st-zoom {align-self:center;width:min(100%,485px);display:flex;gap:10px;align-items:center}
+#stargazer .st-zoom input {min-width:30px;flex:1;height:36px;accent-color:var(--st-gold);cursor:pointer;margin:0}
+#stargazer #st-out,#stargazer #st-in {width:42px;font-size:20px}
+#stargazer .st-panel {
+  display:flex;flex-direction:column;align-self:center;max-height:100%;min-height:0;overflow:auto;padding:18px;gap:16px;
+  border-radius:22px;border:1px solid var(--st-line);background:linear-gradient(148deg,#1a304e,#0f1e34);
+  box-shadow:0 12px 35px #02050f50;scrollbar-width:thin;scrollbar-color:#455e7c transparent;
+}
+#stargazer .st-title,#stargazer .st-next {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#stargazer .st-title {font-size:19px;font-weight:700;letter-spacing:.08em}
+#stargazer .st-title b {color:var(--st-gold);font-size:15px;font-variant-numeric:tabular-nums}
+#stargazer .st-gallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#stargazer .st-gallery button {position:relative;font-size:12px;padding:5px 0 7px;background:#09172b85;white-space:nowrap}
+#stargazer .st-gallery button[aria-pressed=true] {background:#73542955;border-color:var(--st-gold);color:var(--st-gold)}
+#stargazer .st-gallery button.st-logged::after {
+  content:'✓';position:absolute;top:1px;right:1px;color:#183045;font-size:13px;
+  border-radius:50%;width:16px;height:16px;line-height:16px;background:#90edce
+}
+#stargazer .st-gallery canvas {width:auto;height:clamp(34px,5.6vh,48px);display:block;margin:0 auto 3px}
+#stargazer .st-card {border-top:1px solid var(--st-line);padding-top:15px}
+#stargazer .st-card strong {font-size:19px;color:var(--st-gold)}
+#stargazer .st-card p {font-size:15px;line-height:1.7;margin:4px 0 0;min-height:5.1em;color:var(--st-ink)}
+#stargazer #st-status {font-size:14px;color:#c4dafa}
+#stargazer #st-record {min-width:98px;background:var(--st-gold);border-color:transparent;color:#252d42;flex-shrink:0;font-size:15px}
+#stargazer #st-record[aria-disabled=true] {opacity:.65;cursor:wait}
+#stargazer .st-credit {color:#9db0c8;font-size:11px;line-height:1.5}
+@media(max-height:690px) {
+  #stargazer .st-main {gap:10px}
+  #stargazer .st-top {font-size:17px;padding:0 0 5px}
+  #stargazer .st-top svg {width:32px;height:32px}
+  #stargazer .st-gallery {gap:4px}
+  #stargazer .st-gallery canvas {height:29px}
+  #stargazer .st-panel {padding:11px;gap:9px}
+  #stargazer .st-card {padding-top:6px}
+  #stargazer .st-card p {font-size:14px;line-height:1.5;min-height:0}
+}
+@media(max-width:745px) and (orientation:portrait), (max-aspect-ratio:4/5) {
+  #stargazer {padding-left:10px;padding-right:10px}
+  #stargazer .st-main {grid-template-columns:1fr;grid-template-rows:1fr auto;gap:8px}
+  #stargazer .st-top {padding:0;font-size:16px}
+  #stargazer .st-top svg {width:32px}
+  #stargazer #st-lines {min-block-size:36px;font-size:12px;padding:6px}
+  #stargazer .st-scope {gap:2px}
+  #stargazer .st-panel {padding:10px;gap:7px;border-radius:15px;max-height:44dvh}
+  #stargazer .st-title {font-size:15px}
+  #stargazer .st-gallery {grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  #stargazer .st-gallery button {font-size:clamp(9px,2.7vw,12px);padding:3px 0 4px;border-radius:8px}
+  #stargazer .st-gallery canvas {height:clamp(24px,3.8vh,39px);margin-bottom:2px}
+  #stargazer .st-card {padding-top:5px}
+  #stargazer .st-card strong {font-size:15px}
+  #stargazer .st-card p {font-size:13px;margin:0;display:inline;line-height:1.5}
+  #stargazer .st-card strong::after {content:'　'}
+  #stargazer .st-credit {font-size:10px;line-height:1.35}
+  #stargazer #st-status {font-size:13px}
+  #stargazer .st-next {position:sticky;bottom:0;background:#152740}
+}
+@media(max-width:360px) and (orientation:portrait){
+  #stargazer .st-panel {padding:6px;gap:4px}
+  #stargazer .st-gallery button {white-space:normal}
+  #stargazer .st-card p,#stargazer #st-status {font-size:12px}
+  #stargazer #st-record {min-width:82px}
+}
+@media(max-height:545px) and (orientation:landscape) {
+  #stargazer {padding-top:5px;padding-bottom:5px}
+  #stargazer .st-main {grid-template-columns:1fr min(42vw,355px)}
+  #stargazer .st-panel {padding:7px;gap:6px;border-radius:12px}
+  #stargazer .st-title {font-size:13px}
+  #stargazer .st-gallery {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #stargazer .st-gallery button {padding:1px 0 2px;font-size:10px;white-space:normal}
+  #stargazer .st-gallery canvas {height:24px}
+  #stargazer .st-card strong {font-size:14px;margin-right:6px}
+  #stargazer .st-card p {display:inline;font-size:12px}
+  #stargazer #st-status {font-size:12px}
+  #stargazer .st-next {position:sticky;bottom:0;background:#152740}
+}
