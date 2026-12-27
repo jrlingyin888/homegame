@@ -224,7 +224,6 @@
   }
   function guide(){
     const need=game.life.needs(state.life)[0];
-    if(need==='energy')return ['bedroom','先让小满睡一会儿。'];
     if(currentArea==='school'){
       if(need==='full'&&state.life.packedLunch)return ['canteen','在教室或食堂打开饭盒，洗好手吃午餐。'];
       if(need==='water'&&!state.life.packedWater)return ['table','书包里没带水，点「饮水」回家准备吧。'];
@@ -270,6 +269,12 @@
     return state.fed?['home','睡一晚，明早捡蛋来卖。']:['coop','给母鸡添免费的水和谷子，明天可以捡蛋来卖。'];
   }
   const jump=(where,caption)=>action('go:'+where,caption);
+  function bedroom(){
+    const period=game.life.restPeriod(state.life);
+    const nap=period==='noon';
+    return head('HOME · 小满的卧室','我的小床',nap?'午休半小时，醒来还是今天。':'准备好就睡一晚，明早七点半起床。')
+      +actions(period==='night'?'':action('pause',nap?'午休半小时':'小睡一会儿','休息 30 分钟',nap),sleep());
+  }
   const sleep=()=>action('rest','🌙 睡一晚','快进一个生长日，不需要真的等到明天。');
   function home(){
     const [where,clue]=guide();
@@ -348,7 +353,7 @@
         return '<div class="slot"><b>'+icons[item]+' '+game.names[item]+' × '+count+'</b>'+actions(...tools,action('deposit:'+item+':'+id,'放入一份','随身：'+state.bag[item],false,!state.bag[item]),action('withdraw:'+item+':'+id,'拿出一份','',false,!count))+'</div>';
       }).join('');
   }
-  const draw={table:()=>head('家里的餐桌','一起吃饭','先洗手，再尝一小份。')+button('walk-table','在餐桌吃饭',true),home,cats,market,garden,coop,kitchen,fridge:()=>storePanel('fridge'),pantry:()=>storePanel('pantry'),can:()=>head('GARDEN · 浇水工具','水壶架','提起水壶，再回菜地浇水。')+actions(state.held==='can'?action('equip:none','放回水壶'):action('equip:can','拿起水壶'),jump('garden','走回菜地')),bedroom:()=>head('HOME · 小满的卧室','我的小床','今天做完的事情都记在手记里。准备好再睡一晚吧。')+actions(sleep())};
+  const draw={table:()=>head('家里的餐桌','一起吃饭','先洗手，再尝一小份。')+button('walk-table','在餐桌吃饭',true),home,cats,market,garden,coop,kitchen,fridge:()=>storePanel('fridge'),pantry:()=>storePanel('pantry'),can:()=>head('GARDEN · 浇水工具','水壶架','提起水壶，再回菜地浇水。')+actions(state.held==='can'?action('equip:none','放回水壶'):action('equip:can','拿起水壶'),jump('garden','走回菜地')),bedroom};
   const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table'].includes(id))track(id);},openBag:()=>tool('bag'),goBook:()=>perform('source')});
   for (const [id,[,name]] of Object.entries(additions)) {
     draw[id]=()=>head('院子里的生活',name,'到了，试试这里的东西吧。')+button('walk-'+id,'打开'+name,true);
@@ -385,6 +390,7 @@
     byId('east-picture').innerHTML=east?album.map(area==='school',world.labels):'';
     byId('routes').innerHTML=tour+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
+    updateLife();
   }
   function track(id){
     const floor=prefs.picture||graphicsFailed?1:Number(byId('yard').dataset.floor)||1;
@@ -428,25 +434,6 @@
     areaDisplay('home',level);
     byId('world-guide').textContent=['','一楼有厨房、卧室，沿木廊可去书房。','坐到琴前，试试弹一首小星星。','把望远镜转向夜空，找找星星。'][level];
   }
-  const care=byId('care');
-  care.addEventListener('cancel',event=>event.preventDefault());
-  function updateCare(low){
-    if(!prefs.started||!low.includes('energy')){
-      if(care.open){
-        care.close();
-        byId('world-guide').textContent=notice||'现在舒服啦，可以接着玩了。';
-      }
-      return;
-    }
-    if(byId('book').open||byId('routine')?.open)return;
-    const title='我有点困了…',copy='想休息一会儿，睡醒了再接着玩。';
-    byId('care-title').textContent=title;
-    byId('care-copy').textContent=copy;
-    byId('care-actions').innerHTML='<button data-act="pause">'+art('moon')+'<span>休息一会儿<small>'+
-      (currentArea==='school'?'在保健室小睡半小时':'小睡半小时')+'</small></span></button>';
-    if(!care.open){care.showModal();say(title+copy);}
-    else byId('care-actions').firstElementChild.focus();
-  }
   function updateLife(){
     const l=state.life,night=l.minute>=1170,rain=game.rains(state);
     const low=game.life.needs(l);
@@ -455,31 +442,33 @@
     byId('town-time').textContent=game.life.time(l.minute);
     byId('town-day').textContent='第 '+state.day+' 天 · '+(rain?'雨':night?'夜':'晴');
     byId('money').textContent=state.coins+' 元';
-    const meal=game.life.mealHint(l);
+    const meal=game.life.mealHint(l),period=game.life.restPeriod(l);
+    const bedtime=period==='night',noon=period==='noon';
+    const restAt=currentArea==='school'&&!bedtime?'nurse':'bedroom';
     const status={
       full:meal||(low.includes('full')?'饿啦':l.full<32?'快饿啦':l.full>=85?'饱啦':'饱腹'),
       water:low.includes('water')?'渴啦':'饮水',
-      energy:low.includes('energy')?'困啦':'精神',
+      energy:bedtime?'睡觉':noon?'午休':'精神',
       clean:l.clean<=60?'洗洗手':'清洁'
     };
     for(const [k,,label] of needs){
       const el=document.querySelector('[data-need="'+k+'"]');
       el.querySelector('em').style.width=l[k]+'%';el.querySelector('b').textContent=status[k];
       el.classList.toggle('need-low',k==='clean'?l.clean<=60:low.includes(k));
+      if(k==='energy')el.dataset.needAction=restAt;
       const inSchool=currentArea==='school';
       el.setAttribute('aria-label',(k==='full'&&meal?meal+'时间，':'')+label+' '+l[k]+'，'+({
         full:inClass()&&l.packedLunch?'坐到我的课桌吃午餐':inSchool&&l.packedLunch?'到食堂吃饭盒里的午餐':mealReady()?'到餐桌吃东西':'到灶台做饭',
         water:inClass()?'坐到我的课桌喝水':inSchool&&!l.packedWater?'书包里没有带水':'打开随身壶，壶里还有 '+l.flask+' 杯',
-        energy:'去休息',clean:'去洗澡'
+        energy:bedtime?'回卧室睡一晚':(restAt==='nurse'?'去保健室':'去卧室')+(noon?'午休半小时':'休息'),clean:'去洗澡'
       })[k]);
     }
-    const text=l.minute>=1250?'天晚了，去卧室睡一觉吧。':l.energy<32?'有点累了，想休息一会儿。':l.clean<=60?'小手沾了泥，吃饭前要洗干净。':'';
+    const text=bedtime?'天晚啦，准备好就回卧室睡觉吧。':l.clean<=60?'小手沾了泥，吃饭前要洗干净。':'';
     const thought=byId('life-thought');
     thought.hidden=!text;thought.firstElementChild.textContent=text;
-    thought.firstElementChild.dataset.needAction=l.minute>=1250?'bedroom':l.energy<32?'bedroom':'bath';
+    thought.firstElementChild.dataset.needAction=bedtime?'bedroom':'bath';
     document.querySelector('[data-need="full"]').dataset.needAction=mealReady()?'table':'kitchen';
     byId('today-label').textContent='今天 · '+state.age+' 岁';
-    updateCare(low);
   }
   function todaysPage(){
     const l=state.life,[who,line,needs,pay]=game.life.order(state);
@@ -519,11 +508,13 @@
     if(++activeSeconds<5)return;
     activeSeconds=0;
     if(syncSave())render();
-    const previous=state.life.minute;
+    const previous=state.life.minute,period=game.life.restPeriod(state.life);
     state=game.act(state,'clock').state;
     persist();updateLife();
     if([1080,1170].some(m=>previous<m&&state.life.minute>=m)||previous%30===0)scene?.update(state);
-    if(['laundry','telescope'].includes(world.current))world.draw();
+    const changed=period!==game.life.restPeriod(state.life);
+    if(changed&&prefs.assisted&&place==='bedroom')render();
+    else if(['laundry','telescope'].includes(world.current)||changed&&(!world.current||['bedroom','nurse'].includes(world.current)))world.draw();
   },1000);
 
   function assistView(){
@@ -584,7 +575,7 @@
       '<section class="save-card"><strong>游戏进度</strong><p>'+summary(state)+'</p>'+
       '<div class="save-options"><button data-act="exportSave" class="primary">导出存档</button><button data-act="importSave">导入存档</button></div>'+
       '<small id="file-status" role="status">'+(school?'导出包含小镇进度、衣服、配饰、搭配中的书包和手绘布贴，以及走姿、书包屋和整理进度，也可单独导入试玩版的书包文件。':'换设备时，把导出的 JSON 文件带到新设备上导入。')+'</small></section>'+
-      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。早上 8 点、中午 12 点、傍晚 6 点左右吃饭，早一点晚一点都可以。饭碗旁会写出餐名，每餐吃一份饭菜、喝一杯水就够了。点饭碗去灶台做饭，吃一份，另一份可以带去学校。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。困了要小睡。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
+      '<details class="play-help"><summary>怎么玩</summary><p>点地面走路，点物品互动。拖动环顾四周，双指或加减键缩放。下方的图画能带你到不同街区。</p>'+(school?'<p>点顶部「换装」挑选经典造型和动作，或进「换装屋」分别试戴帽子、发夹、眼镜、围巾和袜子，给衣服画印花。在「书包」里选自己的款式，点书包小图看背面。点「收藏」保存单件或连同书包保存整套，在「我的衣橱」里就能随时换穿。在立体视角点地面出发，点顶部步速切回普通走跑，按住 Shift 也能跑。点单车骑行，方向键或摇杆控制。到书包屋画图、整理书包、骑车送信或去上学。上学日按到校次数计，和小镇日历分开。</p><p>按住金色圆圈里的东西，提壶倾斜倒水，或拿锅铲在锅里画圈翻炒。也可以选中物品后按住回车键。到餐桌装好饭盒和随身壶，在小兔班点「坐到我的课桌」。从书包里拖出饭盒和水壶，再把饭菜或杯子送到嘴边。</p>':'')+'<p>玩的时候，5 秒约是小镇的 5 分钟。早上 8 点、中午 12 点、傍晚 6 点左右吃饭，早一点晚一点都可以。饭碗旁会写出餐名，每餐吃一份饭菜、喝一杯水就够了。点饭碗去灶台做饭，吃一份，另一份可以带去学校。点灶台的小鸭壶接水，和大人烧开晾温，装进随身壶。出门点饮水，倒进小花杯再喝。中午 12 点到下午 2 点可以点「午休」，在卧室或学校保健室睡半小时。晚上 8 点半后点「睡觉」，回卧室睡到明早七点半。</p><p>睡一晚到明早，每 28 天过一次生日，长到十岁。离开时家人代为照料。萝卜、胡萝卜、番茄和茄子分别需要 2、3、4、5 个湿润的生长日。</p></details>',
       '<button data-act="restartAsk" class="restart-link">重新开始</button>'+button('close','完成',true));
   }
   function downloadSave(){
@@ -623,7 +614,7 @@
       '<p>确认后会覆盖本机的游戏进度和衣橱'+(next.school?'，包括书包收藏':'')+'，声音和视角设置会保留。想保留当前进度，可以先取消并导出。</p>',confirmButtons);
   });
   byId('book').addEventListener('close',()=>{
-    if(!byId('book').open){pendingSave=null;updateCare(game.life.needs(state.life));}
+    if(!byId('book').open)pendingSave=null;
   });
   function confirmImport(){
     if(!pendingSave)return;
@@ -663,7 +654,7 @@
     notice=result.message;
     if(result.ok){state=result.state;persist();feedback(type,value);}
     onResult?.(result);
-    render();if(!care.open)say(notice);
+    render();say(notice);
     if(type==='prep'&&result.ok&&!state.cooking){
       selectedMeal=phase();
       if(prefs.assisted)move('table');
@@ -682,7 +673,6 @@
   document.addEventListener('close',event=>{
     if(!['routine','lesson','park'].includes(event.target.id)||event.target.open)return;
     if(event.target.id!=='park')session++;
-    updateCare(game.life.needs(state.life));
     if(byId('book').open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
   },true);
   function notebook(){
@@ -697,7 +687,6 @@
     if(syncSave())render();
     const l=state.life,low=game.life.needs(l);
     if(!low.length)return true;
-    if(low.includes('energy')){updateCare(low);return false;}
     const prompt=byId('activity-needs'),choices=byId('activity-choices');
     if(prompt.open)return false;
     const hungry=low.includes('full'),thirsty=low.includes('water');
@@ -908,7 +897,6 @@
     if(name==='goBoil'){dialog.close();jumpArea('home');visit('kitchen');return;}
     if(name==='start'){prefs.started=true;storePrefs();byId('welcome').close();persist();say('推开院门，这是我的第一个春天。');updateLife();}
     else if(name==='music'){prefs.music=!prefs.music;storePrefs();}
-    else if(name==='hearCare')say(byId('care-title').textContent+byId('care-copy').textContent,true);
     else if(name==='close')dialog.close();
     else if(name==='today')todaysPage();
     else if(name==='ledger'){
@@ -999,7 +987,7 @@
       else if(control.dataset.need==='full'&&inClass()&&state.life.packedLunch)openDesk();
       else if(control.dataset.need==='full'&&currentArea==='school'&&state.life.packedLunch)visit('canteen');
       else {
-        if(dest==='kitchen'||dest==='table')jumpArea('home');
+        if(dest==='kitchen'||dest==='table'||dest==='bedroom'&&(currentArea!=='home'||currentLevel!==1))jumpArea('home');
         visit(dest);
       }
     }

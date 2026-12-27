@@ -35,7 +35,10 @@ test('all twelve activities have an entry point, reject bogus choices and respec
     const card=game.journeys.card(s,id);
     assert.ok(card.place&&card.title&&card.hint);
     reject(s,id,999);
-    for(const key of ['water','full','energy']){
+    const tired=ready();tired.life.energy=0;
+    const choice=card.choices[0]?.n??1;
+    assert.equal(game.act(tired,'story',id,choice).ok,game.act(s,'story',id,choice).ok);
+    for(const key of ['water','full']){
       const low=ready();low.life[key]=0;
       reject(low,id,card.choices[0]?.n??1);
     }

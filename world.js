@@ -59,10 +59,16 @@
     let story=null,request=null;
     const album=window.TownAlbum;
     const restButton=document.createElement('button');
-    restButton.type='button';restButton.textContent='歇半小时';restButton.hidden=true;
+    restButton.type='button';restButton.hidden=true;
+    function restLabel(){
+      const period=rules.life.restPeriod(stateOf().life);
+      restButton.textContent=period==='night'?'回卧室睡觉':period==='noon'?'午休半小时':'歇半小时';
+    }
     el('world-guide').after(restButton);
     restButton.addEventListener('click',()=>{
-      if(restingOn && !document.querySelector('dialog[open]')) el('world-guide').textContent=commit('pause')?.message||'歇好啦。';
+      if(!restingOn||document.querySelector('dialog[open]'))return;
+      if(rules.life.restPeriod(stateOf().life)==='night')return travel('bedroom');
+      el('world-guide').textContent=commit('pause')?.message||'歇好啦。';
     });
     function route(id){return card('walk:'+id,'','去'+labels[id]);}
     function kitchenKind(state){return state.cooking?.kind||meal||rules.phase(state);}
@@ -248,7 +254,7 @@
       }
       if(Object.hasOwn(direct,id)){
         if(id==='ginger'||id==='tux')commit('greet:'+id);
-        if(id==='chair'||id==='sofa'){restingOn=id;restButton.hidden=false;}
+        if(id==='chair'||id==='sofa'){restingOn=id;restLabel();restButton.hidden=false;}
         if(isPicture())pictureFeedback(id,tile);
         const event=['ball','hopscotch','bath','study','toys'].includes(id)?commit('activity:'+id):null;
         el('world-guide').textContent=event?.message||direct[id];
@@ -821,6 +827,7 @@
       return row;
     }
     function draw(){
+      if(restingOn)restLabel();
       badges();if(!target){bubble.hidden=true;layout();return;}
       const {title,copy,cards}=content();
       bubble.hidden=false;bubble.dataset.object=target;
@@ -872,7 +879,7 @@
           message=verb==='cook'&&result.ok?'':result.message;
           if(result.ok&&verb==='equip'&&arg.endsWith('Seed')&&isPlot(target))message='拿好啦。点三个小坑，每个放一粒种子。';
           if(result.ok&&verb==='compost')sceneOf()?.pose?.('sow');
-          if(code==='rest'){
+          if(code==='rest'&&result.ok){
             const ripe=stateOf().plots.findIndex(isRipe);
             message+=ripe>=0?' '+labels[beds[ripe]]+'有收成啦。':' 去看看菜地吧。';
           }
