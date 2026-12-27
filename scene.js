@@ -8,6 +8,7 @@
     const variantC = variant==='c'||variant==='school';
     const variant2D = !rideOnly&&variant==='2d';
     const schoolTown=!rideOnly&&variant==='school'&&!!school;
+    const villaEnabled=schoolTown&&!!window.makeFamilyVilla;
     const cycling=schoolTown||rideOnly;
     if (!T) throw new Error('小满的院子需要 Three.js');
     const renderer = new T.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'low-power'});
@@ -327,7 +328,8 @@
       }
     }
     rug(home,-5.53,low,-.33,3.57,2.68,'#cfa67a','#efce9d');
-    rug(home,-9.88,low,1.20,2.44,1.35,'#90a5a0','#e7d7af');
+    const bedsideRug=villaEnabled?piece(home):home;
+    rug(bedsideRug,-9.88,low,1.20,2.44,1.35,'#90a5a0','#e7d7af');
     const bed=piece(home,-10.36,low,-1.32,'bedroom');
     for (const x of [-.86,.86]) for (const z of [-1.34,1.34]) {
       box(bed,x,.20,z,.15,.40,.16,C.oak,.03);
@@ -667,7 +669,8 @@
     const loft=piece(world,0,floorY[3],0);
     const musicBack=piece(musicRoom,0,0,0), loftBack=piece(loft,0,0,0);
     const insideSteps=piece(world,-4.63,floorY[2],-9.56,'attic');
-    const clay='#bd5942', terracotta='#dc7752', cypress='#39776e', glass='#88c8cd';
+    const clay=villaEnabled?'#296764':'#bd5942', terracotta=villaEnabled?'#468982':'#dc7752';
+    const cypress='#39776e', glass='#88c8cd';
     function flight(p,dir,rise,foot=p) {
       const run=2.64, count=12;
       for (let i=0;i<count;i++) {
@@ -802,7 +805,7 @@
         for (let i=0;i<rows;i++) {
           const x=(i+.5)*run/rows;
           panel(x,.18,0,run/rows/Math.cos(slope)+.018,.13,depth+.59,i%2?clay:terracotta);
-          panel(x+run/rows*.42,.24,0,.079,.068,depth+.60,'#e58b60');
+          panel(x+run/rows*.42,.24,0,.079,.068,depth+.60,villaEnabled?'#74b3a2':'#e58b60');
         }
         for (const end of [-1,1]) panel(run/2,.092,end*(depth/2+.31),run/Math.cos(slope),.21,.10,C.cream);
       }
@@ -1923,7 +1926,12 @@
       T,C,world,girl,camera,piece,group,part,geom,box,oval,cyl,twig,leaf,rosette,basket,crate,eyes,
       walkable,clearLine,findPath,passAround,approachAngle,begin,feet,houseFloor:low,cycling,rideOnly
     });
+    const villa=villaEnabled?window.makeFamilyVilla({
+      C,home,backWall,bedsideRug,musicRoom,musicBack,loft,loftBack,facade,arcade,roofCover,low,floorY,
+      piece,group,box,cyl,oval,twig,lathe,leaf,flower,rug,star,potPlant,pitchedRoof
+    }):null;
     bake(world);
+    const furnishing=villa?window.XiaomanDecor?.mount({T,spots:villa.sockets}):null;
     let routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
@@ -2083,6 +2091,7 @@
     block(-16.08,-.12,2.34,2.02);
     block(-15.91,5.84,3.54,.40);
     block(-17.14,6.51,.84,.84,.15);
+    if (villa) for (const footprint of villa.ground) block(...footprint);
     if (pasture) for (const footprint of pasture.blocks) block(...footprint);
     if (town) for (const footprint of town.blocks) block(...footprint);
     const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -2098,6 +2107,10 @@
     ],[
       [-11.46,-10.8,-8.92,-8.27],[-7.79,-10.34,-5.85,-8.36],[-4.92,-10.8,-.80,-8.59]
     ]];
+    if(villa)for(const level of [2,3]){
+      floorBounds[level]=villa.upperBounds[level];
+      floorBlocks[level].push(...villa.upperBlocks[level]);
+    }
     function walkableOn(p,level) {
       return inside(p,floorBounds[level]) && !floorBlocks[level].some(rect=>inside(p,rect));
     }
@@ -2176,6 +2189,7 @@
     ];
     const spots={
       ...town?.spots,
+      ...villa?.spots,
       ...(pasture?{pasture:pasture.spot}:{}),
       stairs:{stand:[-3.56,-5.29],yaw:-pi/2,anchor:[-5.37,.88,-5.29],to:2},
       attic:{floor:2,stand:[-4.62,-8.18],yaw:pi,anchor:[-4.45,floorY[2]+1.14,-8.98],to:3},
@@ -2261,7 +2275,7 @@
     }
     canvas.dataset.motion='idle'; canvas.dataset.target=''; stampPosition();
     canvas.dataset.floor='1';
-    const villaVolume=new T.Box3(V(-12.1,2.80,-11.15),V(-.43,8.66,-5.80));
+    const villaVolume=new T.Box3(V(-12.1,2.80,-11.15),V(-.43,villa?10.1:8.66,villa?-4.02:-5.80));
     const sightLine=new T.Ray();
     function revealVilla() {
       const {x,z}=girl.position, front=Math.cos(angle)>-.20;
@@ -2276,6 +2290,7 @@
           outsideSteps.visible!==showFlight) {
         shadowDirty=hoverDirty=true;
       }
+      if(villa)villa.trees.visible=front&&z>-10.80;
       backWall.visible=seeWall;
       annexBack.visible=musicBack.visible=loftBack.visible=front;
       roofCover.visible=showHouse;
@@ -2284,10 +2299,18 @@
       // The top landing would cover the sofa when looking back from the north.
       outsideSteps.visible=showFlight;
     }
+    const houseView=()=>canvas.dataset.view==='villa'||canvas.dataset.view==='furnishing';
     function setFloor(level) {
       if (disposed || !Number.isInteger(level) || level<1 || level>3) return false;
-      if (level===currentFloor) return true;
+      if (level===currentFloor) {
+        if(houseView()){
+          delete canvas.dataset.view;
+          districtView=true;tilt=0;frameCamera();
+        }
+        return true;
+      }
       stopTrip();
+      if(houseView()){districtView=true;tilt=0;}
       delete canvas.dataset.view;
       stopGesture();
       route=[]; intent=arrived=mount=dismount=groundNearby=null;
@@ -2340,7 +2363,7 @@
       if (disposed) return false;
       if (!path) return false;
       trip?.cancel();
-      if(canvas.dataset.view==='campus'){
+      if(canvas.dataset.view==='campus'||houseView()){
         delete canvas.dataset.view;
         districtView=true;
         frameCamera();
@@ -3034,6 +3057,8 @@
         trip.setOutfit(outfit);
         canvas.dataset.backpack=outfit.design?.bag===null?'hidden':'worn';
       }
+      villa?.update(state);
+      furnishing?.update(state);
       const remaining=state.life?.fruit ?? 2;
       appleSets[0].visible=remaining>0;
       appleSets[1].visible=remaining>1;
@@ -3123,19 +3148,32 @@
       }
       if(districtView){
         const vertical=currentFloor===1?(schoolTown?4.45:5.9):4.25;
-        const horizontal=aspect<1?(schoolTown?3.90:5.3):currentFloor===1?(schoolTown?6.55:8.9):7.4;
+        const horizontal=aspect<1?(villa&&currentFloor>1?4.84:schoolTown?3.90:5.3):currentFloor===1?(schoolTown?6.55:8.9):7.4;
         zoom=T.MathUtils.clamp(fitHalf/Math.max(vertical,horizontal/aspect),1.95,16);
       }
       const campus=canvas.dataset.view==='campus';
       if(campus)zoom=fitHalf/Math.max(14.95,19.8/aspect);
+      const fullHouse=canvas.dataset.view==='villa';
+      const furnishingView=canvas.dataset.view==='furnishing';
+      if(fullHouse)zoom=fitHalf/Math.max(9.76,9.10/aspect);
+      if(furnishingView)zoom=fitHalf/Math.max(4.43,(currentFloor===1?4.95:6.77)/aspect);
       const halfH=fitHalf/zoom;
       const follow=Math.min(1,(zoom-1)/.9);
       framedPlayerX=girl.position.x; framedPlayerZ=girl.position.z;
       const centerRoom=currentFloor>1&&districtView&&aspect>=1;
-      const lookX=centerRoom?villaX:framedPlayerX,lookZ=centerRoom?villaZ:framedPlayerZ;
-      const u=campus?c*41-s*2.5:midX+follow*(c*lookX-s*lookZ-midX);
+      // In portrait, pan only at the edges. This keeps the telescope in
+      // view on arrival and the stairs and villa's activities easy to tap.
+      const portraitRoom=villa&&currentFloor>1&&districtView&&aspect<1;
+      const lookX=centerRoom?villaX:portraitRoom?T.MathUtils.clamp(framedPlayerX+1.17,-8.14,-4.74):framedPlayerX;
+      const lookZ=centerRoom||portraitRoom?(villa?-7.72:villaZ):framedPlayerZ;
       const eyeLine=town?.campus?.upstairs?town.campus.height+.8:currentFloor===1?followHeight:floorY[currentFloor]+.8;
-      const w=campus?v*2.6-h*(s*41+c*2.5):midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY);
+      let u=midX+follow*(c*lookX-s*lookZ-midX);
+      let w=midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY);
+      if(campus||fullHouse||furnishingView){
+        const [x,y,z]=campus?[41,2.6,2.5]:fullHouse?[villaX,4.21,-4.09]:
+          currentFloor===1?[-8.45,1.57,-.73]:[villaX,floorY[currentFloor]+1.14,-7.74];
+        u=c*x-s*z;w=v*y-h*(s*x+c*z);
+      }
       camera.left=-halfH*aspect; camera.right=halfH*aspect;
       camera.top=halfH; camera.bottom=-halfH;
       target.set(c*u-s*h*w,v*w,-s*u-c*h*w);
@@ -3165,6 +3203,18 @@
     function resetView() {
       delete canvas.dataset.view;
       angle=wantedAngle=homeAngle; districtView=false;tilt=0; zoom=1; frameCamera();
+    }
+    function showFurnishing(level){
+      if(!villa||disposed||!(level===1?goDistrict('mom'):setFloor(level)))return false;
+      canvas.dataset.view='furnishing';
+      districtView=false;angle=wantedAngle=.255;tilt=0;
+      frameCamera();return true;
+    }
+    function showVilla(){
+      if(!villa||disposed||!goDistrict('table'))return false;
+      canvas.dataset.view='villa';
+      districtView=false;angle=wantedAngle=.326;tilt=-.074;
+      frameCamera();return true;
     }
     function showCampus(){
       if(!town?.campus||disposed)return false;
@@ -3238,7 +3288,8 @@
       }
       if (currentFloor>1) {
         upperPlane.constant=-floorY[currentFloor];
-        return !!r.intersectPlane(upperPlane,surface) && inside([surface.x,surface.z],annexBounds);
+        return !!r.intersectPlane(upperPlane,surface) && (villa?villa.surface(currentFloor,surface.x,surface.z):
+          inside([surface.x,surface.z],annexBounds));
       }
       if (r.intersectPlane(roomPlane,surface) && raisedFloors.some(bounds=>inside([surface.x,surface.z],bounds))) return true;
       return !!r.intersectPlane(lawnPlane,surface) && inside([surface.x,surface.z],lawnBounds);
@@ -3515,6 +3566,7 @@
           b.neck.position.y=.48-.049*peck;
           b.body.rotation.y=b.heading+Math.sin(t*.52)*.14;
         }
+        villa?.animate(elapsed,currentFloor,girl.position);
         if (rain.visible) rainAt(elapsed);
       }
       if (shadowDirty || ((moving || !still) && elapsed-lastShadow>(moving?.10:.40))) {
@@ -3541,6 +3593,7 @@
       }
       sprite?.dispose();
       town?.campus?.dispose();
+      furnishing?.dispose?.();
       canPickMaterial?.dispose();
       const buffers=new Set(geometries.values());
       for(const material of [opaque,...soilMaterials,rainMat,groundMaterial,destination.material,hover.material])buffers.add(material);
@@ -3558,7 +3611,7 @@
       renderer.dispose();
       scene.clear(); geometries.clear(); colors.clear();
     }
-    return {update,focus,turn,goDistrict,showCampus,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
+    return {update,focus,turn,goDistrict,showCampus,showVilla,showFurnishing,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
         const controller=data.id==='lesson'?lesson:data.id==='park'?park:routine;
         if(!controller||disposed||canvas.hidden||activeScene())return false;

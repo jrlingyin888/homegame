@@ -11,6 +11,7 @@
   const ids=Object.fromEntries(parts.map(slot=>[slot,new Set(
     (slot==='bottom'?['pants','skirt']:[slot]).flatMap(k=>Object.keys((accessory[k]||groups[k])[1]))
   )]));
+  ids.scarf.add('pearl').add('pendant');
   const patterns=new Set(['plain','check','stripe','dot','daisy','cherry','heart','star','paint']);
   const empty=()=>({pieces:[],sets:[]});
   const has=(o,key)=>Object.hasOwn(o,key);

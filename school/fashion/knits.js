@@ -171,6 +171,23 @@ window.sewScarf=function sewScarf(k,id){
   const tone=f=>mix(k,color,'#321626',f);
   const shade=tone(.31),edge=tone(.18),soft=mix(k,color,milk,.15);
   const extra=k.top==='hoodie'?.02:k.top==='cardigan'?.007:0;
+  if(id==='pearl'||id==='pendant'){
+    const chain=[];
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,b=Math.cos(a);
+      const pt=[.144*Math.sin(a),1.298-.089*Math.max(0,b),(.14+extra)*b+.018];
+      chain.push(pt);
+      if(id==='pearl'||i%2===0){
+        const r=id==='pearl'?.015:.008;
+        oval(...pt,r,r,r,color,spine);
+      }
+    }
+    thread(chain,.005,color,spine,true);
+    oval(0,1.18,.176+extra,.042,.048,.02,color,spine);
+    oval(0,1.18,.188+extra,.032,.039,.018,accent,spine);
+    oval(-.009,1.195,.204+extra,.007,.009,.004,milk,spine);
+    return;
+  }
   const sailor=id==='sailor',bow=id==='bow',leaf=id==='leaf',fluff=id==='puff',check=id==='check';
   const panel=(col,f,n=12,m=8)=>shell(k,spine,col,f,n,m);
   const tape=(fn,width,dye,loop=false,N=20)=>{

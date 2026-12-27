@@ -91,7 +91,7 @@
   }
   const careNames={full:'吃饭',water:'喝水'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
-  const mealActions=new Set(['wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
+  const mealActions=new Set(['mallBuy','family','placeDecor','stargaze','wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
     'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
@@ -113,6 +113,7 @@
   const has=(o,k)=>Object.hasOwn(o,k);
   const boxDish=(all,kind)=>typeof kind==='string'&&kind!=='lemonade'&&has(all,kind);
   const paces=Object.freeze({slow:.86,walk:1.3,fast:1.76,run:2.95,skip:1.86,wave:1.25,plane:2.62,start:1.3});
+  const goods=()=>typeof module==='object'&&module.exports?require('./school/goods.js'):root.TownGoods;
   const closet=()=>typeof module==='object'&&module.exports?require('./school/fashion/closet.js'):root.XiaomanCloset;
   function valid(data,all,day=1){
     if(!data||typeof data!=='object')return false;
@@ -124,6 +125,7 @@
         ||!choices.includes(o.look)||!choices.includes(o.style)||typeof o.action!=='string'||!has(paces,o.action)
         ||(has(o,'design')&&!closet().validDesign(o.design)))return false;
     }
+    if(has(data,'estate')&&!goods()?.valid(data.estate))return false;
     if(has(data,'closet')&&!closet().valid(data.closet))return false;
     if(Object.hasOwn(data,'notebook')){
       const notes=typeof module==='object'&&module.exports?require('./school/notebook.js'):root.XiaomanNotes;
@@ -174,9 +176,10 @@
       l.portions[kind]+=2;
       record(s,'端上了'+all[kind].name+'，分成两小份');
     }
+    goods()?.account(s,before,type);
     const diff=s.coins-before.coins;
     if(diff){
-      const label=({checkout:'买东西',buy:'买东西',sell:'卖收成',deliver:'小摊交货',adopt:'准备垫草'})[type]||'零钱';
+      const label=({work:'帮忙赚零钱',mallBuy:'逛百货',checkout:'买东西',buy:'买东西',sell:'卖收成',deliver:'小摊交货',adopt:'准备垫草'})[type]||'零钱';
       record(s,label+'  '+(diff>0?'+':'')+diff+' 元');
       if(diff>0)l.earned+=diff;else l.spent-=diff;
     }
@@ -187,6 +190,7 @@
     const l=s.life;
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
     if(old.outfit)l.outfit=old.outfit;
+    if(old.estate)l.estate={...old.estate,done:[],family:[]};
     if(old.closet)l.closet=old.closet;
     if(old.notebook)l.notebook=old.notebook;
     l.portions=old.portions;l.lunchBox=old.lunchBox;
@@ -212,6 +216,8 @@
     const l=s.life,ok=message=>({ok:true,state:s,message}),no=message=>({ok:false,message});
     const note=line=>{record(s,line);return ok(line+'。');};
     switch(type){
+      case 'work':case 'mallBuy':case 'placeDecor':case 'family':case 'stargaze':
+        return goods().act(s,type,value,slot,{pass,record});
       case 'clock':pass(s,5);return ok('');
       case 'fillKettle':
         if(l.kettle!==0)return no('烧水壶里已经有水了。');
