@@ -23,10 +23,10 @@ const touch=process.env.TOUCH_TOWN==='1',key='xiaoman.courtyard.2d.v1';
  async function drag(id,dx,dz){
    const [x,y,u,v]=await p.evaluate(([id,dx,dz])=>{
      const {camera,furnishing,canvas,floorY}=window.edit;
-     const {pos,seat,doll}=furnishing.items.get(id);
+     const {pos,seat,doll,wall}=furnishing.items.get(id);
      const r=canvas.getBoundingClientRect();
      function project(x,z){
-       const vec=new THREE.Vector3(x,floorY[pos.floor]+pos.y+(doll?.49:seat||.15),z).project(camera);
+       const vec=new THREE.Vector3(x,floorY[pos.floor]+pos.y+(wall?0:doll?.49:seat||.15),z).project(camera);
        return [r.left+r.width*(vec.x+1)/2,r.top+r.height*(1-vec.y)/2];
      }
      return [...project(pos.x,pos.z),...project(pos.x+dx,pos.z+dz)];
@@ -67,7 +67,19 @@ const touch=process.env.TOUCH_TOWN==='1',key='xiaoman.courtyard.2d.v1';
    await action('left');await action('undo');
    assert.deepEqual(await position('sofa'),moved);
    await action('right');await action('room-3');await action('bring');await shot('terrace');
-   await action('room-2');await action('mine');
+   await action('room-2');await piece('portrait');
+   const origin=await position('portrait');
+   await drag('portrait',-6.29-origin.x,0);
+   const centered={floor:2,x:-6.29,z:-10.23,y:1.94,yaw:0};
+   assert.deepEqual(await position('portrait'),centered,'drag from piano to the central wall');
+   await action('undo');assert.deepEqual(await position('portrait'),origin);
+   await action('center');assert.deepEqual(await position('portrait'),centered);
+   await shot('wall');
+   await piece('art2');await action('center');
+   assert.deepEqual(await position('art2'),centered);
+   assert.ok(Math.abs((await position('portrait')).x-centered.x)>1);
+   await action('undo');assert.deepEqual(await position('portrait'),centered);
+   await action('wall');await action('mine');
    await piece('bunny');
    const before=await position('bunny');
    await drag('bunny',1.08,.19);
@@ -76,6 +88,7 @@ const touch=process.env.TOUCH_TOWN==='1',key='xiaoman.courtyard.2d.v1';
    await piece('peach');await action('left');await piece('sea');
    await action('view');await action('turn');await action('save');
    const estate=await saved();
+   assert.deepEqual(estate.layout.portrait,centered);
    assert.deepEqual(estate.placed,{doll1:'bear'});
    assert.equal(estate.layout.sofa.floor,3);
    for(const id of ['bunny','peach','sea'])assert.equal(estate.layout[id].floor,2);

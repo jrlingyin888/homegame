@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小满的家 · 三套新户型</title>
+<style>/* style */</style>
+</head>
+<body data-variant="school" data-home="mint">
+<header>
+  <div class="brand"><svg width="34" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17 17.9 4 33 17M7 14v17h22V14M14 31v-8a4 4 0 0 1 8 0v8"/><circle cx="18" cy="14" r="2" fill="currentColor"/></svg><div>小满的家<small>花园别墅选房册</small></div></div>
+  <nav id="homes" aria-label="挑一栋房子">
+    <button data-home="mint"><img alt="" src="THUMB_mint"><span><b>A</b> 薄荷花廊</span></button>
+    <button data-home="peach"><img alt="" src="THUMB_peach"><span><b>B</b> 杏桃钟楼</span></button>
+    <button data-home="sky"><img alt="" src="THUMB_sky"><span><b>C</b> 星月阁楼</span></button>
+  </nav>
+  <button id="outside">看外观</button>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="scene" aria-label="拖动旋转房子，点地面让小满走过去"></canvas>
+    <div id="markers"></div>
+    <div id="message" role="status"></div>
+  </section>
+  <nav id="floors" aria-label="参观楼层">
+    <button data-floor="3">三楼</button>
+    <button data-floor="2">二楼</button>
+    <button data-floor="1">一楼</button>
+  </nav>
+  <nav id="view" aria-label="调节视角">
+    <button id="names" aria-pressed="true">标注</button>
+    <button id="plan" aria-pressed="false">俯看</button>
+    <button id="reset">复位</button>
+    <button id="plus" aria-label="放大">＋</button>
+    <button id="minus" aria-label="缩小">−</button>
+  </nav>
+  <div id="guide">轻点地面走动　·　拖动旋转　·　滚轮或双指缩放</div>
+</main>
+<footer>
+  <div class="description" aria-live="polite"><strong id="title"></strong><p id="caption"></p></div>
+  <div class="actions"><button id="back" hidden>回三楼</button><button id="enter"></button></div>
+</footer>
+<dialog><img id="facade" alt="花园别墅外观"><form method="dialog"><b id="exteriorTitle"></b><button>回屋里</button></form></dialog>
+<!-- scripts -->
+</body>
+</html>

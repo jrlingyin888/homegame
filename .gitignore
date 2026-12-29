@@ -10,5 +10,8 @@ __pycache__/
 
 # Keep the playable HTML files and the screenshots used by the town guide.
 /release/*/
+!/release/本地试玩/
+/release/本地试玩/*
+!/release/本地试玩/小满搬新家.html
 /preview/*
 !/preview/town/

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小满的家 · 选房图册</title>
+<style>
+ *{box-sizing:border-box}
+ body{background:#fffaf0;color:#383e37;margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+ main{max-width:1400px;margin:auto;padding:24px 30px 35px}
+ header,figcaption,h2{display:flex;align-items:center}
+ header{justify-content:space-between;gap:14px;margin-bottom:16px}
+ h1,h2,figure{margin:0}
+ h1{font-size:29px;color:#28493d}
+ header span{font-size:16px;color:#75604c}
+ section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+ article{--ink:#236454;--light:#e4efe4}
+ article:nth-child(2){--ink:#a44532;--light:#fbe6d3}
+ article:nth-child(3){--ink:#3d5184;--light:#e6e9fb}
+ h2{color:var(--ink);font-size:23px;letter-spacing:.06em;gap:12px}
+ h2 img{display:block;width:100px;height:68px;object-fit:cover;border-radius:15px}
+ small{display:block;letter-spacing:0;font-weight:500;font-size:15px;margin-top:2px}
+ figure{margin-top:16px;border-radius:18px;overflow:hidden;background:var(--light)}
+ a{display:block;color:inherit;text-decoration:none}
+ figure img{width:100%;display:block;aspect-ratio:1.3;object-fit:cover}
+ figcaption{gap:12px;padding:10px 14px 13px;color:var(--ink);font-size:17px;font-weight:640}
+ figcaption b{border-radius:10px;color:white;background:var(--ink);padding:4px 11px;font-size:15px;white-space:nowrap}
+ a:hover img{filter:brightness(1.04)}
+ a:hover figcaption{text-decoration:underline}
+ @media(max-width:930px){
+  section{gap:12px}figcaption{font-size:14px;padding:8px;gap:7px}figcaption b{padding:3px 6px}
+  h2{font-size:18px;gap:6px}h2 img{width:70px}small{font-size:13px}main{padding:18px}
+ }
+ @media(max-width:740px){
+  header{display:block}h1{font-size:24px}header span{font-size:14px}
+  section{grid-template-columns:1fr;gap:24px}figcaption{font-size:16px;padding:11px}
+  h2{font-size:22px;gap:12px}h2 img{width:95px}small{font-size:15px}
+ }
+</style>
+<main>
+<header><h1>小满的家 · 三套花园别墅</h1><span>三栋房子，九层格局，还有三扇通往秘密房间的门</span></header>
+<section></section>
+</main>
+<script>
+const houses=[
+ ['mint','A　薄荷花廊','双花窗 · 右侧直梯',['花园厨房、圆桌餐厅和画室','卧室、手作书房和晾衣廊','屋顶菜圃、蓄雨桶和育苗桌','走进玻璃花房，给花苗浇水']],
+ ['peach','B　杏桃钟楼','左侧圆塔 · 中央旋梯',['面包工坊、餐厅和圆塔茶座','卧室、钢琴和圆塔阅读角','修钟工作台、收藏架和绘图角','登上钟楼，转动手轮认时间']],
+ ['sky','C　星月阁楼','挑空中厅 · 转角楼梯',['行星中厅、科学角和星光客厅','卧室、空中连廊和火箭实验室','星图档案室、天桥和观星露台','进入天文台，转动望远镜']]
+];
+for(const [key,title,type,texts] of houses){
+  const col=document.createElement('article');
+  col.innerHTML='<h2><a href="../homes/'+key+'.jpg"><img src="../homes/'+key+'.jpg" alt="外观"></a><div>'+title+'<small>'+type+'</small></div></h2>';
+  texts.forEach((name,i)=>{
+    const id=key+'-'+(i+1);
+    col.innerHTML+='<figure><a href="../../../release/小满的家·三套新户型.html#'+id+'"><img src="'+id+'.jpg" alt="'+name+'"><figcaption><b>'+['一楼','二楼','三楼','入内'][i]+'</b>'+name+'</figcaption></a></figure>';
+  });
+  document.querySelector('section').append(col);
+}
+</script>
+</html>

@@ -135,6 +135,7 @@
  // the player moves them. All newly arranged objects use independent pivots.
  function mount({T,spots,originals=new Map(),parents=[],floorY=[0,0,0,0]}){
    const items=new Map(),goods=root.TownGoods;
+   let live=null;
    const sizes={seat:1,table:1,rug:2,lamp:.6,plant:.64,doll:.62,art:1.18,little:.51};
    for(const [id,data] of originals){
      const {node}=data;
@@ -146,7 +147,7 @@
    function product(p){
      const node=model(T,p),scale=sizes[p.kind],seat=p.kind==='seat',table=p.kind==='table';
      node.name=p.id;node.castShadow=p.kind!=='rug';node.receiveShadow=true;
-     const item={id:p.id,name:p.name,node,product:p,scale,w:scale,d:seat?.82:table&&p.form==='square'?.78:scale,
+     const item={id:p.id,name:p.name,node,product:p,scale,w:scale,d:p.kind==='art'?.14:seat?.82:table&&p.form==='square'?.78:scale,
        flat:p.kind==='rug',wall:p.kind==='art',small:['plant','lamp','doll','little'].includes(p.kind),
        doll:p.kind==='doll',seat:seat?.61:0,top:table?(p.form==='square'?.60:.63):0};
      items.set(p.id,item);
@@ -158,24 +159,25 @@
    }
    function move(item,p,parent,width){
      const {node}=item;
-     if(p.floor===1&&p.z<-5&&parents[0])parent=parents[0];
+     if(live)parent=live.floors[p.floor];
+     else if(p.floor===1&&p.z<-5&&parents[0])parent=parents[0];
      if(node.parent!==parent)parent.add(node);
      node.position.set(p.x,p.y+(p.floor===1?floorY[1]:0),p.z);
      node.rotation.y=p.yaw;
      if(item.product){
        node.scale.setScalar(width);
-       item.w=width;item.d=item.seat?width*.82:width;
+       item.w=width;item.d=item.wall?.14:item.seat?width*.82:width;
      }
      item.pos=p;
      node.visible=true;
    }
    function update(state){
-     const {placed={},layout={}}=state.life?.estate||{},active=new Set();
+     const {placed={},layout={},removed=[]}=state.life?.estate||{},active=new Set();
      for(const item of items.values()){
        if(item.product)continue;
-       const {id,origin}=item,p=layout[id];
-       move(item,p||origin,p?parents[p.floor]:item.parent);
-       item.node.visible=!!p||!placed[id];
+       const {id,origin}=item,p=layout[id],start=live?live.origins[id]:origin;
+       move(item,p||start||origin,p?parents[p.floor]:item.parent);
+       item.node.visible=!removed.includes(id)&&(!!p||!!start&&!placed[id]);
      }
      for(const slot of spots){
        const id=placed[slot.id];
@@ -192,7 +194,7 @@
      }
      for(const item of items.values())if(item.product&&!active.has(item.id))remove(item);
    }
-   return {items,update,dispose(){
+   return {items,update,usePlan(next){live=next;},dispose(){
      for(const item of items.values())if(item.product)remove(item);
      items.clear();
    }};

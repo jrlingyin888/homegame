@@ -23,7 +23,10 @@ const decor={
     // Capture the actual projection and mounts. The tests still tap the
     // rendered meshes and all interactions go through the regular UI.
     await p.addInitScript(()=>{
-      let make,decor;
+      let make,decor,houses;
+      Object.defineProperty(window,'makeGardenHomes',{get:()=>houses,set:create=>{
+        houses=(...args)=>(window.familyHome=create(...args));
+      }});
       Object.defineProperty(window,'makeYard',{get:()=>make,set:create=>{
         make=(...args)=>(window.villaScene=create(...args));
       }});
@@ -77,9 +80,24 @@ const decor={
     await press('#routes [data-tool=villa]');
     await p.waitForSelector('#yard[data-view=villa]');
     await shot('outside');
+    await press('button[data-house="peach"]');
+    await p.waitForSelector('#house-tour[open][data-style=peach]');
+    await press('[data-tour=close]');
+    assert.equal((await saved()).life.estate?.house,undefined);
+    await press('#routes [data-tool=parents]');
+    await p.waitForSelector('#yard[data-view="parents"]');
+    await shot('parents');
+    await press('#routes [data-visit="parentsDoor"]');
+    await p.waitForSelector('#yard[data-target="parentsDoor"][data-motion="idle"]');
+    await shot('interior');
+    // Check each parent moves relative to the floor, independent of the camera.
+    const initial=await p.evaluate(()=>['mom','dad'].map(id=>familyHome.spots[id].anchor.slice()));
+    await p.waitForFunction(initial=>['mom','dad'].every((id,i)=>{
+      const a=familyHome.spots[id].anchor;
+      return Math.hypot(a[0]-initial[i][0],a[2]-initial[i][2])>.18;
+    }),initial,{timeout:16000});
     await visitParent('mom','laundry',6);
     await shop('close');
-    await level(2);
     await visitParent('dad','bench',8);
     await shop('sky');
     await p.waitForSelector('#yard[data-floor="3"]');
@@ -115,7 +133,13 @@ const decor={
     }
     await press('#routes [data-tool=villa]');
     await p.waitForSelector('#yard[data-view=villa][data-floor="1"]');
-    await p.waitForSelector('#routes [data-visit=mom]');
+    await p.waitForSelector('#routes [data-tool=parents]');
+    assert.equal(await p.getAttribute('button[data-house=peach]','aria-pressed'),'false');
+    await press('[data-visit=frontDoor]');
+    await p.waitForSelector('#yard[data-target=frontDoor][data-motion=idle]');
+    await level(2);
+    await p.waitForSelector('#routes [data-visit=piano]');
+    assert.equal(await p.locator('#routes [data-visit=dad]').count(),0);
     await shot('decorated');
     assert.deepEqual(errors,[]);
     console.log('三层别墅、父母互动、家务、观星与家具挂点通过',touch?'手机':'桌面');

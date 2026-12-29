@@ -196,3 +196,26 @@ body:has(#interact:not([hidden])) #life-thought{display:none}
  #world-layer [data-landmark]{min-height:30px;gap:2px;padding:3px 6px;font-size:11px}
  #world-layer [data-landmark] .town-art{font-size:19px}
 }
+
+#routes .house-options,#routes .enter-parents{display:none}
+#yard[data-view="parents"] ~ #routes .enter-parents{display:block;background:#286c58;color:white}
+#yard[data-view="villa"] ~ #routes .house-options{display:flex;flex:none;gap:5px;align-items:center}
+#yard[data-view="villa"] ~ #routes [data-tool="villa"],
+#yard[data-view="villa"] ~ #routes > [data-visit],
+#yard:is([data-view="villa"],[data-view="parents"]) ~ #ride-here{display:none}
+#routes [data-house]::before{content:"";display:inline-block;width:.82em;height:.82em;background:#408577;border:2px solid white;border-radius:50%;vertical-align:-.08em;margin-right:5px}
+#routes [data-house="peach"]::before{background:#d66947}
+#routes [data-house="sky"]::before{background:#7f93d2}
+#routes [data-house][aria-pressed="true"],#routes .house-options [data-visit]{background:#2b6854;color:white}
+@media(max-width:490px){
+  #routes .house-options button{padding:4px 8px}
+  #yard[data-view="villa"] ~ #routes{flex-wrap:wrap;right:8px;justify-content:center;row-gap:5px}
+  #yard[data-view="villa"] ~ #routes .house-options{width:100%;justify-content:center}
+  #yard[data-view="villa"] ~ .floor-buttons{top:101px}
+  #yard[data-view="villa"] ~ #routes [data-house]::before{display:none}
+  #routes [data-house]::before{margin-right:3px;width:.65em;height:.65em}
+}
+#routes .stair-links{display:inline-flex;gap:3px;flex:none}
+#routes .stair-links button{color:#fffefa;background:#256354;font-weight:750}
+#routes .stair-links [data-visit="downstairs"]{background:#84502c}
+#yard[data-view="villa"] ~ #routes .stair-links{display:none}
