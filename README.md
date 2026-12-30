@@ -80,6 +80,14 @@ cd homegame
 - 点「我家 → 爸妈家 → 进屋」去水井西边的红顶小屋。爸妈会在屋里走动，靠近时会停下来和小满打招呼。点他们可以聊天、帮忙做事。
 - 最初的家二楼有画画桌和阅读角。在「布置家」选「二楼 → 原家具 → 全家福」，可以拖到钢琴旁的书柜上方，也能直接点「挂到中间」。楼梯口需要留空。
 
+### 进屋试一试
+
+- 小满和猫从正门进出。点花园小路尽头的双开门，小满走近时门会打开。再点屋里的实物，小满会走过去。布置家具时，门口和台阶要留出通道。
+- 四套房都能点床躺下，选「小睡一会儿」或「睡一晚」。点沙发或椅子坐下，点空地起来。还可以试试洗手、翻书、整理玩具和开关台灯。
+- **薄荷花廊**的屋顶有四块花圃。在蓄雨桶接水，一壶能浇三块。进玻璃花房可以点育苗桌播种，再分别点左右两边的花苗。当天浇过的地方会保持湿润。
+- **杏桃钟楼**一楼有面包工坊。洗好手，先点面包台揉面，再点炉子请大人帮忙烤，面包会放进随身篮。三楼进钟楼后，转手轮看时针和分针怎么走。
+- **星月阁楼**一楼能喂鱼、转动行星仪。进三楼的天文台，点月亮、北斗七星或土星就能换观测目标。
+
 ### 整理家里和投放垃圾
 
 1. 点家里的绿色垃圾桶或「我家 → 垃圾桶」。做完饭和吃完部分点心会产生厨余和包装。也能挑选买过的家具、玩具、部分原家具或随身篮里的物品。确认后每次放入一件，一桶装四件。
@@ -187,7 +195,8 @@ TOUCH_TOWN=1 node tests/lesson-browser.cjs
 node tests/park-browser.cjs
 TOUCH_TOWN=1 node tests/park-browser.cjs
 node tests/fair-browser.cjs
-for test in arrange home-play villa house-tour north-street mall-walk shops; do
+node tests/villa-navigation-browser.cjs
+for test in arrange home-play home-life villa house-tour north-street mall-walk shops; do
   node "tests/$test-browser.cjs"
   TOUCH_TOWN=1 node "tests/$test-browser.cjs"
 done

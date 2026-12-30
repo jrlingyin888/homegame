@@ -15,6 +15,8 @@ window.makeLiveHomes=function(kit,{world,floorY,makePorch,spots,floorBlocks,floo
     return previews.get(id);
   }
   function make(key){
+    const fixtures=[];
+    const linen=[];
     const floors=[],sides=[],openings=[],fixed=[[],[],[],[]],entries={},origins={},landing={},down=[];
     function origin(id,f,x,z,yaw=0){
       origins[id]={floor:f,x:X(x),y:.033,z:Z(z),yaw};
@@ -60,7 +62,7 @@ window.makeLiveHomes=function(kit,{world,floorY,makePorch,spots,floorBlocks,floo
           }
         }
       }
-      const back=Z(key==='mint'?4.55:key==='sky'?3.78:3.426);
+      const back=HomeLayout.entry.edge[key];
       const porch=group(g,-X(0)/.91,0,-Z(0)/1.15);
       porch.scale.set(1/.91,1,1/1.15);
       makePorch(porch,key,back);
@@ -72,16 +74,20 @@ window.makeLiveHomes=function(kit,{world,floorY,makePorch,spots,floorBlocks,floo
       if(f>1)base(data,f);
       else{
         const porch=new T.Group();g.add(porch);
-        const back=Z(key==='mint'?4.55:key==='sky'?3.78:3.426);
-        const depth=2.7-back;
-        kit.box(porch,-6.32,.158,back+depth/2,1.796,.32,depth,'#a56844');
+        const {x,z,edge,half}=HomeLayout.entry,back=edge[key],depth=z-back;
+        entries.frontDoor={stand:[x,back-.49],floor:1,yaw:Math.PI,anchor:[x,1.73,z]};
+        kit.box(porch,x,.158,back+depth/2,half*2,.32,depth,'#a56844');
         const n=Math.ceil(depth/.35);
-        for(let j=0;j<n;j++)kit.box(porch,-6.32,.322,back+depth*(j+.5)/n,
-          1.817,.044,depth/n-.016,j%2?'#e1ac77':'#ecbe8a');
-        for(let j=0;j<2;j++)kit.box(porch,-6.32,.206+j*.073,3.411-j*.471,2.039,.112,.463,'#d7bc96',.028);
+        for(let j=0;j<n;j++)kit.box(porch,x,.322,back+depth*(j+.5)/n,
+          half*2,.044,depth/n-.016,j%2?'#e1ac77':'#ecbe8a');
+        for(const side of [-1,1]){
+          kit.box(porch,x+side*(half-.06),.51,back+depth/2,.12,.42,depth,'#fff1d7');
+          kit.box(porch,x+side*(half-.06),.74,back+depth/2,.16,.07,depth,'#b77b48',.02);
+        }
         kit.bake(porch);
       }
       sides[f]=data.sides;
+      g.traverse(o=>{if(o.userData.linen)linen.push(o);});
       openings[f]=data.stairs.cuts.map(([l,b,r,t])=>[X(l),Z(b),X(r),Z(t)]);
       const floor=data.root;
       floor.position.set(X(0),floorY[f],Z(0));floor.scale.set(.91,1,1.15);
@@ -101,6 +107,21 @@ window.makeLiveHomes=function(kit,{world,floorY,makePorch,spots,floorBlocks,floo
           const edge=Math.sqrt(2.28**2-(j*.45)**2);
           block(-3.448+s*(edge+2.3)/2,3.785+j*.45,2.3-edge,.45,.02);
         }
+      }
+      for(const part of data.fixtures){
+        const {x,z,w,d,h,a,kind}=part;
+        let node=part.node;
+        if(!node){
+          node=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));
+          node.position.set(x,h/2,z);node.rotation.y=a;floor.add(node);
+        }
+        if(kind==='portal'){
+          node.userData.place='secretRoom';node.userData.portalShell=true;
+          continue;
+        }
+        const id='fixture-'+key+'-'+f+'-'+kind+'-'+fixtures.length;
+        const pos={floor:f,x:X(x),z:Z(z),yaw:a,y:.033};
+        fixtures.push({node,id,pos,w:w*.91,d:d*1.15,kind,height:h,seat:kind==='seat'?h:0});
       }
       for(const p of data.entries){
         const id=p.go===4?'secretRoom':p.go<f?'downstairs':f===1?'stairs':'attic';
@@ -134,7 +155,7 @@ window.makeLiveHomes=function(kit,{world,floorY,makePorch,spots,floorBlocks,floo
     const bin=key==='mint'?[-1.26,1.17]:key==='peach'?[-1.143,2.756]:[1.192,2.923];
     entries.homeBin={floor:1,stand:[X(bin[0]),Z(bin[1]+.64)],yaw:Math.PI,anchor:[X(bin[0]),.99,Z(bin[1])]};
     fixed[1].push([X(bin[0])-.451,Z(bin[1])-.451,X(bin[0])+.451,Z(bin[1])+.451]);
-    return {floors,sides,openings,supports,origins,fixed,entries,landing,down,key};
+    return {floors,fixtures,linen,sides,openings,supports,origins,fixed,entries,landing,down,key};
   }
   function switchTo(key){
     if(key===(current?.key||'start'))return;

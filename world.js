@@ -17,6 +17,7 @@
       labels.homeBin='家里的垃圾桶';labels.secretRoom='秘密房间';
       for(const site of Household.stations){labels[site.id]=site.name+'回收点';symbols[site.id]='♻';}
     }
+    Object.assign(labels,{double:'双人床',parentsBed:'爸妈的床',frontDoor:'家门',parentsDoor:'爸妈家门'});
     const direct={
       bath:'小满在水里搓出了泡泡。',study:'绘本翻了一页。',toys:'小火车出发啦。',
       hopscotch:'点下一格，再跳一下。',ball:'等球滚回来，还能再踢一脚。',
@@ -163,6 +164,12 @@
       if(!stage.clientWidth)return;
       const width=stage.clientWidth,height=stage.clientHeight;
       layoutLandmarks(width,height);
+      if(!homeNote.hidden){
+        const anchor=project('girl')||{x:.5,y:.5};
+        const w=homeNote.offsetWidth;
+        homeNote.style.left=clamp(anchor.x*width-w/2,6,width-w-6)+'px';
+        homeNote.style.top=clamp(anchor.y*height-homeNote.offsetHeight-19,53,height-homeNote.offsetHeight-15)+'px';
+      }
       if(isPicture())fitPicturePins();
       const spot=(node,id,lift=0)=>{
         if(node.hidden)return;
@@ -220,7 +227,39 @@
         badge.setAttribute('aria-label',badge.title);
       });
     }
+    const homeNote=document.createElement('output');
+    homeNote.className='home-note';homeNote.hidden=true;
+    el('world-layer').append(homeNote);
+    let hideNote;
+    function useThing(id,item){
+      request=null;dismiss();
+      const {kind,node}=item;
+      let result;
+      if(kind==='tea'){visitLandmark('flask');return;}
+      if(kind==='lamp'){
+        const on=!node.userData.lit;
+        node.userData.lit=on;
+        node.material.emissive.setHex(on?0xffbb57:0);
+        result={ok:true,message:on?'灯亮了，再点一次可以关灯。':'关好台灯，省一点电。'};
+      }else if(kind==='clothes'){
+        const l=stateOf().life;
+        if(l.line==='folded')result={message:'衣服已经叠好，放进衣柜啦。'};
+        else if(l.line==='line'&&l.minute<l.dryAt)result={message:'还要晒 '+(l.dryAt-l.minute)+' 分钟。'};
+        else result=commit(l.line==='line'?'fold':'hang');
+      }else result=commit('houseTask:'+kind+(kind==='herbs'?':'+node.userData.plot:''));
+      if(!result)return;
+      if(result.ok)sceneOf()?.useThing?.(id);
+      el('world-guide').textContent=result.message;
+      if(isAssisted()){
+        el('notice').textContent=result.message;el('notice').hidden=false;
+        return;
+      }
+      homeNote.dataset.kind=kind;
+      homeNote.textContent=result.message;homeNote.hidden=false;layout();
+      hideNote=setTimeout(()=>{homeNote.hidden=true;},4300);
+    }
     function dismiss(){
+      clearTimeout(hideNote);homeNote.hidden=true;
       if(isPlot(target))badgeElements[Number(target.slice(3))].classList.remove('current-plot');
       restButton.hidden=true;restingOn=null;
       printAnimation?.cancel();playMark.textContent='';
@@ -234,7 +273,9 @@
       if(request?.place!==id)request=null;
       if(requestedMode&&requestedMode.id!==id)requestedMode=null;
       dismiss();
-      if(!isAssisted())el('world-guide').textContent=id&&labels[id]?'小满正走向'+labels[id]+'。点别处可以改道。':'点到哪里，就走到哪里。';
+      const item=sceneOf()?.homeItem?.(id);
+      const name=item?.name||window.HomeActions?.names[item?.kind]||labels[id];
+      if(!isAssisted())el('world-guide').textContent=name?'小满正走向'+name+'。点别处可以改道。':'点到哪里，就走到哪里。';
     }
     function nearby(id){
       nearId=isAssisted()||target||el('yard').dataset.target!=='ground'||!labels[id]||Object.hasOwn(direct,id)?null:id;
@@ -263,7 +304,8 @@
       request=episode||afterArrival?{place:id,id:episode,afterArrival}:null;
       if(!isPicture()&&sceneOf()){
         const scene=sceneOf();
-        if(!id.endsWith('Depot')&&id!=='homeBin'&&id!=='secretRoom'&&(!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
+        const onFoot=scene.floor===1&&(id==='frontDoor'||scene.isFurnishing?.(id)&&scene.floorOf(id)===1);
+        if(!onFoot&&!id.endsWith('Depot')&&id!=='homeBin'&&id!=='secretRoom'&&(!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
           if(scene.floor>1)scene.setFloor(1);
           scene.goDistrict(id);
         }
@@ -281,7 +323,10 @@
         el('world-guide').textContent=id==='homeBin'?'收拾好垃圾，扎紧袋口再出门。':id==='secretRoom'?'到啦！试试看里面的小机关。':'到了'+labels[id]+'。每天早上 8 点、傍晚 6 点清运。';
         visitLandmark(id);return;
       }
-      if(isAssisted()||document.querySelector('dialog[open]'))return;
+      if(document.querySelector('dialog[open]'))return;
+      const thing=!isPicture()&&sceneOf()?.homeItem?.(id);
+      if(thing)return useThing(id,thing);
+      if(isAssisted())return;
       if(!isPicture()&&el('yard').dataset.carrying===id){
         dismiss();
         if(stateOf().held)commit('equip:none');
@@ -356,7 +401,9 @@
       const state=stateOf(),id=target;
       const emptySale=mode==='sell'&&!Object.keys(rules.sale).some(item=>state.bag[item]);
       let title=labels[id],copy='',cards=[];
-      const special=town.content(id,state,card,route,mode);
+      const guestBed=id==='double'||id==='parentsBed';
+      const special=town.content(guestBed?'bedroom':id,state,card,route,mode);
+      if(guestBed&&special)special.title=labels[id];
       if(special){
         if(id==='fair'&&mode==='sell'){
           special.title='多出来的收成';

@@ -71,3 +71,7 @@
  #house-tour nav.tour-tools{left:auto;right:7px}
 }
 #house-tour[data-inside=true] header nav,#house-tour[data-inside=true] .tour-levels,#house-tour[data-inside=true] [data-tour=pins]{display:none}
+
+#house-tour[data-inside="true"] :is(header nav,.tour-levels,[data-tour="pins"]){display:none}
+#house-tour[data-inside="true"] #yard{cursor:pointer!important}
+#house-tour[data-inside="true"] footer p{color:#325d4e;font-weight:600}

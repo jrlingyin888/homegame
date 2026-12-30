@@ -96,6 +96,7 @@
   function blocked(l,type,value){
     const low=needs(l);
     if(!low.length)return '';
+    if(type==='houseTask'&&['sink','oven','bread','fruit'].includes(value))return '';
     if(mealActions.has(type))return '';
     if(type==='rest'&&restPeriod(l)==='night')return '';
     if((type==='buy'||type==='checkout')&&typeof value==='string'&&!value.includes('Seed'))return '';
@@ -113,6 +114,7 @@
   const has=(o,k)=>Object.hasOwn(o,k);
   const boxDish=(all,kind)=>typeof kind==='string'&&kind!=='lemonade'&&has(all,kind);
   const paces=Object.freeze({slow:.86,walk:1.3,fast:1.76,run:2.95,skip:1.86,wave:1.25,plane:2.62,start:1.3});
+  const chores=()=>typeof module==='object'&&module.exports?require('./school/home-actions.js'):root.HomeActions;
   const goods=()=>typeof module==='object'&&module.exports?require('./school/goods.js'):root.TownGoods;
   const closet=()=>typeof module==='object'&&module.exports?require('./school/fashion/closet.js'):root.XiaomanCloset;
   function valid(data,all,day=1){
@@ -125,6 +127,7 @@
         ||!choices.includes(o.look)||!choices.includes(o.style)||typeof o.action!=='string'||!has(paces,o.action)
         ||(has(o,'design')&&!closet().validDesign(o.design)))return false;
     }
+    if(has(data,'homeCare')&&!chores().valid(data.homeCare))return false;
     if(has(data,'estate')&&!goods()?.valid(data.estate))return false;
     if(has(data,'closet')&&!closet().valid(data.closet))return false;
     if(Object.hasOwn(data,'notebook')){
@@ -223,6 +226,7 @@
       case 'buyHouse':case 'discard':case 'rescue':case 'tieBag':case 'dropBag':
       case 'work':case 'mallBuy':case 'placeDecor':case 'houseStyle':case 'arrangeHome':case 'family':case 'stargaze':
         return goods().act(s,type,value,slot,{pass,record});
+      case 'houseTask':return chores().act(s,value,{pass,record,time,ok,no,side:slot});
       case 'clock':pass(s,5);return ok('');
       case 'fillKettle':
         if(l.kettle!==0)return no('烧水壶里已经有水了。');

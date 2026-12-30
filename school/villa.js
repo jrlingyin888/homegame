@@ -170,7 +170,19 @@
     const bedShelf=detail(furniture('bedShelf',piece(home,-11.489,1.77,-1.389),.55,2.257,{top:.048,wall:true}));
     box(bedShelf,-11.489,1.77,-1.389,.55,.094,2.257,C.oak,.024);
     for(let i=0;i<2;i++)box(bedShelf,-11.495,1.851+i*.084,-1.903,.368,.077,.488,i?mint:gold,.018);
-    flowerBox(home,-6.47,.312,2.599,1.536);
+    // The landing lines up with the path and the two leaves of the door.
+    // Leave a visible sill wherever the cutaway hides the front or east
+    // wall. The opening, steps and garden path share one centre line.
+    const {x:entranceX,half:doorHalf}=HomeLayout.entry;
+    for(const [from,to] of [[-11.83,entranceX-doorHalf],[entranceX+doorHalf,-.78]]){
+      box(home,(from+to)/2,.482,2.61,to-from,.289,.124,cream,.02);
+      box(home,(from+to)/2,.641,2.61,to-from,.071,.163,honey,.016);
+    }
+    box(home,-.787,.48,-1.981,.135,.305,9.172,cream,.016);
+    box(home,-.787,.664,-1.981,.17,.074,9.172,honey,.016);
+    flowerBox(home,-3.008,.312,2.599,1.806);
+    box(home,-6.344,.351,2.179,1.936,.023,.709,jade,.011);
+    for(const s of [-1,1])box(home,-6.344+s*.779,.37,2.179,.044,.016,.688,cream);
     flowerBox(home,-10.26,.312,2.599,2.702);
     // Ceramics repeat the blue of the roof and the coral red of the bedding.
     for(let i=0;i<6;i++){
@@ -224,7 +236,7 @@
     }
 
     // Guest bedroom and a reading nook with a miniature record player.
-    const double=furniture('double',group(musicRoom,-10.497,0,-5.716),2.25,2.08);
+    const double=furniture('double',group(musicRoom,-10.497,0,-5.716),2.25,2.08,{bed:.679,bedYaw:Math.PI/2});
     box(double,0,.20,0,2.12,.362,1.941,C.oak,.087);
     box(double,0,.419,0,2.15,.241,2.008,cream,.116);
     box(double,-1.059,.526,0,.134,1.016,2.06,jade,.065);

@@ -10,13 +10,13 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{pat
     const file=path.join(dir,'probe.html');
     const bundle=fs.readFileSync(path.resolve(__dirname,'../release/小满的生活小镇.html'),'utf8');
     fs.writeFileSync(file,bundle.replace('return {update,focus,turn,editHome,',
-      'return window.yardProbe={houseCats,roamCat,clearLine,findPath,walkableOn,pick,spots,rotate(a){wantedAngle=angle=a;frameCamera()},update,focus,turn,editHome,'));
+      'return window.yardProbe={furnishing,houseCats,roamCat,clearLine,findPath,walkableOn,pick,spots,rotate(a){wantedAngle=angle=a;frameCamera()},update,focus,turn,editHome,'));
     const page=await b.newPage({offline:true,viewport:{width:1152,height:736}});
     await page.goto(pathToFileURL(file).href);
     await page.click('[data-tool=start]');await page.waitForSelector('#yard[data-character=blender]');
     console.log(await page.evaluate(()=>{
       const api=window.yardProbe,rect=document.querySelector('#yard').getBoundingClientRect();
-      let state=YardRules.firstMorning(),picks=0,walks=0,crossings=0;
+      let state=YardRules.firstMorning(),picks=0,walks=0,crossings=0,objects=0,trips=0;
       state.coins=450;
       for(const home of ['start','mint','peach','sky','start']){
         if(home!=='start'||state.life.estate)state=YardRules.act(state,home==='start'?'houseStyle':'buyHouse',home).state;
@@ -31,6 +31,53 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{pat
               if(target?.id!==id)throw Error(home+' '+floor+' angle '+j+' missed '+id);
               picks++;
             }
+          }
+        }
+        const door=api.spots.frontDoor.stand;
+        for(const id of ['coop','bed0','gardenEntry','can','well','market','parentsDoor']){
+          const outside=api.spots[id].stand;
+          for(const [from,to] of [[outside,door],[door,outside]]){
+            const route=api.findPath(from,to);
+            if(!route)throw Error(home+' unreachable '+id);
+            let prev=from,crossed=false;
+            for(const next of route){
+              const [x,z]=prev,[u,v]=next;
+              if(!api.clearLine(prev,next))throw Error(home+' cut a corner');
+              // At the first outward passage through the front wall,
+              // her centre must be between the two doorposts.
+              if((z<2.714)!==(v<2.714)){
+                const gate=x+(u-x)*(2.714-z)/(v-z);
+                if(gate>-12.01&&gate<-.674){
+                  if(Math.abs(gate+6.344)>1.001)throw Error(home+' bypassed the door');
+                  crossed=true;
+                }
+              }
+              prev=next;
+            }
+            if(!crossed)throw Error(home+' missing threshold '+id);
+            trips++;
+          }
+        }
+        for(const [id,it] of api.furnishing.items){
+          if(it.node.visible&&!api.spots[id]?.furniture)throw Error('Missing action '+id);
+        }
+        for(const f of [1,2,3]){
+          api.showFurnishing(f);
+          const start=f===1?door:api.spots.downstairs.stand;
+          for(const [id,s] of Object.entries(api.spots)){
+            if(!s.furniture||s.floor!==f)continue;
+            if(![s.stand,...s.sides].some(v=>api.findPath(start,v,f)))throw Error(home+' cannot use '+id);
+            let hit=false;
+            for(const angle of [.255,1.86,-1.29,3.39]){
+              api.rotate(angle);
+              const pos=api.project(id);
+              if(!pos)continue;
+              const x=pos.x*rect.width+rect.left,y=pos.y*rect.height+rect.top;
+              hit=[[0,0],[0,-12],[0,12],[-12,0],[12,0]].some(([a,b])=>api.pick(x+a,y+b)?.id===id);
+              if(hit)break;
+            }
+            if(!hit)throw Error(home+' cannot tap '+id);
+            objects++;
           }
         }
         api.goDistrict('coop');
@@ -59,7 +106,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{pat
         // house may survive the rebuild, including when returning home.
         for(const cat of api.houseCats)cat.path=[[-4,-3]];
       }
-      return {picks,walks,crossings};
+      return {picks,walks,crossings,objects,trips};
     }));
   }finally{await b.close();fs.rmSync(dir,{force:true,recursive:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

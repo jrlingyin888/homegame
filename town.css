@@ -219,3 +219,12 @@ body:has(#interact:not([hidden])) #life-thought{display:none}
 #routes .stair-links button{color:#fffefa;background:#256354;font-weight:750}
 #routes .stair-links [data-visit="downstairs"]{background:#84502c}
 #yard[data-view="villa"] ~ #routes .stair-links{display:none}
+
+/* Feedback follows the child and never intercepts the next tap. */
+#world-layer .home-note {
+  position:absolute; z-index:6; pointer-events:none; width:max-content;
+  max-width:min(18em,78%); padding:.55em .95em; border:2px solid white;
+  border-radius:18px; color:#224f45; background:#fffae9;
+  box-shadow:0 4px 14px #60411c30; font:600 clamp(13px,1.2vw,16px)/1.5 var(--sans);
+  text-wrap:balance;
+}
