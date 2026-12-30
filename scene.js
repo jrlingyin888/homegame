@@ -402,8 +402,8 @@
       cyl(p,x,y+.40*s,z,.255*s,.255*s,.018*s,C.soil);
       rosette(p,x,y+.40*s,z,s*.83,C.leaf,8);
     }
-    potPlant(furniture('fern',piece(home,-7.16,low,-2.64),.66,.66),0,0,0,1.14,'#b99173');
-    const chair = piece(home,-6.50,low,.86,'chair');
+    potPlant(furniture('fern',piece(home,-8.894,low,2.09),.66,.66),0,0,0,1.14,'#b99173');
+    const chair = piece(home,villaEnabled?-7.09:-6.50,low,villaEnabled?-.37:.86,'chair');
     chair.rotation.y=2.54;
     if(variantC){
       for(const x of [-.265,.265])for(const z of [-.16,.16])cyl(chair,x,.146,z,.041,.036,.292,C.oak,8);
@@ -1845,8 +1845,9 @@
     }
     for (const [x,z,r,n] of [[-6.52,3.37,.81,16],[-4.38,3.06,.82,14],[-1.89,3.2,.81,16],
       [-2.71,-4.93,.61,12],[.96,2.49,.38,8],[7.34,2.05,.48,11],[7.26,-.78,.59,15],
-      [3.82,-1.25,.46,12],[1.25,-3.91,.57,8]]) border(x,z,r,n,true);
+      [3.82,-1.25,.46,12],[1.25,-3.91,.57,8]]) if(!villaEnabled||Math.abs(x+6.344)>1.96)border(x,z,r,n,true);
     for (const [x,z] of [[-5.49,3.58],[-3.50,3.46],[-.66,3.66],[2.17,4.11],[5.40,4.05],[7.41,3.44]]) {
+      if(villaEnabled&&Math.abs(x+6.344)<1.78)continue;
       border(x,z,.36,5,false);
       stone(world,x+.20,.117,z+.03,.26,.18,'#b8b49a',random()*pi);
     }
@@ -2331,6 +2332,8 @@
       if (level>1) return floorY[level];
       if (town?.campus?.upstairs&&inside([x,z],[33,-10.55,51,-4.65]))return town.campus.height;
       if (extended&&x>25.14&&x<29.86&&Math.abs(z-9.35)<1.33)return .16;
+      if(villa&&Math.abs(x-HomeLayout.entry.x)<1.34&&z>2.48&&z<4)
+        return T.MathUtils.lerp(low,.12,T.MathUtils.smoothstep(z,2.84,3.86));
       if (raisedFloors.some(bounds=>inside([x,z],bounds))) return low;
       if(villa&&x>=villa.parentBounds[0]&&x<=villa.parentBounds[2]&&z>villa.parentBounds[3])
         return T.MathUtils.lerp(low,.12,T.MathUtils.smoothstep(z-villa.parentBounds[3],0,.53));
@@ -2388,6 +2391,7 @@
       const key=JSON.stringify([style,estate?.placed,estate?.layout,estate?.removed]);
       if(lastLayout===key)return;
       lastLayout=key;
+      stopThing();
       if(carrying)cuddle(null);
       if((homes.active?.key||'start')!==style){
         stopTrip();route=[];intent=mount=arrived=null;weight=0;
@@ -2455,7 +2459,8 @@
       if(villa){
         const panorama=zoom===1&&currentFloor===1;
         const full=canvas.dataset.view==='villa';
-        const insideHome=currentFloor>1||(!panorama&&!full&&sightLine.intersectsBox(mainVolume));
+        const atDoor=Math.abs(x-HomeLayout.entry.x)<1.22&&z<3.46&&z>1.8;
+        const insideHome=currentFloor>1||(!panorama&&!full&&(atDoor||sightLine.intersectsBox(mainVolume)));
         const visiting=!panorama&&currentFloor===1&&canvas.dataset.view!=='parents'&&sightLine.intersectsBox(parentVolume);
         const cut=insideHome&&currentFloor===1;
         if(villa.reveal(insideHome,visiting,front,currentFloor)||backWall.visible!==seeWall||
@@ -2538,6 +2543,7 @@
       standingCan.visible=held!=='can' && gesture!=='water' && !lifted;
     }
     function stopGesture() {
+      stopThing();
       if (activity) {
         suds.position.y=.68;
         page.rotation.z=0;
@@ -2649,6 +2655,7 @@
         return true;
       }
       if (id==='ball' && ballFlight && !intent) return true;
+      if (spots[id]?.thing&&intent?.id===id)return true;
       if (id==='hopscotch') return approachTile(tile);
       if (Object.hasOwn(activitySeconds,id)) {
         if (intent?.id===id) return true;
@@ -2835,6 +2842,100 @@
       canvas.dataset.pose=action; shadowDirty=true;
       return true;
     }
+    // House props have independent pivots. Animate the original object and
+    // restore its transform before changing rooms or saving an arrangement.
+    // One reusable set of small props. The book sits in front of the
+    // reader. Bubbles and falling water stay anchored to the target.
+    function houseEffects(){
+      const root=piece(world);
+      root.visible=false;
+      const book=piece(root),leaf=piece(book);
+      box(book,0,-.048,0,.81,.084,.53,'#428b78',.022);
+      for(const sign of [-1,1]){
+        box(book,.19*sign,.011,0,.363,.069,.505,'#ffefc6',.013);
+        for(let j=0;j<4;j++)box(book,.19*sign,.05,j*.083-.145,.26,.012,.019,'#bc8353');
+      }
+      box(leaf,.183,.063,0,.36,.016,.502,'#fff9de');
+      flower(leaf,.183,.071,.014,.091,'#e56655');
+      const waves=Array.from({length:10},(_,i)=>{
+        const node=piece(root);
+        oval(node,0,0,0,.082,.085,.082,i%3?'#82cdf4':'#bceeee');
+        oval(node,.028,.041,.052,.024,.022,.021,'#ffffff');
+        return node;
+      });
+      const crumbs=Array.from({length:7},()=>{
+        const node=piece(root);oval(node,0,0,0,.045,.045,.045,'#c98b42');return node;
+      });
+      const gears=Array.from({length:2},(_,i)=>{
+        const gear=piece(root);
+        for(let j=0;j<5;j++)box(gear,0,0,0,.46,.094,.056,i?'#db7836':'#e4ad2d',.015).rotation.z=j*pi/5;
+        cyl(gear,0,0,.04,.16,.16,.06,i?'#a64631':'#c67c27',14).rotation.x=pi/2;
+        oval(gear,0,.102,.077,.026,.026,.017,'#fff8de');
+        return gear;
+      });
+      bake(root);
+      return (info,t)=>{
+        const {kind,x,y,z,yaw}=info,read=kind==='read',cog=kind==='gear';
+        const pour=['plant','herbs','barrel','jug'].includes(kind),fish=kind==='fish'||kind==='seed';
+        root.visible=t>0&&t<1&&(read||pour||fish||cog||['sink','washer','fruit','toilet'].includes(kind));
+        if(!root.visible)return;
+        root.position.set(x,y,z);root.rotation.y=yaw;
+        book.visible=read;
+        if(read){
+          root.rotation.y=facing;
+          root.position.copy(girl.position);
+          book.position.set(0,1.06,.53);book.rotation.x=-.48;
+          leaf.rotation.z=pi*T.MathUtils.smoothstep(t,.15,.85);
+          book.scale.setScalar(Math.min(1,t*5,(1-t)*5));
+        }
+        for(const [i,gear] of gears.entries()){
+          gear.visible=cog;
+          gear.position.set(i?.21:-.21,.32,.35);
+          gear.rotation.z=(i?-1:1)*t*tau+i*.31;
+        }
+        for(const [i,m] of (fish?crumbs:waves).entries()){
+          const u=(t*1.62+i*.37)%1,a=i*2.4;
+          const size=Math.min(1,t*4,(1-t)*4)*Math.sin(pi*u);
+          m.scale.set(size,pour?1.73*size:size,size);
+          m.position.set(Math.sin(a)*(.13+.33*u),fish||pour?.79-u*.93:.11+u*.62,.13+Math.cos(a)*.16);
+        }
+        waves.forEach(m=>m.visible=!fish&&!cog&&!read);
+        crumbs.forEach(m=>m.visible=fish);
+      };
+    }
+    let using=null,renderEffects=null;
+    function stopThing(){
+      if(!using)return;
+      const {node,origin,yaw}=using;
+      node.position.copy(origin);node.rotation.y=yaw;
+      renderEffects?.(using.info,0);
+      using=null;delete canvas.dataset.homeAction;
+    }
+    function useThing(id){
+      const info=spots[id]?.thing;
+      if(!info||arrived!==id)return;
+      stopThing();
+      const {kind,node}=info;
+      const clip=HomeActions.clips[kind]||'table';
+      pose(clip,1.45);
+      renderEffects??=houseEffects();
+      using={info,kind,node,origin:node.position.clone(),yaw:node.rotation.y,age:0};
+      canvas.dataset.homeAction=kind;
+    }
+    function animateThing(dt){
+      if(!using)return;
+      using.age+=dt;
+      const {node,kind,origin,yaw,age}=using;
+      const phase=Math.min(1,age/1.65);
+      if(!reduced()){
+        renderEffects(using.info,phase);
+        if(kind==='orbit'||kind==='trinket')node.rotation.y=yaw+tau*phase*phase*(3-2*phase);
+        if(kind==='rocket')node.position.y=origin.y+.72*Math.sin(phase*pi)**2;
+        if(kind==='washer')node.position.x=origin.x+.023*Math.sin(phase*tau*13)*Math.sin(phase*pi);
+        if(kind==='jug')node.position.y=origin.y+.49*Math.sin(phase*pi);
+      }
+      if(phase===1)stopThing();
+    }
     function approachAngle(current,target,blend) {
       return current+Math.atan2(Math.sin(target-current),Math.cos(target-current))*blend;
     }
@@ -2940,8 +3041,7 @@
       pos.x=nextX; pos.z=nextZ;
       const onRug=Math.abs(pos.x-mat[0])<.72&&Math.abs(pos.z-mat[2])<.39;
       pos.y=onRug?mat[1]+.028:floorAt(nextX,nextZ);
-      if(villa&&Math.abs(nextX+6.34)<.69&&nextZ>2.5&&nextZ<4.18)
-        pos.y=.12+.22*(1-T.MathUtils.smoothstep(nextZ,3.17,4.18));
+
       cat.spot.stand[0]=nextX; cat.spot.stand[1]=nextZ;
       if (step===length) cat.path.shift();
       return step;
@@ -3285,7 +3385,7 @@
       const pet=mount==='ginger'||mount==='tux'?w:0;
       const scale=figure.scale.x, breath=still?0:Math.sin(time*2)*.008;
       const jump=activity?sampleActivity(dt,still):0;
-      if (!still && moved>0 && oldZ<=roomBounds[3] && girl.position.z>roomBounds[3]
+      if (!villa && !still && moved>0 && oldZ<=roomBounds[3] && girl.position.z>roomBounds[3]
           && girl.position.x>=roomBounds[0] && girl.position.x<=roomBounds[2]) {
         dropPhase=0;
       }
@@ -3373,6 +3473,7 @@
       appleSets[0].visible=remaining>0;
       appleSets[1].visible=remaining>1;
       shirts.visible=!state.life?.line || state.life.line==='line';
+      if(homes?.active)for(const cloth of homes.active.linen)cloth.visible=shirts.visible;
       foldedStack.visible=!shirts.visible;
       foldedStack.rotation.y=state.life?.line==='basket'?.11:0;
       updateWater?.(state.life);
@@ -3473,7 +3574,10 @@
       const parentView=canvas.dataset.view==='parents';
       if(fullHouse)zoom=fitHalf/Math.max(10.89,9.79/aspect);
       if(parentView)zoom=fitHalf/Math.max(7.23,6.62/aspect);
-      if(villa&&(currentFloor===2||homes.active&&currentFloor===3)&&districtView&&aspect>=1)zoom=fitHalf/Math.max(6.19,8.58/aspect);
+      // In a purchased home the stairs may be in the opposite wing from
+      // the bedroom. Keep the entire floor in the initial portrait view.
+      const roomHalf=Math.max(6.19,(aspect>=1?8.58:7.72)/aspect);
+      if(villa&&districtView&&currentFloor>1&&(homes.active||currentFloor===2&&aspect>=1))zoom=fitHalf/roomHalf;
       if(furnishingView)zoom=fitHalf/(homes?.active||currentFloor===2?Math.max(6.75,8.36/aspect):Math.max(4.43,6.77/aspect));
       const follow=Math.min(1,(zoom-1)/.9);
       // Reserve the route row and a line for the signs on the panorama.
@@ -3482,16 +3586,26 @@
         (1-follow)*Math.min(124,height*.24):0;
       let halfH=Math.max(fitHalf,spanH*.5*height/(height-inset))/zoom;
       framedPlayerX=girl.position.x; framedPlayerZ=girl.position.z;
-      const centerRoom=currentFloor>1&&districtView&&aspect>=1;
+      const centerRoom=currentFloor>1&&districtView&&(aspect>=1||!!homes?.active);
       // In portrait, pan only at the edges. This keeps the telescope in
       // view on arrival and the stairs and villa's activities easy to tap.
-      const portraitRoom=villa&&currentFloor>1&&districtView&&aspect<1;
+      const portraitRoom=villa&&currentFloor>1&&districtView&&!centerRoom;
       const lookX=centerRoom?villaX:portraitRoom?T.MathUtils.clamp(framedPlayerX+1.17,-8.14,-4.74):framedPlayerX;
       const lookZ=homes?.active&&centerRoom?-4.11:portraitRoom&&(currentFloor===2||homes?.active)?T.MathUtils.clamp(framedPlayerZ,-7.7,-1):
         centerRoom||portraitRoom?(villa?currentFloor===2?-4.39:-7.72:villaZ):framedPlayerZ;
       const eyeLine=town?.campus?.upstairs?town.campus.height+.8:currentFloor===1?followHeight:floorY[currentFloor]+.8;
       let u=midX+follow*(c*lookX-s*lookZ-midX);
       let w=midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY)+inset*.72*halfH/height;
+      // Ease from the approach into a cutaway of the whole ground floor.
+      // A camera centred on the threshold hides the kitchen under the toolbar.
+      if(homes?.active&&currentFloor===1&&districtView&&!canvas.dataset.view){
+        const edge=Math.min(5.65-Math.abs(framedPlayerX-villaX),framedPlayerZ+10.8);
+        const blend=T.MathUtils.smoothstep(edge,0,1.35)*(1-T.MathUtils.smoothstep(framedPlayerZ,.7,3.82));
+        const mix=T.MathUtils.lerp;
+        u=mix(u,c*villaX+s*3.56,blend);
+        w=mix(w,v*1.36-h*(s*villaX-c*3.56),blend);
+        halfH=mix(halfH,roomHalf,blend);
+      }
       if(campus||northView||fullHouse||parentView||furnishingView){
         const [x,y,z]=northView?[11,5.98,-18.5]:campus?[41,2.6,2.5]:fullHouse?[villaX,3.76,-.93]:parentView?[-22.87,2.47,-2.14]:
           homes?.active?[villaX,floorY[currentFloor]+1.14,-4.11]:currentFloor===1?[villaX,1.57,-.73]:[villaX,floorY[currentFloor]+1.14,currentFloor===2?-4.39:-7.74];
@@ -3499,15 +3613,15 @@
       }
       if(intent?.steps){
         const t=intent.crossing,level=spots[intent.id].to;
-        const ease=T.MathUtils.smoothstep(t,.70,1),centre=level>1&&districtView&&aspect>=1;
+        const ease=T.MathUtils.smoothstep(t,.70,1),centre=level>1&&districtView;
         const tx=centre?villaX:framedPlayerX,tz=centre?-4.11:framedPlayerZ;
         const ty=level===1?followHeight:floorY[level]+.8;
-        const rh=level===1?Math.max(4.45,6.55/aspect):Math.max(6.19,8.58/aspect);
+        const rh=level===1?Math.max(4.45,(aspect<1?3.90:6.55)/aspect):roomHalf;
         const blend=T.MathUtils.smoothstep(Math.min(t,1-t),0,.28);
         const mix=T.MathUtils.lerp;
         u=mix(mix(u,c*tx-s*tz,ease),c*framedPlayerX-s*framedPlayerZ,blend);
         w=mix(mix(w,v*ty-h*(s*tx+c*tz),ease),v*(girl.position.y+.9)-h*(s*framedPlayerX+c*framedPlayerZ),blend);
-        halfH=mix(mix(halfH,aspect>=1&&districtView?rh:halfH,ease),Math.max(3.22,2.52/aspect),blend);
+        halfH=mix(mix(halfH,districtView?rh:halfH,ease),Math.max(3.22,2.52/aspect),blend);
       }
       camera.left=-halfH*aspect; camera.right=halfH*aspect;
       camera.top=halfH; camera.bottom=-halfH;
@@ -3646,7 +3760,7 @@
     function addTargets(root, inherited) {
       if (!root.visible || currentFloor>1 && (root===annex || root===facade)) return;
       const id=root.userData.place || inherited;
-      if (id && root.isMesh && ((spots[id]?.floor||1)===currentFloor || spots[id]?.gate)) {
+      if (id && root.isMesh && spots[id] && ((spots[id].floor||1)===currentFloor || spots[id].gate)) {
         if (!root.geometry.boundingBox) root.geometry.computeBoundingBox();
         root.userData.pickId=id;
         candidates.push(root);
@@ -3689,8 +3803,9 @@
       // A rail on the next flight can project in front of a landing. Resolve
       // taps near a stair end against its screen position first. Elsewhere
       // the actual treads are selectable from any camera angle.
-      if(well&&homes.active.floors[currentFloor].visible&&(!hits.length||spots[hits[0].object.userData.pickId]?.flight)){
-        let best=touch?23:17,chosen;
+      if(well&&homes.active.floors[currentFloor].visible){
+        const obstructed=hits.length&&!spots[hits[0].object.userData.pickId]?.flight;
+        let best=obstructed?(touch?13:9):(touch?23:17),chosen;
         const ends=currentFloor===1?['stairs']:currentFloor===2?['attic','downstairs']:['downstairs'];
         for(const id of ends){
           const pt=project(id);
@@ -3699,6 +3814,27 @@
           if(d<best){best=d;chosen=id;}
         }
         if(chosen)return {id:chosen,end:spots[chosen].stand};
+      }
+      // Use a small centre target for a chair tucked under the table or
+      // a telescope behind an arch. Only visible meshes on this floor
+      // participate. Rugs must never win over the furniture on top.
+      if(villa&&zoom>1){
+        let nearest=touch?13:8,choice=null;
+        for(const [id,s] of Object.entries(spots)){
+          if(!s.furniture||s.floor!==currentFloor||s.thing?.kind==='rug')continue;
+          if(s.floor===1&&!(homes.active?.floors[1]||home).visible)continue;
+          const pt=project(id);
+          if(!pt)continue;
+          const d=Math.hypot((pt.x-x)*rect.width,(pt.y-y)*rect.height);
+          if(d<nearest){nearest=d;choice=id;}
+        }
+        if(choice)return {id:choice,end:spots[choice].stand};
+      }
+      if(hits[0]?.object.userData.portalShell){
+        // The conservatory and dome are fallback targets. The actual
+        // planters, telescope and their furniture remain usable inside.
+        const object=hits.find(h=>!h.object.userData.portalShell);
+        if(object)hits[0]=object;
       }
       if (hits.length) {
         const door=hits[0].object.userData.pickId;
@@ -3737,7 +3873,7 @@
     }
     function project(id,skyline=false) {
       if (disposed || !width || !height) return null;
-      if(homes?.active&&currentFloor>1&&(/^(bed\d+|mallGate|parkGate|ginger|tux)$/.test(id)))return null;
+      if(villa&&currentFloor>1&&(/^(bed\d+|mallGate|parkGate|ginger|tux)$/.test(id)))return null;
       if (id==='girl') {
         if (sprite?.ready) {
           headPosition.copy(spritePosition);
@@ -3839,7 +3975,12 @@
         }
         trip.cancel();
       }
-      if (hit?.id) approach(hit.id,hit.tile);
+      if (hit?.id) {
+        if(!approach(hit.id,hit.tile)&&spots[hit.id]?.furniture){
+          const guide=document.getElementById('world-guide');
+          if(guide)guide.textContent='这里有点挤，试试在「布置家」里挪开旁边的家具。';
+        }
+      }
       else if (hit) {
         if(town?.campus?.upstairs&&floorAt(...hit.end)<3)goDistrict('locker');
         begin(null,hit.end);
@@ -3984,7 +4125,7 @@
         return;
       }
       if (pointer && (hoverDirty || projectionDirty)) showHover();
-      if(!pause)walk(dt,elapsed);
+      if(!pause){walk(dt,elapsed);animateThing(dt);}
       if (town?.reveal()) shadowDirty=true;
       rollBall(dt);
       if (zoom>1 && (framedPlayerX!==girl.position.x || framedPlayerZ!==girl.position.z)) frameCamera();
@@ -4059,6 +4200,7 @@
         controller.play(data);return true;
       }:null,
       floorOf:id=>spots[id]?.floor||1,
+      useThing,homeItem:id=>spots[id]?.thing, isFurnishing:id=>!!spots[id]?.furniture,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

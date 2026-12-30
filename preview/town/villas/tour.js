@@ -56,65 +56,6 @@
     $('message').textContent=text;
     messageUntil=time+seconds;
   }
-  // Test the footprint of the child, allowing seamless transitions between
-  // adjoining floor slabs. Build a graph only once per furnished plan.
-  function navigation(data){
-    const n=97,step=.15,total=n*n;
-    const pt=i=>[((i%n)-48)*step,(Math.floor(i/n)-48)*step];
-    const within=(a,x,z,r)=>a.r?Math.hypot(x-a.x,z-a.z)<a.r+r:
-      Math.abs(x-a.x)<=a.w*.5+r+.0001&&Math.abs(z-a.z)<=a.d*.5+r+.0001;
-    const floor=(x,z)=>data.zones.some(a=>within(a,x,z,.001));
-    const open=(x,z)=>floor(x,z)&&floor(x-.195,z)&&floor(x+.195,z)&&floor(x,z-.195)&&floor(x,z+.195)
-      &&!data.blocks.some(a=>within(a,x,z,.218));
-    const grid=new Uint8Array(total);
-    for(let i=0;i<total;i++)grid[i]=open(...pt(i))?1:0;
-    function nearest(x,z,mask=grid){
-      let min=Infinity,idx=-1;
-      for(let i=0;i<total;i++)if(mask[i]){
-        const [u,v]=pt(i),d=(u-x)**2+(v-z)**2;
-        if(d<min){idx=i;min=d;}
-      }
-      return idx;
-    }
-    // A diagonal step needs both adjacent cells free.
-    function search(start){
-      const prev=new Int32Array(total),queue=[start];
-      prev[start]=-1;
-      for(let j=0;j<queue.length;j++){
-        const cur=queue[j];
-        for(const a of [0,n,-n])for(const b of [0,1,-1]){
-          const next=cur+a+b;
-          if(grid[next]&&!prev[next]&&grid[cur+a]&&grid[cur+b]){
-            prev[next]=cur;queue.push(next);
-          }
-        }
-      }
-      return prev;
-    }
-    const spawn=nearest(...data.spawn),region=search(spawn);
-    const locate=(x,z)=>pt(nearest(x,z,region));
-    function route(x0,z0,x,z){
-      const start=nearest(x0,z0,region),end=nearest(x,z,region),from=search(start);
-      const raw=[];
-      for(let v=end;v!==start;v=from[v])raw.push(pt(v));
-      raw.reverse();
-      // Drop intermediate steps only when the straight path clears furniture.
-      const waypoints=[];
-      let a=x0,b=z0;
-      while(raw.length){
-        let i=raw.length;
-        while(--i>0){
-          const [u,v]=raw[i],count=Math.ceil(Math.hypot(u-a,v-b)/.067);
-          let clear=true;
-          for(let j=1;j<count;j++)if(!open(a+(u-a)*j/count,b+(v-b)*j/count)){clear=false;break;}
-          if(clear)break;
-        }
-        [a,b]=raw[i];waypoints.push([a,b]);raw.splice(0,i+1);
-      }
-      return waypoints;
-    }
-    return {locate,route,floor};
-  }
   function walk(x,z,arrive){
     if(crossing)return;
     const p=girl.position;
@@ -273,7 +214,7 @@
         scene.remove(house.root);
         const lower=style+p.go;
         if(!cache.has(lower)){
-          const data=window.buildVilla(style,p.go);data.nav=navigation(data);cache.set(lower,data);
+          const data=window.buildVilla(style,p.go);data.nav=window.makePlanNavigation(data);cache.set(lower,data);
         }
         house=cache.get(lower);scene.add(house.root);VillaStairs.cutaway(house.sides,yaw);
       }
@@ -297,7 +238,7 @@
     const id=key+'-'+n;
     if(house)scene.remove(house.root);
     if(!cache.has(id)){
-      const item=window.buildVilla(key,n);item.nav=navigation(item);cache.set(id,item);
+      const item=window.buildVilla(key,n);item.nav=window.makePlanNavigation(item);cache.set(id,item);
     }
     house=cache.get(id);scene.add(house.root);
     let start=house.spawn;

@@ -41,6 +41,91 @@
     const tasks={mint:'给花浇水',peach:'转手轮，加一小时',sky:'转动望远镜'};
     let special=null,lastTime=0,clock=0,guest=null,player=null,started=-20;
     const plays={mint:0,peach:0,sky:0};
+    const sights=['月亮','北斗七星','土星'];
+    const skyNotes=['月亮的亮面反射着太阳光。','七颗星排成了一把勺子。','土星的光环里有许许多多冰粒。'];
+    const ray=new T.Raycaster(),pointer=new T.Vector2();
+    let path=[],destination=null,travelled=0,tap=null,detail='',action=null;
+    function walkTo(x,z,task=null){
+      if(!special||action)return;
+      path=special.nav.route(guest.position.x-roomsX,guest.position.z+4.12,x,z);
+      destination=task;
+      dialog.dataset.walking=String(path.length>0);
+      if(!path.length)reached();
+    }
+    function interact(choice){
+      if(!special||action||destination)return;
+      const [x,z]=special.feature;
+      if(style==='mint'){
+        const wet=options.care().flowers||0;
+        const side=choice??(wet&1?2:1);
+        if(wet&(1<<(side-1))){
+          detail=wet===3?'今天都浇好啦。明天再来看看！':'这边的土还湿着，看看另一边。';
+          paint();return;
+        }
+        walkTo(x,z,{kind:'flowers',side});
+      }else if(style==='sky')walkTo(x,z,{kind:'stars',index:choice??(plays.sky+1)%3});
+      else walkTo(x,z,{kind:'timepiece'});
+    }
+    function reached(){
+      dialog.dataset.walking='false';
+      const task=destination;destination=null;
+      if(!task)return;
+      const result=options.doTask(task.kind,task.side);
+      if(!result?.ok){detail=result?.message||'先照顾好自己吧。';paint();return;}
+      const [x,z,u,v]=special.feature;
+      guest.rotation.y=Math.atan2(u-x,v-z);
+      started=clock;action=task;dialog.dataset.action=task.kind;
+      detail=result.message;
+      if(task.kind==='flowers'){
+        special.act(clock,task.side);
+        guest.rotation.y=task.side===1?-2.066:2.066;
+      }else if(task.kind==='stars'){
+        plays.sky=task.index;special.act(clock,task.index);
+        detail='看见了'+sights[plays.sky]+'！'+skyNotes[plays.sky];
+      }else if(task.kind==='timepiece'){
+        special.act(clock);plays.peach++;
+        detail='钟面 '+((9+plays.peach)%12+1)+':10  ·  分针一圈，时针走一格。';
+      }else guest.rotation.y=Math.PI;
+      paint();
+    }
+    function moveGuest(dt){
+      let left=dt*2.78;
+      while(path.length&&left>0){
+        const [x,z]=path[0],p=guest.position,dx=x+roomsX-p.x,dz=z-4.12-p.z;
+        const d=Math.hypot(dx,dz),step=Math.min(left,d);
+        if(d>.0001){
+          const a=Math.atan2(dx,dz)-guest.rotation.y;
+          guest.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*19);
+          p.x+=dx/d*step;p.z+=dz/d*step;travelled+=step;left-=step;
+        }
+        if(d<=step+.0001){path.shift();if(!path.length)reached();}
+      }
+      const phase=(clock-started)/(action?.kind==='flowers'?2.22:1.65);
+      if(action&&phase>=1){action=null;delete dialog.dataset.action;paint();}
+      const clip=action?({flowers:'Water',seed:'Sow',timepiece:'Stir',stars:'Curious'})[action.kind]:path.length?'Walk':'Idle';
+      player?.sample(clip,action?phase:path.length?travelled/1.52%1:clock/3%1,clock/3%1);
+    }
+    function roomTap(x,y){
+      if(!special||action)return;
+      const r=canvas.getBoundingClientRect();
+      pointer.set((x-r.left)*2/r.width-1,1-(y-r.top)*2/r.height);
+      ray.setFromCamera(pointer,camera);
+      const hit=ray.intersectObject(special.root,true).find(h=>h.object.visible&&h.object.parent.visible);
+      if(!hit)return;
+      const pos=special.root.worldToLocal(hit.point),u=pos.x,v=pos.z;
+      if(style==='mint'){
+        if(v< -1.85&&u<-.52&&pos.y>.43)return walkTo(-1.12,-1.51,{kind:'seed'});
+        if(pos.y>.28&&v> -1.23&&v<3.29){
+          if(v>1.08&&v<2.31&&u>.35&&u<1.68)return interact();
+          if(Math.abs(u)>.85)return interact(u<0?1:2);
+        }
+      }else if(style==='peach'&&pos.y>.31&&v<1.17)return interact();
+      else if(style==='sky'){
+        if(v< -2.26&&pos.y>1.09)return interact(u< -1.77?0:u>1.46?2:1);
+        if(Math.hypot(u,v)<1.7&&pos.y>.16)return interact();
+      }
+      if(special.nav.floor(u,v))walkTo(u,v);
+    }
     let lastW=0,lastH=0,previous,roomPoints=[];
     const touches=new Map(),cuts={},sides={};
     const stairCut=new T.Plane(new T.Vector3(0,1,0),0);
@@ -74,7 +159,10 @@
           rooms.push([specialNames[style],roomsX+door.x*(real?.91:1),-4.12+door.z*(real?1.15:1)]);
         }
         if(options.inside){
-          special=data;started=-20;
+          special=data;started=-20;action=destination=null;path=[];detail='';
+          data.nav??=window.makePlanNavigation(data);
+          if(data.hydrate)data.hydrate(options.care().flowers||0);
+          dialog.dataset.walking='false';delete dialog.dataset.action;
           if(!guest){
             guest=new T.Group();
             window.XiaomanCharacter.load().then(m=>{
@@ -82,7 +170,7 @@
               guest.add(m.scene);m.scene.traverse(o=>{if(o.isMesh)o.castShadow=true;});
             });
           }
-          const [x,z,u,v]=data.feature;
+          const [x,z]=data.nav.locate(...data.spawn),[,,u,v]=data.feature;
           guest.position.set(roomsX+x,floorY[level]+.065,-4.12+z);
           guest.rotation.y=Math.atan2(u-x,v-z);model.add(guest);
         }
@@ -111,13 +199,23 @@
       control('reset').textContent=room?'整层':'复位';
       $('.tour-title').textContent=styles[style]+' · '+(special?specialNames[style]:floor.title+(room?' · '+room[0]:level?'':' · '+features[style]));
       dialog.dataset.inside=String(!!special);
+      control('close').textContent=special?'回到三楼':'返回游戏';
       if(special){
-        const n=plays[style];
-        $('footer p').textContent=style==='sky'?'正在看'+['月亮','北斗七星','土星'][n%3]:style==='peach'?'钟面时间　'+((9+n)%12+1)+':10':'给两边的花苗浇水，看看花开了几种颜色。';
+        const wet=options.care().flowers||0;
+        dialog.dataset.watered=String(wet);
+        $('footer p').textContent=detail||(style==='sky'?'点天空中的月亮、北斗七星或土星。':style==='peach'?'钟面 '+((9+plays.peach)%12+1)+':10　点手轮，看看指针怎么走。':'点育苗桌播种，点水壶或两侧的花苗浇水。');
       }else $('footer p').textContent=options.owned(style)?'已拥有 · 搬回这栋房子免费':'售价 '+Household.prices[style]+' 元劳动零钱，买下后从布置箱取出你的家具。';
       $('.tour-tip').textContent=room?'点「整层」返回，或拖动换个方向看':level?'拖动旋转 · 点房间看近景':'拖动旋转 · 选择楼层看里面';
       control('enter').textContent=special?tasks[style]:style===options.chosen?'进入'+levels[level||1].title:options.owned(style)?'搬回这栋':'去买房';
-      if(special)$('.tour-tip').textContent='拖动旋转 · 点右下角和小满一起试试';
+      control('enter').disabled=!!action;
+      if(special){
+        $('.tour-tip').textContent='点地面走动 · 点实物试试 · 拖动旋转';
+        if(style==='mint'){
+          const wet=options.care().flowers||0;
+          control('enter').textContent=wet===3?'照顾好啦':wet===1?'浇右边':wet===2?'浇左边':'给花浇水';
+        }
+        if(style==='sky')control('enter').textContent='看'+sights[(plays.sky+1)%3];
+      }
       dirty=true;
     }
     function frame(now=performance.now()){
@@ -126,11 +224,7 @@
         const dt=Math.min(.1,Math.max(0,now-lastTime)/1000);lastTime=now;clock+=dt;
         for(const animate of special.frames)animate(clock,dt);
         dirty=true;
-        const phase=clock-started;
-        const [x,z,u,v]=special.feature;
-        guest.rotation.y=style==='mint'&&phase<4.3?Math.PI/2+.495+2.15*clamp((phase-1.8)*1.6,0,1):Math.atan2(u-x,v-z);
-        const t=phase/(style==='mint'?4.3:1.7);
-        player?.sample(t<1?({mint:'Water',peach:'Stir',sky:'Curious'})[style]:'Idle',t<1?t:clock/3%1,clock/3%1);
+        moveGuest(dt);
       }
       const w=canvas.clientWidth,h=canvas.clientHeight;
       // A floor description can wrap on a phone. Resize the drawing buffer
@@ -188,7 +282,11 @@
       else if(cmd==='plus'||cmd==='minus')scale(cmd==='plus'?1.24:1/1.24);
       else if(cmd==='close'){close();return;}
       else if(cmd==='enter'){
-        if(special){started=clock;special.act(clock);plays[style]++;paint();return;}
+        if(special){
+          if(style==='mint'&&options.care().flowers===3)close();
+          else interact();
+          return;
+        }
         const session=options;
         close();
         const problem=session.enter(style,level||1);
@@ -208,11 +306,13 @@
     }
     stage.addEventListener('pointerdown',e=>{
       if(e.target!==canvas||e.button!==0)return;
+      tap=special&&!touches.size?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
       canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=gesture();
     });
     stage.addEventListener('pointermove',e=>{
       if(!touches.has(e.pointerId))return;
+      if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
       const now=gesture();
       if(now.d!==undefined){
@@ -225,7 +325,8 @@
       previous=now;
     });
     for(const event of ['lostpointercapture','pointerup','pointercancel'])stage.addEventListener(event,e=>{
-      touches.delete(e.pointerId);previous=gesture();
+      if(event==='pointerup'&&tap?.id===e.pointerId)roomTap(e.clientX,e.clientY);
+      tap=null;touches.delete(e.pointerId);previous=gesture();
     });
     stage.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-.0014*e.deltaY));},{passive:false});
     function open(data){
@@ -236,7 +337,7 @@
     }
     function close(){
       if(!options)return;
-      touches.clear();options=null;
+      touches.clear();action=tap=destination=null;path=[];options=null;
       placeholder.replaceWith(canvas);canvas.hidden=wasHidden;
       dialog.close();model.clear();pins.replaceChildren();
       for(const key in cuts)delete cuts[key];

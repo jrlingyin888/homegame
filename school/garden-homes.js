@@ -39,44 +39,53 @@
         oval(p,xx,y-.14,z+.77,w/n*.51,.16,.059,tint,true);
       }
     }
-    // Cut out the bottom of the door and its backing so a cat can actually
-    // pass under the little arched lintel when the exterior is visible.
+    const entrancePlan=HomeLayout.entry,doorways=[];
+    // The double doors are separate baked pivots. The central pet opening
+    // remains clear when they are closed. The cutaway uses the same sill.
     function splitBase(p,y,z,w,h,d,c){
-      const side=(w-1.012)/2;
-      for(const sign of [-1,1])box(p,sign*(.506+side/2),y,z,side,h,d,c);
-      if(y+h/2>1.234)box(p,0,(y+h/2+1.234)/2,z,1.012,y+h/2-1.234,d,c);
+      const half=entrancePlan.half,side=w/2-half;
+      for(const sign of [-1,1])box(p,sign*(half+side/2),y,z,side,h,d,c);
+      if(y+h/2>2.72)box(p,0,(y+h/2+2.72)/2,z,w-side*2,y+h/2-2.72,d,c);
     }
-    function entrance(p,z,col,pets){
+    function entrance(p,z,col,pets,moving=false){
       const entry=group(p,0,0,z);
-      for(const [r,d,c] of [[1.04,.03,white],[.89,.12,oak],[.817,.166,col]]){
-        cyl(entry,0,1.94,d,r,r,.114,c,32).rotation.x=pi/2;
-        if(pets)splitBase(entry,1.117,d,r*2,1.67,.114,c);
-        else box(entry,0,1.117,d,r*2,1.67,.114,c);
-      }
-      for(let i=-3;i<=3;i++){
-        const above=pets&&Math.abs(i)<3;
-        box(entry,.216*i,above?1.572:1.115,.237,.191,above?.619:1.54,.062,col,.021);
-      }
+      const half=pets?entrancePlan.half:.87;
       if(pets){
-        box(entry,0,.809,-1.403,1.019,1.028,.11,'#392c30');
-        box(entry,0,1.239,.306,1.103,.103,.141,cream,.02);
-        for(const sign of [-1,1]){
-          box(entry,sign*.521,.762,.302,.086,.92,.148,cream,.022);
-          box(entry,sign*.348,1.343,.302,.139,.196,.089,cream,.019).rotation.z=-sign*.34;
+        box(entry,0,1.52,-1.53,half*2,2.44,.07,'#594131');
+        box(entry,0,.251,-.65,half*2,.165,1.83,oak);
+      }
+      box(entry,0,2.738,.145,half*2+.29,.185,.318,white,.041);
+      box(entry,0,2.853,.15,half*2+.43,.085,.37,col,.036);
+      const hinges=[];
+      for(const sign of [-1,1]){
+        box(entry,sign*(half+.035),1.526,.108,.156,2.445,.275,cream,.031);
+        box(entry,sign*(half+.047),.516,.128,.209,.474,.314,white,.024);
+        const wing=moving?piece(p,sign*half,0,z+.118):group(entry,sign*half,0,.118);
+        hinges.push(wing);
+        const w=half-.011,center=-sign*w/2;
+        box(wing,center,1.914,0,w,1.474,.134,col,.025);
+        box(wing,center,1.994,.078,w-.23,.962,.063,cream,.035);
+        box(wing,center,1.997,.121,w-.337,.846,.034,glass,.019);
+        box(wing,center,1.996,.152,.044,.864,.03,cream);
+        box(wing,center,1.997,.153,w-.336,.048,.03,cream);
+        const panel=pets?w-.482:w;
+        box(wing,-sign*panel/2,.762,0,panel,.886,.134,col);
+        box(wing,-sign*panel/2,.749,.078,panel-.154,.635,.059,oak,.04);
+        box(wing,-sign*panel/2,.749,.117,panel-.24,.548,.036,col,.021);
+        if(pets){
+          box(wing,-sign*(w-.235),1.189,.091,.482,.102,.086,cream,.015);
+          box(wing,-sign*(w-.49),.755,.091,.083,.921,.09,cream,.012);
+          box(wing,-sign*(w-.35),1.292,.088,.142,.197,.091,cream,.02).rotation.z=-sign*.314;
         }
+        oval(wing,-sign*(w-.174),1.392,.187,.077,.077,.082,gold);
+        const x=sign*(half+.236);
+        box(entry,x,2.323,.162,.12,.108,.384,oak);
+        cyl(entry,x,2.151,.32,.126,.133,.306,'#ffdc88',8);
+        cyl(entry,x,2.347,.32,.063,.195,.131,col,8);
+        cyl(entry,x,1.965,.32,.141,.092,.082,col,8);
       }
-      for(const [r,d,c] of [[.438,.255,cream],[.362,.286,glass]])
-        cyl(entry,0,2.04,d,r,r,.05,c,24).rotation.x=pi/2;
-      for(const a of [0,pi/2])box(entry,0,2.04,.32,.045,.72,.029,cream).rotation.z=a;
-      box(entry,0,1.31,.288,.55,.101,.047,gold,.016);
-      oval(entry,.59,1.05,.316,.099,.099,.091,gold);
-      for(let i=0;i<2;i++)box(entry,0,.16+.099*i,.69-.21*i,2.48-.24*i,.135,1.46-.46*i,i?C.honey:C.stone,.051);
-      for(const x of [-1.271,1.271]){
-        box(entry,x,2.34,.162,.12,.108,.384,oak);
-        cyl(entry,x,2.208,.32,.131,.135,.285,'#ffd978',8);
-        cyl(entry,x,2.398,.32,.063,.208,.128,col,8);
-        cyl(entry,x,2.046,.32,.151,.092,.089,col,8);
-      }
+      if(moving)doorways.push(hinges);
+      for(let i=0;i<2;i++)box(entry,0,.166+.091*i,.608-.183*i,half*2+.38-.21*i,.135,1.157-.407*i,i?C.honey:C.stone,.051);
     }
     function chimney(p,x,z,y){
       box(p,x,y,z,.83,2.48,.77,'#c36c57',.048);
@@ -113,7 +122,7 @@
         panes(rear,x,1.81,0,dark);
         if(upper)panes(rear,x,4.603,0,dark);
       }
-      entrance(p,z,dark,pets);
+      entrance(p,z,dark,pets,pets&&upper);
     }
     function balcony(p,x,y,z,w,col){
       box(p,x,y,z+.53,w,.191,1.28,C.honey,.038);
@@ -222,7 +231,7 @@
       for(const i of [-1,1])box(bay,i*1.314,1.547,z,.109,2.82,.126,col);
       flowerBox(bay,0,3.238,z-.124,2.434);
     }
-    const outside=piece(world,-6.344,0,-4.056,'frontDoor');
+    const outside=piece(world,entrancePlan.x,0,entrancePlan.z-6.77,'frontDoor');
     // The cutaway keeps the lower facade in place when seen from above.
     const foundation=piece(world,-6.344,0,-4.056);
     walls(foundation,11.34,13.54,3.02,palettes.mint,false);
@@ -280,43 +289,61 @@
       potPlant(room,3.38*s,low,3.157,1.19,rose);
       block(3.38*s,3.157,.527,.527);
     }
-    box(room,-2.391,.57,-1.892,2.546,.49,2.894,C.oak,.07);
-    box(room,-2.391,.89,-1.892,2.533,.268,2.906,cream,.104);
-    box(room,-2.391,1.053,-1.486,2.557,.192,2.151,'#e8927e',.081);
-    for(const x of [-2.986,-1.836])box(room,x,1.104,-2.919,.987,.221,.613,white,.102);
-    for(let i=0;i<5;i++)flower(room,-3.348+i*.481,1.151,-2.097,.125,cream);
+    const familyBed=piece(room,0,0,0,'parentsBed');
+    box(familyBed,-2.391,.57,-1.892,2.546,.49,2.894,C.oak,.07);
+    box(familyBed,-2.391,.89,-1.892,2.533,.268,2.906,cream,.104);
+    box(familyBed,-2.391,1.053,-1.486,2.557,.192,2.151,'#e8927e',.081);
+    for(const x of [-2.986,-1.836])box(familyBed,x,1.104,-2.919,.987,.221,.613,white,.102);
+    for(let i=0;i<5;i++)flower(familyBed,-3.348+i*.481,1.151,-2.097,.125,cream);
     block(-2.391,-1.892,2.555,2.91);
-    box(room,2.019,.815,-2.968,3.457,.957,1.082,sage,.068);
-    box(room,2.019,1.313,-2.968,3.498,.121,1.138,cream,.023);
+    const familyCounter=piece(room,0,0,0,'parentsSink');
+    box(familyCounter,2.019,.815,-2.968,3.457,.957,1.082,sage,.068);
+    box(familyCounter,2.019,1.313,-2.968,3.498,.121,1.138,cream,.023);
     for(let i=0;i<4;i++){
       const x=.783+.83*i;
-      box(room,x,.816,-2.415,.751,.759,.063,'#a3cdb2',.03);
-      oval(room,x,1.06,-2.363,.058,.058,.055,gold,true);
+      box(familyCounter,x,.816,-2.415,.751,.759,.063,'#a3cdb2',.03);
+      oval(familyCounter,x,1.06,-2.363,.058,.058,.055,gold,true);
     }
-    potPlant(room,3.254,1.38,-2.953,.806,rose);
-    cyl(room,1.194,1.523,-2.969,.351,.306,.325,rose);
-    cyl(room,1.194,1.714,-2.969,.296,.364,.077,cream);
-    oval(room,1.194,1.798,-2.969,.094,.073,.094,C.oak,true);
+    potPlant(familyCounter,3.254,1.38,-2.953,.806,rose);
+    cyl(familyCounter,1.194,1.523,-2.969,.351,.306,.325,rose);
+    cyl(familyCounter,1.194,1.714,-2.969,.296,.364,.077,cream);
+    oval(familyCounter,1.194,1.798,-2.969,.094,.073,.094,C.oak,true);
     block(2.019,-2.968,3.498,1.138);
     rug(room,0,low+.006,1.87,4.957,2.687,'#d08c54',cream);
-    box(room,-2.011,.633,2.29,2.483,.592,.939,sage,.142);
-    box(room,-2.011,1.031,1.846,2.505,.843,.281,sage,.124);
+    const familySofa=piece(room,0,0,0,'parentsSeat');
+    box(familySofa,-2.011,.633,2.29,2.483,.592,.939,sage,.142);
+    box(familySofa,-2.011,1.031,1.846,2.505,.843,.281,sage,.124);
     for(const x of [-2.566,-1.448]){
-      box(room,x,.93,2.312,1.053,.217,.722,'#add6bd',.091);
-      box(room,x,1.191,2.134,.579,.476,.224,cream,.068).rotation.z=.193;
+      box(familySofa,x,.93,2.312,1.053,.217,.722,'#add6bd',.091);
+      box(familySofa,x,1.191,2.134,.579,.476,.224,cream,.068).rotation.z=.193;
     }
     block(-2.011,2.277,2.49,1.08);
-    cyl(room,1.863,.633,1.895,.113,.292,.59,C.oak);
-    cyl(room,1.863,.962,1.895,.841,.841,.118,C.honey,24);
-    for(const x of [1.537,2.117])cyl(room,x,1.131,1.863,.127,.091,.216,white);
+    const familyTable=piece(room,0,0,0,'parentsTable');
+    cyl(familyTable,1.863,.633,1.895,.113,.292,.59,C.oak);
+    cyl(familyTable,1.863,.962,1.895,.841,.841,.118,C.honey,24);
+    for(const x of [1.537,2.117])cyl(familyTable,x,1.131,1.863,.127,.091,.216,white);
     block(1.863,1.895,1.498,1.498);
+    for(const sign of [-1,1])block(sign*2.485,3.713,3.154,.094);
+    // A wash bowl and tap distinguish the kitchen sink from the tea table.
+    cyl(familyCounter,2.305,1.407,-2.814,.459,.42,.103,white,24);
+    cyl(familyCounter,2.305,1.463,-2.814,.369,.368,.023,glass,24);
+    twig(familyCounter,[2.305,1.34,-3.316],[2.305,1.93,-3.316],.039,.04,gold);
+    twig(familyCounter,[2.305,1.93,-3.316],[2.305,1.93,-2.965],.04,.04,gold);
     const residents=piece(world);
     const mom=relative(residents,true,px-1.26,low,pz+.575,.416);
     const dad=relative(residents,false,px+1.625,low,pz-.653,-.41);
 
     const spots={
-      frontDoor:{stand:[-6.24,1.96],anchor:[-6.34,1.71,2.98],yaw:pi},
-      gardenEntry:{stand:[-6.25,4.92],anchor:[-6.25,.34,4.92],yaw:pi},
+      parentsBed:{floor:1,stand:[px-2.4,pz+.095],anchor:[px-2.391,1.12,pz-1.89],yaw:0,
+        bed:{x:px-2.391,y:1.153,z:pz-1.892,yaw:0}},
+      parentsSeat:{floor:1,stand:[px-2.011,pz+1.225],anchor:[px-2.011,1.02,pz+2.29],yaw:0,
+        seat:{x:px-2.011,y:1.035,z:pz+2.52,yaw:0}},
+      parentsTable:{floor:1,stand:[px+.675,pz+1.89],anchor:[px+1.86,1.09,pz+1.89],yaw:pi/2,
+        thing:{kind:'tea',node:familyTable}},
+      parentsSink:{floor:1,stand:[px+2.305,pz-1.938],anchor:[px+2.305,1.43,pz-2.814],yaw:pi,
+        thing:{kind:'sink',node:familyCounter,x:px+2.305,y:1.458,z:pz-2.814,yaw:0}},
+      frontDoor:{stand:[entrancePlan.x,1.90],anchor:[-6.34,1.71,2.98],yaw:pi},
+      gardenEntry:{stand:[entrancePlan.x,4.92],anchor:[entrancePlan.x,.34,4.92],yaw:pi},
       parentsDoor:{stand:[px,pz+2.707],anchor:[px,1.83,pz+3.957],yaw:pi},
       parentsGarden:{stand:[px,2.193],anchor:[px,.29,2.193],yaw:pi},
       mom:{floor:1,stand:[px-.43,pz+1.298],yaw:-2.286,anchor:[px-1.26,low+1.58,pz+.575]},
@@ -328,19 +355,29 @@
     function path(x,z,dx,dz,n,w,d){
       for(let i=0;i<n;i++)box(garden,x+i*dx,.108,z+i*dz,w,.058,d,i%3?'#f3d7ac':'#edc898',.027);
     }
-    path(-6.315,3.956,0,.481,15,1.467,.439);
+    const pathX=entrancePlan.x;
+    path(pathX,4.01,0,.481,15,2.249,.44);
+    // The same two steps remain when the facade lifts.
+    const landing=piece(world);
+    for(let j=0;j<2;j++)box(landing,pathX,.166+j*.091,3.53-j*.517,2.74-j*.21,.135,.59,j?C.honey:C.stone,.036);
+    for(const s of [-1,1]){
+      box(landing,pathX+s*1.176,.421,3.183,.134,.244,1.163,cream,.027);
+      box(landing,pathX+s*1.176,.57,3.183,.158,.076,1.211,oak,.026);
+    }
     // Two low ribbons of blooms leave both the path and the games accessible.
     for(const s of [-1,1]){
-      const x=-6.315+s*1.019;
+      const x=pathX+s*1.432;
       for(let i=0;i<13;i++){
         const z=6.078+i*.321;
         oval(garden,x,.192,z,.256,.16,.226,i%2?sage:leaf,true);
         flower(garden,x,.343,z,.167,[cream,rose,'#c9a4d4',gold][i%4]);
       }
+      ground.push([pathX+s*2.421,4.442,1.818,.536,.064]);
+      ground.push([x,8.064,.43,4.18,.052]);
       for(let i=0;i<4;i++){
-        const x=-6.315+s*(1.58+.415*i);
-        oval(garden,x,.275,4.155,.324,.328,.393,leaf,true);
-        flower(garden,x,.571,4.203,.185,i%2?cream:rose);
+        const x=pathX+s*(1.8+.415*i);
+        oval(garden,x,.275,4.442,.324,.328,.288,leaf,true);
+        flower(garden,x,.571,4.478,.185,i%2?cream:rose);
       }
     }
     path(px,1.093,0,.539,6,1.643,.493);
@@ -361,7 +398,7 @@
       border(px+2.668*s,1.977,2.825);
       border(-6.31+4.36*s,4.942,1.793);
       potPlant(garden,px+1.532*s,.121,.187,.887,rose);
-      for(const x of [px+s*1.192,-6.313+s*1.169]){
+      for(const x of [px+s*1.192,pathX+s*1.443]){
         const z=x<-15?2.111:5.642;
         box(garden,x,.693,z,.213,1.17,.214,white,.035);
         box(garden,x,1.253,z,.309,.096,.31,sage,.018);
@@ -436,6 +473,7 @@
         return true;
       },
       reveal(open,visiting,front,level){
+        landing.visible=open&&level===1;
         foundation.visible=level>1;supports.visible=level===3;
         const changed=outside.visible===open||cottage.visible===visiting||back.visible!==front;
         outside.visible=!open;cottage.visible=!visiting;
@@ -443,6 +481,12 @@
         return changed;
       },
       animate(t,level,player,target,walkable){
+        if(level===1){
+          const near=player.z>1.8&&Math.abs(player.x-entrancePlan.x)<1.5;
+          const f=near?Math.max(0,Math.min(1,(5.14-player.z)/1.46)):0;
+          const turn=f*f*(3-2*f)*1.476;
+          for(const [left,right] of doorways){left.rotation.y=turn;right.rotation.y=-turn;}
+        }
         if(level===1&&residents.visible){mother(t,player,target,walkable);father(t,player,target,walkable);}
       }
     };

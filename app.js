@@ -482,7 +482,7 @@
       if(Number.isFinite(z))areaDisplay(bazaar&&x<-18.2?'parents':z < -12.4?'market':x>29?'school':x>10?(z>1?'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
       return;
     }
-    if(bazaar&&['mom','dad','parentsDoor'].includes(id))return areaDisplay('parents');
+    if(bazaar&&['mom','dad','parentsDoor','parentsBed','parentsSeat','parentsTable','parentsSink'].includes(id))return areaDisplay('parents');
     if(/^bed\d+$/.test(id)||id==='can')return areaDisplay('fields');
     if(['market','poultry','produce','coop','pasture'].includes(id))return areaDisplay('coop');
     if(id?.endsWith('Depot'))return areaDisplay(id==='marketDepot'?'market':'yard');
@@ -945,7 +945,7 @@
     if(scene||graphicsFailed)return;
     try{scene=window.makeYard(byId('yard'),id=>{
       if(prefs.picture||graphicsFailed)return;
-      if(!prefs.assisted||id==='homeBin'||id==='secretRoom'||id?.endsWith('Depot')){world.arrive(id);track(id);return;}
+      if(!prefs.assisted||scene?.homeItem?.(id)||id==='homeBin'||id==='secretRoom'||id?.endsWith('Depot')){world.arrive(id);track(id);return;}
       const dest=assistPlace(id);
       if(dest!==place)move(dest,true);
     },{school,onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);if(school)scene.goDistrict('homeEntry');}
@@ -973,6 +973,8 @@
     const chosen=Household.key(state.life.estate);
     world.dismiss();
     scene?.tourHome({
+      doTask:(task,side)=>perform('houseTask:'+task+(side?':'+side:'')),
+      care:()=>state.life.homeCare||{},
       style:style||(chosen==='start'?'mint':chosen),chosen,level,inside,
       owned:id=>Household.has(TownGoods.read(state),id),
       enter(id,floor){

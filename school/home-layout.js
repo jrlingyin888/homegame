@@ -52,7 +52,41 @@
     if(x<l||x>r||z<b||z>f)return false;
     return !stairs[floor].some(([a,b,c,d])=>x>a&&x<c&&z>b&&z<d);
   }
-  const api={layout,originals,rooms,roomOf,within,styles,stairs,gallery};
+  // World coordinates. Facade, steps, cutaway, editor and both walking
+  // graphs use the same opening even when a floor has a recessed porch.
+  const entry={x:-6.344,z:2.714,half:1.18,edge:{start:2.6,mint:1.0325,peach:-.2601,sky:.147}};
+  function perimeter(key){
+    const {x,z,half,edge}=entry,left=-12.01,right=-.674,back=-10.826;
+    const p=.18,lo=x-half+p,hi=x+half-p;
+    const rectangles=[
+      [left-p,back-p,right+p,back+p],[left-p,back,left+p,z+p],[right-p,back,right+p,z+p],
+      [left-p,z-p,lo,z+p],[hi,z-p,right+p,z+p],
+      // Keep people off the sides of the stairs as well as the planters.
+      [lo-.24,z,lo,3.82],[hi,z,hi+.24,3.82]
+    ];
+    if(key!=='start'){
+      // The tower lounge projects into the garden. Its inside must stay
+      // usable, but the space outside its curved railing isn't a passage.
+      const front=edge[key];
+      const rightBay={mint:1.55,peach:front,sky:1.79};
+      rectangles.push([hi,rightBay[key],right,z]);
+      if(key==='sky')rectangles.push([hi,front,-4.48,1.8]);
+      if(key==='peach'){
+        rectangles.push([-12.19,front,-11.46,z],[-7.51,front,lo,z],[-11.58,2.51,-7.45,4.63]);
+        for(let i=0;i<6;i++){
+          const u=Math.sqrt(2.23**2-(i*.38)**2)*.91;
+          const t=-.106+.437*i;
+          rectangles.push([left,t,-9.428-u,t+.44],[-9.428+u,t,lo,t+.44]);
+        }
+      }else rectangles.push([left,key==='mint'?1.55:front,lo,z]);
+      for(const sign of [-1,1]){
+        const a=sign===1?hi:lo-.18;
+        rectangles.push([a,front,a+.18,z]);
+      }
+    }
+    return rectangles;
+  }
+  const api={entry,perimeter,layout,originals,rooms,roomOf,within,styles,stairs,gallery};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.HomeLayout=api;
 })(globalThis);
 
@@ -60,6 +94,13 @@
 // A seat, its touch target and its collision box share one transform.
 (function(root){
   'use strict';
+  const kinds={
+    washstand:'sink',shelf:'read',books2:'read',books3:'read',bedShelf:'read',plantShelf:'plant',
+    nightstand:'drawer',cabinet:'drawer',cabinet3:'drawer',toyChest:'tidy',craftTable:'art',
+    player:'record',portrait:'photo',art1:'artwork',art2:'clock',rocket:'rocket',fern:'plant',
+    succulent:'plant',table1:'tea',table3:'tea'
+  };
+  const products={table:'tea',lamp:'lamp',plant:'plant',art:'artwork',little:'trinket'};
   root.homeNavigation=function({items,spots,floorY,floorBlocks,walkableOn,invalidated}){
     let baseCounts=floorBlocks.map(a=>a?.length),defaults=new Map(),dynamic=new Set();
     for(const id of [...items.keys(),'mom','dad','home','stairs','attic','frontDoor']){
@@ -77,6 +118,7 @@
       for(const id of dynamic)delete spots[id];
       dynamic.clear();
       for(const floor of [1,2,3])floorBlocks[floor].length=baseCounts[floor];
+      floorBlocks[1].push(...root.HomeLayout.perimeter(active?.key||'start'));
       if(fixed)for(const floor of [1,2,3])floorBlocks[floor].push(...fixed[floor]);
       for(const item of items.values()){
         const {node,pos,w,d,small,wall,flat,id}=item;
@@ -93,25 +135,36 @@
         if(id==='mom'||id==='dad'||active&&['stairs','attic','frontDoor'].includes(id))continue;
         spots[id]={...spot,stand:nearby(spot.stand,spot.floor||1)};
       }
-      for(const item of items.values()){
+      for(const item of [...items.values(),...(active?.fixtures||[])]){
         const {id,seat,bed,doll,node,pos,origin,w,d}=item,base=defaults.get(id);
-        if(!node.visible||!(seat||bed||doll||base))continue;
+        const kind=item.kind||kinds[id]||products[item.product?.kind]||(item.flat?'rug':null);
+        if(!node.visible||!(seat||bed||doll||base||kind))continue;
         const {floor,x,z,yaw}=pos,y=pos.y+floorY[floor],sin=Math.sin(yaw),cos=Math.cos(yaw);
         const offset=(a,b)=>[x+cos*a+sin*b,z-sin*a+cos*b];
         const candidates=[];
+        if(item.flat)candidates.push([x,z]);
         if(!active&&base&&pos===origin&&!seat)candidates.push(base.stand);
         for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
           candidates.push(offset(a*(w/2+.35),b*(d/2+.35)));
         }
-        const choices=candidates.filter(p=>walkableOn(p,floor));
+        // Do not offer an outside point behind a bed or a shelf on an
+        // exterior wall. Sitting and lying must start inside the house.
+        const indoors=([u,v])=>floor!==1||(u> -11.86&&u<-.822&&v> -10.71&&v<2.51);
+        const choices=candidates.filter(p=>indoors(p)&&walkableOn(p,floor));
         const stand=choices.shift()||nearby([x,z],floor);
-        const spot={floor,stand,sides:choices,yaw,anchor:[x,y+(seat||bed||(doll?.44:1)),z]};
+        const height=item.height||seat||bed||item.top||(item.flat?.025:item.wall?.18:doll?.44:item.small?.28:1);
+        const spot={floor,stand,sides:choices,yaw,furniture:true,anchor:[x,y+height*.89,z]};
+        if(kind&&!seat)spot.thing={kind,node,name:item.name,x,z,y:y+height,yaw};
         if(!active&&base&&pos===origin&&!seat)spot.anchor=base.anchor;
         if(seat){
           const [u,v]=offset(0,item.front??.104);
           spot.seat={x:u,y:y+seat*(item.product?node.scale.x:1),z:v,yaw};
         }
-        if(bed)spot.bed={x,y:y+bed,z,yaw};
+        if(bed){
+          const angle=yaw+(item.bedYaw||0);
+          const shift=item.bedYaw ? .35 : 0;
+          spot.bed={x:x+shift*Math.sin(angle),y:y+bed,z:z+shift*Math.cos(angle),yaw:angle};
+        }
         if(doll)spot.doll=id;
         node.userData.place=id;
         spots[id]=spot;

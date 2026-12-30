@@ -90,7 +90,7 @@
         if(visible){
           if(frame(item)&&room===2)actions.push(btn('center','挂到中间','done'),btn('wall',closeUp?'看整层':'正看墙面'));
           else actions.push(btn('left','↶ 左转'),btn('right','右转 ↷'));
-          if(item.doll||item.seat)actions.push(btn('play',item.doll?'抱起来':'坐上去','done'));
+          if(item.doll||item.seat||item.bed)actions.push(btn('play',item.doll?'抱起来':item.bed?'躺下休息':'坐上去','done'));
           if(item.wall||item.small)actions.push(btn('up','升高'),btn('down','降低'));
         }else actions.push(btn('bring','搬到这里','done'));
         actions.push(item.product?btn('box','收回'):btn('origin','归位'));
@@ -139,7 +139,10 @@
       const c=Math.abs(Math.cos(p.yaw)),s=Math.abs(Math.sin(p.yaw));
       const dx=(item.w*c+item.d*s)*.49,dz=(item.d*c+item.w*s)*.49;
       p.x=clamp(p.x,l+dx,r-dx);p.z=clamp(p.z,b+dz,f-dz);
-      for(const [a,n,c,s] of stairs[p.floor]){
+      const {x:door,edge}=root.HomeLayout.entry;
+      const passage=[door-.98,edge[draft.homeKey||'start']-1.15,door+.98,3];
+      const limits=p.floor===1&&!item.flat&&!item.wall?[...stairs[1],passage]:stairs[p.floor];
+      for(const [a,n,c,s] of limits){
         if(p.x+dx<=a||p.x-dx>=c||p.z+dz<=n||p.z-dz>=s)continue;
         // Slide to the nearest free edge, allowing both sides of a landing.
         const options=[[a-dx-.01,p.z],[c+dx+.01,p.z],[p.x,n-dz-.01],[p.x,s+dz+.01]]
