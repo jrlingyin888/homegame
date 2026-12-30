@@ -84,7 +84,7 @@
         detail='看见了'+sights[plays.sky]+'！'+skyNotes[plays.sky];
       }else if(task.kind==='timepiece'){
         special.act(clock);plays.peach++;
-        detail='钟面 '+((9+plays.peach)%12+1)+':10  ·  分针一圈，时针走一格。';
+        detail='练习钟 '+((9+plays.peach)%12+1)+':10  ·  分针一圈，时针走一格。';
       }else guest.rotation.y=Math.PI;
       paint();
     }
@@ -203,7 +203,7 @@
       if(special){
         const wet=options.care().flowers||0;
         dialog.dataset.watered=String(wet);
-        $('footer p').textContent=detail||(style==='sky'?'点天空中的月亮、北斗七星或土星。':style==='peach'?'钟面 '+((9+plays.peach)%12+1)+':10　点手轮，看看指针怎么走。':'点育苗桌播种，点水壶或两侧的花苗浇水。');
+        $('footer p').textContent=detail||(style==='sky'?'点天空中的月亮、北斗七星或土星。':style==='peach'?'练习钟 '+((9+plays.peach)%12+1)+':10　点手轮，看看指针怎么走。':'点育苗桌播种，点水壶或两侧的花苗浇水。');
       }else $('footer p').textContent=options.owned(style)?'已拥有 · 搬回这栋房子免费':'售价 '+Household.prices[style]+' 元劳动零钱，买下后从布置箱取出你的家具。';
       $('.tour-tip').textContent=room?'点「整层」返回，或拖动换个方向看':level?'拖动旋转 · 点房间看近景':'拖动旋转 · 选择楼层看里面';
       control('enter').textContent=special?tasks[style]:style===options.chosen?'进入'+levels[level||1].title:options.owned(style)?'搬回这栋':'去买房';

@@ -202,7 +202,13 @@
     roof(turret,2.94,2.44,8.73,tile,clay);
     for(const [z,r,c] of [[3.86,1,C.honey],[3.97,.86,cream]])cyl(roofTop,0,7.6,z,r,r,.135,c,32).rotation.x=pi/2;
     for(let i=0;i<12;i++)bead(roofTop,.71*Math.sin(i*pi/6),7.6+.71*Math.cos(i*pi/6),4.07,.046,.046,.04,C.edge);
-    for(const [x,y] of [[-.42,.23],[.32,.49]])twig(roofTop,[0,7.6,4.1],[x,7.6+y,4.1],.048,.048,C.darkWood);
+    if(window.townClimate){
+      for(const [period,len] of [[720,0.43],[60,0.63]] ){
+        const hand=piece(roofTop,0,7.6,4.1+(period===60?.018:0));
+        hand.userData.townHand=period;
+        twig(hand,[0,0,0],[0,len,0],0.060200000000000004,0.030529999999999998,period===60?'#c24029':'#125a5b');
+      }
+    }else for(const [x,y] of [[-.42,.23],[.32,.49]])twig(roofTop,[0,7.6,4.1],[x,7.6+y,4.1],.048,.048,C.darkWood);
     cyl(roofTop,0,9.89,2.84,.045,.052,1.77,C.oak);
     for(let i=-4;i<=4;i++){const w=1+.075*Math.abs(i);box(roofTop,w/2,10.28+.086*i,2.84,w,.098,.055,tile);}
     // Desks, schoolbags, drinking fountain, infirmary and the central stairs.

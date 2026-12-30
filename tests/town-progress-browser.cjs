@@ -17,6 +17,7 @@ const key='xiaoman.courtyard.2d.v1';
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(12000);
+  const townClock=await require('./town-clock.cjs')(page);
   await page.addInitScript(flat=>{
     if(flat){
       const get=HTMLCanvasElement.prototype.getContext;
@@ -48,7 +49,7 @@ const key='xiaoman.courtyard.2d.v1';
     await click('#interact [data-world-action="meal:plainRice"]');
     const pick=action=>click('#interact [data-v-action="'+action+'"]');
     await pick('cook:plainRice');
-    for(let i=0;i<3;i++){await pick('take');await pick('use');}
+    for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await pick('take');await pick('use');}
     await click('#interact [data-world-action="walk:table"]');await panel('table');
     assert.equal((await read()).life.portions.plainRice,2);
     assert.equal(await page.locator('[data-v-action="taste:porridge:1"]').count(),0);
@@ -131,6 +132,7 @@ const key='xiaoman.courtyard.2d.v1';
     const thirsty=JSON.parse(raw);
     Object.assign(thirsty.state.life,{minute:475,water:26,full:18,flask:1});
     await tool('settings');await upload(JSON.stringify(thirsty));await act('confirmImport');
+    await townClock.minutes(10);
     await page.waitForSelector('[data-need=water].need-low');
     assert.ok(await page.locator('[data-need=full].need-low').isVisible());
     assert.equal(await page.locator('dialog[open]').count(),0);
@@ -146,7 +148,8 @@ const key='xiaoman.courtyard.2d.v1';
     const soon=JSON.parse(raw);
     Object.assign(soon.state.life,{energy:25,minute:455});
     await tool('settings');await upload(JSON.stringify(soon));await act('confirmImport');
-    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).life.minute>=460,key);
+    await townClock.minutes(12);
+    assert.equal((await read()).life.minute,502);
     assert.ok((await read()).life.energy<25);
     assert.equal(await page.locator('dialog[open]').count(),0);
     await area('street');
@@ -174,7 +177,7 @@ const key='xiaoman.courtyard.2d.v1';
     assert.deepEqual((await read()).life.outings,completed);
     await page.reload();
     assert.deepEqual((await read()).life.outings,completed);
-    await tool('today');await shot('activities');
+    await click('#today-label');await shot('activities');
     assert.match(await page.locator('#book-body').innerText(),/✓ .*学校/);
     await click('#book [data-tool="close"]');
     for(const width of [320,390,820,840,1024,1090,1280]){

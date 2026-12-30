@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
   const DAY = 24 * 60 * 60 * 1000;
+  const rt=typeof module==='object'&&module.exports?require('./school/realtime.js'):root.TownTime;
   const growthNames = {
     tomato:['种子睡在土里','冒出两片嫩叶','开出小黄花','结出青番茄','番茄红了'],
     radish:['种子睡在土里','叶子舒展开','萝卜露出红肩膀'],
@@ -54,7 +55,7 @@
   }
   const clone = value=>JSON.parse(JSON.stringify(value));
   const has = (object,key)=>Object.hasOwn(object,key);
-  const rains = state=>state.day%4===3;
+  const rains = state=>state.time?state.time.kind==='rain':state.day%4===3;
   function ingredientSources(state,item) {
     return [state.stores.pantry,state.stores.fridge,state.bag].filter(source=>has(source,item));
   }
@@ -91,7 +92,11 @@
     life.morning(state,help,recipes,memory);
     journeys.morning(state);
   }
+  function live(input,now=Date.now(),config=rt.config){
+    return rt.advance(clone(input),now,config,{life,journeys,capacity,recipes,memory});
+  }
   function catchUp(input,now=Date.now()) {
+    if(input.time)return live(input,now);
     const elapsed=Math.floor((now-input.tick)/DAY);
     if (elapsed<1) return input;
     const state=clone(input);
@@ -103,7 +108,13 @@
   }
   function act(input,type,value,slot,now=Date.now()) {
     const no=message=>({state:input,ok:false,message});
-    const reason=life.blocked(input.life,type,value);
+    if(input.time){
+      input=live(input,now);
+      if(type==='rest')return no('小镇和家里的钟一起走，时间到了自然会天亮。');
+      if(input.time.asleep)return no('小满睡着了。明早再来吧。');
+      if(type==='prep'&&input.time.kitchen>input.time.now)return no('大人在看火，还要 '+rt.duration(input.time.kitchen-input.time.now)+'。');
+    }
+    const reason=input.time&&type==='pause'?'':life.blocked(input.life,type,value);
     if(reason)return no(reason);
     const state=clone(input);
     let message='';
@@ -262,6 +273,13 @@
       }
     }
     life.after(state,type,value,input,recipes);
+    if(state.time){
+      rt.after(state,type,value,input,capacity);
+      if(type==='adopt'&&value==='chick')message='雏鸡住进来啦，每过一天长大一点。';
+      if(type==='water')message='泥土湿润了。过一天就能看到新的变化。';
+      if(type==='feed')message='水和谷子添好了。过一天再来捡新蛋。';
+      if(type==='prep'&&state.time.kitchen)message='家人帮忙看火。还要 '+rt.duration(state.time.kitchen-state.time.now)+'，可以先去做别的事。';
+    }
     return {state,ok:true,message};
   }
   const number = value=>Number.isSafeInteger(value)&&value>=0;
@@ -278,7 +296,7 @@
         if(state.format!=='xiaoman-town'||state.version!==1)return null;
         state=state.state;
         if(!has(state,'journal'))state.journal=journeys.fresh();
-        if(!sameKeys(state,fresh()))return null;
+        if(!sameKeys(state,has(state,'time')?{...fresh(),time:null}:fresh()))return null;
       }
       if(!has(state,'journal'))state.journal=journeys.fresh();
       if(!journeys.valid(state.journal,state.day))return null;
@@ -302,7 +320,7 @@
       for(const [inv,items] of [[state.bag,life.names],[state.stores?.fridge,life.stores.fridge],[state.stores?.pantry,life.stores.pantry],[state.meals,life.recipes]]){
         if(inv)for(const k of Object.keys(items))if(!has(inv,k))inv[k]=0;
       }
-      if (state.version!==1 || ![6,7,8,9,10].includes(state.age) || !number(state.day) || state.day<1 || !number(state.tick) || !life.valid(state.life,recipes,state.day)
+      if (state.version!==1 || ![6,7,8,9,10].includes(state.age) || !number(state.day) || state.day<1 || !number(state.tick) || !life.valid(state.life,recipes,state.day,!!state.time)||!rt.valid(state)
         || ![state.coins,state.sold,state.eggs].every(number) || ![state.fed,state.finished,state.table].every(bool)
         || state.life.estate?.funds>state.coins+state.journal.bank
         || !sameKeys(state.bag,names)||!Object.values(state.bag).every(number)
@@ -342,7 +360,7 @@
     if(state)state.tick=now;
     return state;
   }
-  const api = {life,journeys,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available,mealReady,canCook};
+  const api = {life,live,journeys,phase,firstMorning,DAY,capacity,growthNames,seedItems,harvestCount,plotCount,prices,sale,names,recipes,farmNames,fresh,act,restore,exportSave,importSave,catchUp,rains,available,mealReady,canCook};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.YardRules=api;
 })(globalThis);

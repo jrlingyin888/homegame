@@ -46,7 +46,8 @@ window.makePlanBuilder=function(kit){
     O(g,x,h+.32,z,.12,.11,.12,red);
   }
   function dial(p,x,y,z,r,angle=0,animated=false){
-    const g=animated?piece(p,x,y,z):group(p,x,y,z);g.rotation.y=angle;
+    const live=!animated&&!!window.townClimate;
+    const g=animated||live?piece(p,x,y,z):group(p,x,y,z);g.rotation.y=angle;
     function disc(z,r,c){Y(g,0,0,z,r,r,.09,c,48).rotation.x=pi/2;}
     disc(0,r*1.12,dark);disc(.06,r*1.065,brass);disc(.12,r,white);
     ring(g,0,0,.17,r*.96,r*.02,brassDark,true);
@@ -65,11 +66,12 @@ window.makePlanBuilder=function(kit){
       face.position.z=.183;g.add(face);
     }
     function hand(length,thickness,c,z,rotation){
-      const m=animated?piece(g,0,0,z):group(g,0,0,z);m.rotation.z=rotation;
+      const m=animated||live?piece(g,0,0,z):group(g,0,0,z);m.rotation.z=rotation;
       B(m,0,length*r*.41,0,thickness*r,length*r,.042,c,.02);
       return m;
     }
     const hr=hand(.62,.08,ink,.215,pi/3),min=hand(.84,.048,terracotta,.26,-pi/3);
+    if(live){hr.userData.townHand=720;min.userData.townHand=60;}
     O(g,0,0,.31,r*.09,r*.09,.06,brass);
     return {hr,min};
   }

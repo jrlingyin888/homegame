@@ -1,0 +1,126 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const game=require('../rules.js'),rt=require('../school/realtime.js');
+const {DAY,MIN}=rt;
+const at=(day,h=9,m=0)=>new Date(2026,11,day,h,m).getTime();
+const now=at(29),live=(time=now)=>game.live(game.firstMorning(time),time);
+const play=(s,action,time=s.time.now)=>{
+  const [kind,value,i]=action.split(':');
+  const r=game.act(s,kind,value,i==null?undefined:Number(i),time);
+  assert.equal(r.ok,true,action+': '+r.message);
+  assert.ok(game.importSave(game.exportSave(r.state),time),'invalid '+action);
+  return r.state;
+};
+const steps=(s,items)=>items.split(' ').reduce((s,k)=>play(s,k),s);
+const weather=(kind,time=now,latitude=31)=>({city:{latitude},sample:{kind,at:time}});
+test('practice, actions and one minute of rest never jump over a night',()=>{
+  let s=live();s.life.energy=20;
+  s=steps(s,'wash greet:tux pause');
+  assert.equal(s.life.minute,540);
+  assert.equal(game.act(s,'rest',null,null,now).ok,false);
+  assert.equal(game.live(s,now+MIN-1).life.energy,20);
+  s=game.live(s,now+MIN);
+  assert.equal(s.life.energy,38);assert.equal(s.life.minute,541);
+  assert.ok(game.live(s,now+35*MIN).life.full<s.life.full);
+  assert.ok(game.live(s,now+180*MIN).life.full>=38);
+});
+test('bedtime, midnight, waking and clock rollback settle only one morning',()=>{
+  let s=live(at(28,20,59));
+  s=game.live(s,at(28,21));
+  assert.equal(s.time.asleep,true);
+  assert.equal(game.act(s,'collect',null,null,at(28,21)).ok,false);
+  s=game.live(s,at(29,0,1));assert.equal(s.day,1);
+  assert.ok(game.importSave(game.exportSave(s),s.time.now));
+  s=game.live(s,at(29,6,29));assert.equal(s.day,1);
+  s=game.live(s,at(29,6,30));assert.equal(s.day,2);
+  assert.equal(s.time.asleep,false);
+  s=game.live(s,at(29,6,30),{wake:480});
+  assert.equal(s.time.asleep,true);
+  s=game.live(s,at(28,15));s=game.live(s,at(29,10));
+  assert.equal(s.day,2);
+  assert.equal(s.life.minute,600);
+  assert.equal(game.live(s,at(29,20),{bed:1200}).time.asleep,true);
+});
+test('a seed planted before bedtime needs 24 elapsed hours of water, not a date change',()=>{
+  const t=at(29,20,58);
+  let s=steps(live(t),'buy:radishSeed equip:radishSeed sow:radish:1');
+  assert.equal(s.plots[1].due,undefined);
+  s=steps(s,'equip:can water::1');
+  assert.equal(s.plots[1].due,t+DAY);
+  s=game.live(s,at(30,6,30));assert.equal(s.plots[1].growth,0);
+  s=game.restore(JSON.stringify(s),t+DAY-1);assert.equal(s.plots[1].growth,0);
+  s=game.live(s,t+DAY);assert.equal(s.plots[1].growth,1);
+  assert.equal(s.plots[1].watered,false);
+  s=play(s,'water::1');s=game.live(s,t+2*DAY);
+  s=play(s,'harvest::1');assert.equal(s.bag.radish,3);
+  assert.equal(game.live(s,t+DAY).plots[1],null);
+});
+test('coop timers respect feeding, new chicks, different adoption dates and capacity',()=>{
+  let s=steps(live(),'collect feed adopt:chick foster:sheep care:sheep');
+  s=play(s,'adopt:duck',now+10*MIN);
+  assert.equal(game.live(s,now+DAY-1).eggs,0);
+  s=game.live(s,now+DAY);
+  assert.equal(s.animals.chickAge,1);assert.equal(s.eggs,1);
+  assert.equal(s.farm.sheep.growth,1);
+  s=play(s,'feed');s=game.live(s,now+2*DAY);assert.equal(s.eggs,3);
+  s=game.live(s,now+30*DAY);assert.equal(s.eggs,12);assert.equal(s.age,7);
+  assert.equal(s.animals.chickAge,3);assert.equal(s.farm.sheep.growth,6);
+  s=play(s,'collect');s=game.live(s,now);s=game.live(s,now+30*DAY);
+  assert.equal(s.eggs,0);
+});
+test('tomato and egg reserve just once, pot finishes in background and serves once',()=>{
+  let s=steps(live(),'harvest::8 collect wash cook:tomatoEgg prep prep');
+  assert.equal(s.time.kitchen,now+15000);assert.equal(s.bag.tomato,2);
+  s=play(s,'greet:ginger',now+5000);
+  assert.equal(game.act(s,'prep',null,null,now+14999).ok,false);
+  s=game.restore(JSON.stringify(s),now+15000);
+  s=play(s,'prep');assert.equal(s.life.portions.tomatoEgg,2);assert.equal(s.time.kitchen,undefined);
+  assert.equal(game.act(s,'prep',null,null,s.time.now).ok,false);
+  assert.equal(s.bag.egg,0);
+});
+test('proofing dough and uneaten portions survive a night',()=>{
+  let s=steps(live(),'houseTask:bread cook:plainRice prep prep');
+  assert.equal(game.act(s,'houseTask','oven',null,now+5*MIN-1).ok,false);
+  s=play(s,'prep',now+25e3);
+  s=game.live(s,now+DAY);s=play(s,'houseTask:oven');
+  assert.equal(s.life.portions.plainRice,2);assert.equal(s.bag.bread,1);
+  assert.equal(s.time.dough,undefined);
+});
+test('seasons respond to hemisphere, fresh city readings expire, no position needed',()=>{
+  assert.equal(rt.environment(now).season,3);
+  assert.equal(rt.environment(now,weather('sun',now,-33)).season,1);
+  assert.equal(rt.environment(now+179*MIN,weather('rain')).kind,'rain');
+  assert.equal(rt.environment(now+180*MIN,weather('rain')).synced,false);
+  assert.equal(rt.environment(now,{sample:{at:now,kind:'rain'}}).synced,false);
+  assert.equal(rt.environment(now,{bed:0,wake:0}).wake,390);
+});
+test('rain waters fields, pauses the clothesline and moving indoors preserves drying progress',()=>{
+  let s=play(live(),'hang');
+  s=game.live(s,now+20*MIN,weather('rain'));
+  assert.ok(s.plots[6].watered);
+  s=game.live(s,now+65*MIN,weather('rain'));
+  assert.equal(s.time.dry-s.time.now,40*MIN);
+  s=play(s,'indoor');assert.equal(s.time.dry-s.time.now,60*MIN);
+  s=play(s,'fold',now+125*MIN);assert.equal(s.life.line,'folded');
+});
+test('snow is not rain, three steps make a snowman, melt water reaches the garden',()=>{
+  const t=at(28,9);
+  let s=steps(live(t),'winter:snow winter:snow winter:snow winter:sweep');
+  assert.equal(s.time.snowman,3);assert.equal(s.plots[6].watered,false);
+  assert.equal(game.act(s,'hang',null,null,t).ok,false);
+  s=game.live(s,t+2*60*MIN,weather('sun',t));
+  assert.equal(s.time.snow,undefined);assert.equal(s.time.snowman,undefined);
+  assert.ok(s.plots[6].watered);assert.equal(s.plots[6].due,t+2*60*MIN+DAY);
+});
+test('legacy possessions, plots and meal progress migrate and damaged deadlines are rejected',()=>{
+  let s=game.firstMorning(now);s.coins=432;s.bag.apple=11;
+  s=game.act(s,'buyHouse','peach',undefined,now).state;
+  const old=game.importSave(game.exportSave(s),now);
+  const migrated=game.live(old,now);
+  assert.deepEqual(migrated.life.estate,s.life.estate);assert.equal(migrated.bag.apple,11);
+  assert.equal(migrated.plots[10].due,now+DAY);
+  assert.ok(game.importSave(game.exportSave(migrated),now));
+  migrated.time.snowman=4;
+  assert.equal(game.importSave(game.exportSave(migrated),now),null);
+  delete migrated.time.snowman;migrated.plots[10].due='bad';
+  assert.equal(game.importSave(game.exportSave(migrated),now),null);
+});

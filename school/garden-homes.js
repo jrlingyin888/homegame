@@ -164,7 +164,7 @@
         pitchedRoof(roof,5.684,2.932,13.649,12,pal);
         chimney(p,2.829,-3.503,8.14);
         peak(p,2.891,5.318,3.46,3.47,1.606,pal);
-        const tower=group(p,-3.349,0,z+.071);
+        const tower=piece(p,-3.349,0,z+.071);
         cyl(tower,0,4.462,0,1.61,1.61,8.17,'#ffd29f',10);
         for(const h of [.56,3.239,5.988,8.14])cyl(tower,0,h,0,1.731,1.731,.181,cream,10);
         for(const h of [1.842,4.649]){
@@ -180,7 +180,13 @@
         for(const [r,d,c] of [[.806,1.56,dark],[.71,1.63,gold],[.636,1.682,white]])
           cyl(tower,0,7.077,d,r,r,.09,c,36).rotation.x=pi/2;
         for(let i=0;i<12;i++)oval(tower,.536*Math.cos(i*pi/6),7.077+.536*Math.sin(i*pi/6),1.743,.04,.04,.023,oak,true);
-        for(const [x,y] of [[-.32,.157],[.326,.32]])twig(tower,[0,7.077,1.754],[x,7.077+y,1.754],.049,.023,dark);
+        if(window.townClimate){
+          for(const [period,len] of [[720,0.34],[60,0.47]] ){
+            const hand=piece(tower,0,7.077,1.754+(period===60?.018:0));
+            hand.userData.townHand=period;
+            twig(hand,[0,0,0],[0,len,0],0.04760000000000001,0.024139999999999998,period===60?'#c24029':'#125a5b');
+          }
+        }else for(const [x,y] of [[-.32,.157],[.326,.32]])twig(tower,[0,7.077,1.754],[x,7.077+y,1.754],.049,.023,dark);
       }else{
         roof.rotation.y=pi/2;
         pitchedRoof(roof,6.77,2.52,11.54,12,pal);
@@ -465,7 +471,7 @@
     return {makePorch,outside,shells,cottage,foundation,parentBounds,ground,spots,
       update(state){
         const key=state.life?.estate?.house||'start';
-        const dusk=(state.life?.minute??450)>=1080;
+        const dusk=state.time?state.time.light!=='day':(state.life?.minute??450)>=1080;
         if(style===key&&dusk===evening)return false;
         style=key;evening=dusk;
         for(const lamp of lights)lamp.visible=dusk;

@@ -1,0 +1,83 @@
+#clock[data-tool=timeRoom]{padding:2px 5px;flex-shrink:0}
+#clock[data-tool=timeRoom] b{font-size:clamp(.92rem,1.38vw,1.2rem);white-space:nowrap}
+#clock[data-tool=timeRoom] small{color:#815430;font-weight:700}
+#sky svg{display:block;width:48px;height:48px}
+#time-room{--evergreen:#22584f;margin:auto;padding:0;overflow:hidden;max-width:none;max-height:none;width:min(100vw,1500px);height:min(100dvh,1020px);background:#fbf3df;color:#2e534b;box-sizing:border-box}
+#time-room[open]{display:flex;flex-direction:column}
+#time-room button,#time-room input{font:inherit;font-weight:700;border:1px solid #e1d1ae;border-radius:18px;padding:8px 16px;color:#215c53;line-height:1.25;background:#fffdf2;cursor:pointer}
+#time-room button[aria-pressed=true],#time-room #leave-time,#time-room #set-hours{background:#235e53;color:white;border-color:transparent}
+#time-room #leave-time:disabled{opacity:1;background:#334768}
+#time-room button:hover:enabled{box-shadow:0 3px 0 #dea858}
+.time-bar,.time-bar>div,.time-row,#weather-actions,#city-list,.time-answers{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.time-bar{justify-content:space-between;background:#fffaec;padding:8px 18px;flex-shrink:0}
+.time-bar button{white-space:nowrap}
+#time-page{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0}
+#time-page iframe{border:none;width:100%;height:100%;display:block}
+#time-room:not([data-page=clock]){max-width:820px;max-height:min(850px,93svh)}
+.time-paper{max-width:730px;border-radius:26px;background:#fffdf3;padding:clamp(18px,3vw,36px);margin:1.8rem auto;line-height:1.6}
+.time-paper h2,.time-paper h3{color:#21574f;letter-spacing:.01em;font-size:1.42rem;margin:1.3em 0 .48em}
+.time-paper h2:first-child{margin-top:0}
+#hours-status,#city-note{color:#96511f;font-weight:700}
+.time-row input[type=time]{min-width:118px}
+#city-list{margin-top:15px}
+#weather-actions button:first-child,.time-bar button:not([aria-pressed=true]){background:#fff4cf}
+.time-paper #forecast-info{background:#e0eee3;padding:13px 18px;border-radius:15px;font-weight:700}
+.time-paper .routine-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.routine-list div{border-radius:14px;padding:10px 12px;background:#f9eac6}
+.routine-list .past{background:#e7f0e7}
+.wait-list{display:grid;gap:6px}
+.wait-list button{display:flex;align-items:center;gap:10px;text-align:left}
+.wait-list .town-art{flex:none;width:34px;height:34px;font-size:34px}
+#time-room .wait-list button{border-radius:16px;padding:7px 12px}
+#time-room .wait-list button:has(.town-art):not(:has(span)){background:#eff7fa;border-color:#cadee5}
+.wait-list button:not(:disabled):not(:has(span))::after{content:'›';margin-left:auto;color:#397577;font-size:22px}
+.wait-list span{margin-left:auto;flex:none;font-size:.9em}
+.wait-list button:disabled{opacity:1}
+.wait-list span{color:#9f4b2d}
+#pot-timer{font-size:.86rem;padding:6px 12px;background:#ffe09c;font-weight:750;border:2px solid #fff1de;color:#6e4122;z-index:5;white-space:nowrap}
+.warm-pan{text-align:center;padding:1em;border-radius:18px;background:#fff1be;color:#6d3e1b}
+.warm-pan strong{display:block;font-size:1.7em;font-variant-numeric:tabular-nums}
+.story-morning{text-align:center;padding:3em 1em}
+.story-morning .time-answers{justify-content:center}
+.morning-art{padding:2em 0 1em}
+.morning-art .town-art{font-size:clamp(49px,9vw,96px)}
+#time-room .time-answers button{font-size:1.25em;background:#ffdf91;border:0}
+#pot-timer[data-ready=true]{color:white;background:#226458}
+.trail #pot-timer[hidden]{display:none}
+@media(max-width:820px){
+  #clock[data-tool=timeRoom]{padding:0;gap:3px}
+  #sky svg{width:36px;height:36px}
+  #clock[data-tool=timeRoom] b{font-size:.83rem}
+  #clock[data-tool=timeRoom] small{font-size:11px}
+  #time-room[open]{border:0;border-radius:0;max-height:100dvh}
+  .time-bar,.time-bar>div{gap:4px;flex-wrap:nowrap}
+  .time-bar{padding:6px;overflow:auto}
+  #time-room .time-bar button{font-size:13px;min-width:0;padding:6px;min-height:38px}
+  #time-room #leave-time:disabled{white-space:normal;font-size:11px}
+  .time-paper{margin:8px}
+  #time-room input{max-width:100%}
+  .time-paper .routine-list{font-size:.88em}
+  #pot-timer{font-size:.73rem;padding:4px 8px}
+  .trail:has(#pot-timer:not([hidden])) #today-label{display:none}
+}
+@media(max-width:385px){
+  .town-head .pockets button{min-inline-size:30px;padding:1px}
+  .town-head .pockets button[data-tool=ledger]{padding:1px}
+  #time-room .time-bar button{font-size:12px;padding:4px}
+}
+.demo-climate{background:#d6eee5;border-radius:18px;padding:14px;margin:0 0 16px;font-weight:700}
+.demo-climate div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#time-room .demo-climate button{flex:1;background:#fffaf0;white-space:nowrap;padding:8px}
+/* Keep the clock in reach when a long recipe pushes the scene above the viewport. */
+.town-head{position:sticky;top:0;z-index:9}
+@media(min-width:821px) and (max-width:940px){
+  .town-head #needs button{padding:3px;gap:2px}
+  .town-head #needs button span{width:45px}
+  .town-head #needs .town-art{font-size:28px}
+  .town-head .pockets{gap:3px}
+  .town-head #sky svg{width:42px;height:42px}
+}
+@media(max-width:820px){
+  html{scroll-padding-top:110px}
+  #interact.docked .interaction-head{top:108px}
+}

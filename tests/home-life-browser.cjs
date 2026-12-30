@@ -29,9 +29,13 @@ const mobile=process.env.TOUCH_TOWN==='1';
     let create;
     Object.defineProperty(window,'makeYard',{get:()=>create,set:f=>{create=(...args)=>(window.testYard=f(...args))}});
   });
+  await p.clock.setFixedTime(new Date(2026,4,12,8,0));
   await p.goto(pathToFileURL(path.resolve(__dirname,'../release/本地试玩/小满搬新家.html')).href);
   await press('[data-tool=start]');await p.waitForSelector('#yard[data-character=blender]');await press('[data-pace=run]');
+  let visits=0;
   for(const key of (process.env.HOUSES||'start,mint,peach,sky').split(',')){
+    await p.clock.setFixedTime(new Date(2026,4,12,8,++visits));
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     if(key!=='start'){
       await tool('houses');await hh('ask:'+key);await hh('buy:'+key);
     }
@@ -46,7 +50,8 @@ const mobile=process.env.TOUCH_TOWN==='1';
     await p.waitForSelector('#yard[data-motion=lying][data-character-motion=LieIdle]');
     await p.waitForSelector('#interact [data-world-action=pause]');await shot(key+'-rest');
     await press('#interact [data-world-action=pause]');
-    assert.match(await p.innerText('#world-copy'),/半小时/);
+    await p.waitForSelector('#interact [data-world-action=pause]:disabled');
+    assert.doesNotMatch(await p.innerText('#interact'),/半小时|睡一晚/);
     await press('#interact [data-world-close]');
     console.log(key,'rested');
     if(key!=='start'){

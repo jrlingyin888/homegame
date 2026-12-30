@@ -13,7 +13,7 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
   const errors=[];
   p.setDefaultTimeout(25000);
   p.on('pageerror',e=>errors.push(e.message));
-  const first=game.firstMorning();
+  const first=game.firstMorning(new Date(2026,11,28,12,15).getTime());
   Object.assign(first.life,{minute:735,energy:0,full:95,water:95});
   delete first.life.napped;
   await p.addInitScript(({first,key,touch})=>{
@@ -30,16 +30,11 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
     if(process.env.SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,
       'rest-'+(touch?'mobile':'desktop')+'-'+id+'.jpg')});
   };
-  const bedtime=()=>p.evaluate(key=>{
-    let s=JSON.parse(localStorage.getItem(key));
-    while(s.life.minute<1230){
-      const result=YardRules.act(s,'clock');
-      if(!result.ok)throw Error(result.message);
-      s=result.state;
-    }
-    localStorage.setItem(key,JSON.stringify(s));
-    window.dispatchEvent(new StorageEvent('storage',{key}));
-  },key);
+  const at=async(day,h,m)=>{
+    await p.clock.setFixedTime(new Date(2026,11,day,h,m));
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  };
+  await at(28,12,15);
   try{
     await p.goto(url,{timeout:90000});await click('[data-tool=start]');
     assert.equal(await p.locator('dialog[open]').count(),0);
@@ -66,24 +61,28 @@ const url=process.env.TOWN_URL||pathToFileURL(path.resolve(__dirname,'../release
     await shot('nurse');
     const before=await read();
     await click(nap);
+    assert.equal((await read()).life.minute,before.life.minute);
+    await at(28,12,16);
     const after=await read();
     assert.equal(after.day,before.day);
-    assert.ok(after.life.minute-before.life.minute>=30&&after.life.minute-before.life.minute<=35);
+    assert.equal(after.life.minute-before.life.minute,1);
     assert.ok(after.life.napped&&after.life.energy>before.life.energy);
     assert.equal(await label(),'精神');
     await p.reload({timeout:90000});
     assert.equal(await label(),'精神');
     await click('[data-area=school]');await panel('school');
-    await bedtime();
+    await at(28,20,30);
     assert.equal(await label(),'睡觉');
     assert.equal(await p.locator('dialog[open]').count(),0);
     await click(energy);await panel('bedroom');
-    assert.equal(await p.locator(nap).count(),0);
+    assert.equal(await p.locator('#interact [data-world-action=rest]').count(),0);
     assert.equal((await read()).day,1);
     await shot('bedroom');
-    await click('#interact [data-world-action=rest]');
+    await at(28,21,0);
+    await p.waitForSelector('#leave-time:disabled');
+    await at(29,6,30);
     const morning=await read();
-    assert.deepEqual([morning.day,morning.life.minute,morning.life.energy,morning.life.napped],[2,450,96,false]);
+    assert.deepEqual([morning.day,morning.life.minute,morning.life.energy,morning.life.napped],[2,390,96,false]);
     assert.equal(await label(),'精神');
     assert.deepEqual(errors,[]);
     console.log(touch?'Touch':'Desktop','optional school nap, reload, bedtime from campus and next morning OK');

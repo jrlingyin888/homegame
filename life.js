@@ -117,7 +117,7 @@
   const chores=()=>typeof module==='object'&&module.exports?require('./school/home-actions.js'):root.HomeActions;
   const goods=()=>typeof module==='object'&&module.exports?require('./school/goods.js'):root.TownGoods;
   const closet=()=>typeof module==='object'&&module.exports?require('./school/fashion/closet.js'):root.XiaomanCloset;
-  function valid(data,all,day=1){
+  function valid(data,all,day=1,real=false){
     if(!data||typeof data!=='object')return false;
     if(has(data,'outfit')){
       const o=data.outfit,choices=['a','b','c'];
@@ -136,7 +136,7 @@
     }
     const count=x=>Number.isSafeInteger(x)&&x>=0;
     return ['minute','eaten','glasses','spent','earned','fruit','dryAt'].every(k=>count(data[k]))
-      &&data.minute>=450&&data.minute<=1320&&data.fruit<=2
+      &&(real?data.minute<1440:data.minute>=450&&data.minute<=1320)&&data.fruit<=2
       &&['full','water','energy','clean'].every(k=>count(data[k])&&data[k]<=100)
       &&[0,1,2].includes(data.kettle)&&count(data.flask)&&data.flask<=4&&typeof data.cup==='boolean'
       &&Array.isArray(data.lunchBox)&&data.lunchBox.length<=2&&data.lunchBox.every(kind=>boxDish(all,kind))
@@ -161,6 +161,15 @@
   const cap=n=>Math.max(0,Math.min(100,n));
   function pass(s,minutes,effort=0,dirt=0){
     const l=s.life,from=l.minute;
+    if(s.time){
+      // A chore consumes effort, never wall time.
+      l.clean=cap(l.clean-dirt);
+      if(effort){
+        l.energy=cap(l.energy-Math.ceil(effort/2));
+        if(effort>=2){l.water=cap(l.water-(s.time.season===1?2:1));l.full=cap(l.full-1);}
+      }
+      return;
+    }
     l.minute=Math.min(1320,l.minute+minutes);
     const units=n=>Math.floor(l.minute/n)-Math.floor(from/n);
     // Chores and games already advance the clock. Extra effort only tires her.
@@ -194,6 +203,7 @@
     const old=s.life;
     s.life=fresh(all);
     const l=s.life;
+    if(s.time)l.minute=old.minute;
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
     if(old.outfit)l.outfit=old.outfit;
     if(old.estate)l.estate={...old.estate,done:[],family:[]};
@@ -320,7 +330,25 @@
         return note((boxed?'吃了饭盒里的':drink?'喝了':'吃了')+(n===2?'两小份':'一小份')+title);
       }
       case 'wash':pass(s,5);l.clean=100;return note('抹上肥皂，搓搓手心、手背和指缝，冲干净啦');
+      case 'winter':{
+        if(!s.time?.snow)return no('积雪融化啦，等下一场雪吧。');
+        if(value==='sweep'){
+          if(s.time.swept)return no('小路已经干净啦。');
+          s.time.swept=1;pass(s,3,2);
+          return note('扫出一条小路，家人走起来更方便了。');
+        }
+        if(value!=='snow'||s.time.snowman===3)return no('小雪人陪你看雪。');
+        const n=s.time.snowman=(s.time.snowman||0)+1;
+        pass(s,2,1);
+        return note(['','滚了个大雪球！再点它加个小脑袋。','小脑袋放好啦，再点它戴帽子。','戴上帽子，小雪人完成啦！'][n]);
+      }
       case 'pause':{
+        if(s.time){
+          if(s.time.rest)return no('慢慢休息，等一会儿精神就恢复了。');
+          if(restPeriod(l)==='noon')l.napped=true;
+          s.time.rest=s.time.now+60000;
+          return note('歇一小会儿，一分钟后恢复精神。随时可以起身');
+        }
         const period=restPeriod(l);
         if(period==='night')return no('天晚啦，回卧室睡到明早吧。');
         pass(s,30);l.energy=cap(l.energy+35);
@@ -351,20 +379,27 @@
         }
         if(value==='study'||value==='toys'||value==='piano'){
           pass(s,20);if(value==='piano')l.music=true;
-          return note(({study:'读了二十分钟绘本',toys:'小火车开过了小镇',piano:'练了一首短短的曲子'})[value]);
+          return note(({study:'读了一会儿绘本',toys:'小火车开过了小镇',piano:'练了一首短短的曲子'})[value]);
         }
         return no('试试别的活动吧。');
       }
       case 'pluck':
         if(!l.fruit)return no('今天成熟的都摘完了，明天再来看看。');
         l.fruit--;s.bag.apple++;pass(s,5,1,10);return note('摘下一颗苹果，放进篮子');
+      case 'indoor':
+        if(!s.time||l.line==='folded'||l.indoor)return no('衣服已经收进来啦。');
+        l.indoor=true;l.line='line';return note('放上室内晾衣架，衣服慢慢就干啦');
       case 'hang':
+        if(s.time){
+          if(l.line!=='basket'||['rain','snow'].includes(s.time.kind))return no('外面湿，试试室内晾衣架。');
+          l.line='line';return note('衣服晾好了。天晴时一小时能干，遇到雨雪要收进屋');
+        }
         if(l.minute>1245)return no('天快黑了，明天再晾吧。');
         if(l.line!=='basket'||rains(s))return no('下雨天把衣服留在屋里吧。');
         pass(s,15,2);l.line='line';l.dryAt=Math.min(l.minute+60,1320);
         return note('把衣服晾在太阳下，'+time(l.dryAt)+' 再摸摸看');
       case 'fold':
-        if(l.line!=='line'||l.minute<l.dryAt)return no('衣服摸上去还潮潮的。');
+        if(l.line!=='line'||(s.time?s.time.dry>s.time.now:l.minute<l.dryAt))return no('衣服摸上去还潮潮的。');
         l.line='folded';pass(s,10);memory(s,'家务手记 · 晾干的衣服叠整齐，再放回柜子。');return note('把晒干的衣服叠好收进衣柜');
       case 'letter':
         if(l.letter!=='post')return no('今天的信已经取过了。');
@@ -390,7 +425,8 @@
       default:return no('小满还没学会这件事。');
     }
   }
-  const api={paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,restPeriod,careNames,blocked,outing};
+  function collectWaste(s){goods()?.household?.collect(s,record)}
+  const api={collectWaste,paces,pass,record,names,prices,sale,stalls,origins,recipes,snacks,simpleMeals,stores,order,time,fresh,valid,act,after,morning,needs,mealHint,restPeriod,careNames,blocked,outing};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.TownLife=api;
 })(globalThis);

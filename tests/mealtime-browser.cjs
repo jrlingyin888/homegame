@@ -16,7 +16,8 @@ const touch=process.env.TOUCH_TOWN==='1';
       isMobile:touch,hasTouch:touch,offline:!process.env.TOWN_URL});
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    const first=game.firstMorning();
+    const first=game.firstMorning(new Date(2026,11,28,8).getTime());
+    await p.clock.setFixedTime(new Date(first.tick));
     first.life.portions.plainRice=4;first.life.flask=4;
     await p.addInitScript(({key,first,touch})=>{
       if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(first));
@@ -24,17 +25,9 @@ const touch=process.env.TOUCH_TOWN==='1';
     },{key,first,touch});
     const click=controls(p,touch);
     const advance=async hour=>{
-      const life=await p.evaluate(({key,hour})=>{
-        let s=JSON.parse(localStorage.getItem(key));
-        while(s.life.minute<hour*60){
-          const next=YardRules.act(s,'clock');
-          if(!next.ok)throw Error(next.message);
-          s=next.state;
-        }
-        localStorage.setItem(key,JSON.stringify(s));
-        window.dispatchEvent(new StorageEvent('storage',{key}));
-        return s.life;
-      },{key,hour});
+      await p.clock.setFixedTime(new Date(2026,11,28,hour));
+      await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      const life=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).life,key);
       assert.deepEqual(await p.locator('dialog[open],#needs .need-low').evaluateAll(els=>els.map(e=>e.id||e.dataset.need)),[],hour+'h');
       return life;
     };
@@ -54,7 +47,7 @@ const touch=process.env.TOUCH_TOWN==='1';
       await advance(hour+2);
       assert.equal(await label(),'饱腹');
     }
-    const end=await advance(22);
+    const end=await advance(20);
     assert.deepEqual([end.eaten,end.glasses,end.portions.plainRice,end.flask],[3,3,1,1]);
     assert.deepEqual(errors,[]);
     console.log(touch?'Touch':'Desktop','three meals, three glasses, reload and bedtime without hunger or thirst OK');

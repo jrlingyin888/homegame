@@ -1,0 +1,129 @@
+*{box-sizing:border-box}
+:root{--ink:#214f50;--red:#c54936;--milk:#fff7dd;--mint:#236760;--paper:#fff9eb;--base:clamp(15px,1.33vw,21px);--lift:0 4px 0 #754d303a,0 5px 22px #4750491e}
+body{margin:0;color:var(--ink);font:700 var(--base)/1.35 ui-rounded,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5da}
+main{height:100svh;min-height:650px;position:relative;isolation:isolate;overflow:hidden}
+.symbols{position:absolute;width:0;height:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+button:focus-visible{outline:4px solid #e29a26;outline-offset:4px}
+button:active{transform:translateY(2px)}
+button:hover{filter:brightness(1.045)}
+[hidden]{display:none!important}
+#sky,#window,#garden{position:absolute;inset:0;width:100%;height:100%}
+#sky{z-index:-3;background:linear-gradient(to bottom,var(--zenith,#a4daed),var(--mist,#feeabc) 55%)}
+#window{z-index:-2}
+#garden{display:block;touch-action:pan-y}
+#orb{position:absolute;top:14%;right:11%;width:clamp(46px,6vw,86px);aspect-ratio:1;border-radius:50%;background:#fff5b8;box-shadow:0 0 40px 15px #fff6be98}
+#stars{position:absolute;inset:0;display:none;background:radial-gradient(2.3px 2.3px at 85% 14%,white,transparent) 0 0/133px 120px,radial-gradient(2px 2px at 23% 30%,white,transparent) 0 0/87px 150px}
+.night #stars{display:block}.night #orb{background:transparent;box-shadow:inset -16px -9px 0 #fff3bc;transform:rotate(28deg)}
+main:before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#fff5dcbc,#fff6dc65 31%,transparent 49%);pointer-events:none}
+.night main:before{background:linear-gradient(90deg,#132b4a52,transparent 58%)}
+header,#now,nav,nav button,.lesson,.actions,.reading,.keys,.keys button,#ribbon,.steps,.weather,#sceneInfo{display:flex;align-items:center;justify-content:center}
+header{position:absolute;z-index:2;inset:clamp(16px,3.1vh,36px) 3vw auto;justify-content:space-between;pointer-events:none}
+#now,nav{border:2px solid #fffef0;background:#fff9eaf7;box-shadow:var(--lift);border-radius:60px;pointer-events:auto}
+#now{gap:9px;text-align:left;padding:5px 23px 5px 7px;line-height:1.22}
+#now svg{width:53px;height:53px}
+#now strong{font-size:1.13em;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#now small{display:block;margin-top:3px;color:#796141;font-size:.76em}
+nav{gap:4px;padding:5px}
+nav button{gap:5px;padding:6px 13px 6px 9px;border-radius:60px;min-height:46px}
+nav button[aria-pressed=true]{background:var(--dye);box-shadow:inset 0 0 0 2px #5045331f}
+nav svg{width:31px;height:31px}
+#unavailable{max-width:230px;position:absolute;top:47%;right:18%;padding:16px;border-radius:22px;background:var(--paper)}
+.lesson{position:absolute;left:3%;width:37%;top:52%;transform:translateY(-50%);flex-direction:column;--size:min(33vw,47svh,490px);--word:#163f40}
+#ribbon{position:relative;margin-bottom:-.1em;z-index:1;border:2px solid #fff9db;border-radius:38px;padding:.42em 1.1em;gap:.7em;background:#246359;color:#ffffeb;letter-spacing:.06em;box-shadow:0 3px #17453e,0 6px 14px #40391b2e}
+#ribbon i{width:.37em;height:.37em;background:#ffcf6a;transform:rotate(45deg)}
+.clock{width:var(--size);aspect-ratio:1;position:relative;filter:drop-shadow(0 6px 0 #885931) drop-shadow(0 12px 18px #452e2130)}
+#face{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;overflow:visible}
+#face text,#tiny text{user-select:none;-webkit-user-select:none;font-family:"Avenir Next","Trebuchet MS",sans-serif;font-weight:800;text-anchor:middle}
+#face .pulse{animation:brighten 1.1s ease-in-out infinite alternate}
+@keyframes brighten{to{opacity:.3}}
+#reader{min-width:69%;background:var(--paper);box-shadow:inset 0 -3px 0 #e7d5b7, var(--lift);border-radius:26px;position:relative;margin-top:calc(var(--size)*-.045);padding:.36em .9em .47em}
+.reading{gap:4px;line-height:1.12}
+.reading strong,.reading b{font:800 clamp(32px,4.5vh,51px)/1.14 "Avenir Next",system-ui;font-variant-numeric:tabular-nums}
+#minutes,#long{color:var(--red)}
+#daypart{color:#725d45;margin-right:.4em;font-size:1.03em}
+#listen{background:#fde3a1;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;margin-left:10px}
+#listen svg{width:28px;height:28px}
+.keys{margin:5px auto 0;border-top:1px dashed #caba99;gap:1em;padding:6px 0 1px}
+.keys button{gap:7px;font-size:.91em;min-height:28px}
+.keys i{display:block;width:18px;height:7px;border-radius:10px;background:#13675f}
+#long i{width:25px;height:4px;background:#dc543c}
+.keys [aria-pressed=true]{background:#ffeaaf;box-shadow:0 0 0 4px #ffeaaf;border-radius:20px}
+#coach{margin-top:.85em;max-width:100%;font-size:1.02em;text-align:center;background:#fff8e6ed;border-radius:22px;box-shadow:0 2px 5px #50412e18;padding:.48em .88em}
+#coach:empty{display:none}
+.actions{margin-top:1em;gap:.7em}
+.actions button,#play{padding:.72em 1.3em;border-radius:38px;background:var(--paper);box-shadow:0 4px #d5b589,0 7px 16px #6c492826}
+.actions #practice,.actions #next{background:#20655f;box-shadow:0 5px #153d39,0 9px 16px #3a505537;color:white;font-size:1.12em;min-width:9em}
+#practice span{margin-left:.3em;color:#ffe398}
+#sceneInfo{position:absolute;bottom:4.5%;left:44%;width:53%;flex-direction:column;gap:.5em;pointer-events:none}
+.weather,#play,#sceneTip{background:#fff9eaf5;pointer-events:auto;border-radius:44px;box-shadow:var(--lift)}
+.weather{font-size:.89em;padding:.55em 1em;gap:.72em}
+#today{border-left:1px solid #d1ba99;padding-left:.72em;color:#a5412d}
+#play{background:#ffda79;color:#604022;box-shadow:0 4px #c88b36,0 6px 10px #6349242a;padding:.68em 1.35em}
+#sceneTip{position:absolute;bottom:116%;padding:.63em 1em;text-align:center;max-width:96%}
+#sceneTip:empty{display:none}
+.steps{margin-top:.9em;gap:12px;background:var(--paper);box-shadow:var(--lift);padding:4px;border-radius:50px}
+.steps button{font-size:22px;border-radius:50%;background:#fee4a7;width:40px;height:40px}
+#how{font-size:.88em}
+.learning .lesson{--size:min(30vw,42svh,450px);top:53%}
+.learning #ribbon{background:#ab4939;box-shadow:0 3px #813827}
+.learning .actions{order:4}
+@media(min-aspect-ratio:17/10) and (max-height:770px){
+  .lesson,.learning .lesson{top:55%;--size:min(37svh,30vw)}
+  #reader{min-width:56%}
+  .steps,.actions,#coach{margin-top:10px}
+}
+@media(max-width:790px),(max-aspect-ratio:9/10){
+  main{min-height:840px;height:max(100svh,840px);display:flex;flex-direction:column;background:linear-gradient(0deg,#f4ecd8 0 50%,transparent 66%)}
+  main:before{background:linear-gradient(0deg,#f5edd9 0 51%,transparent 65%)!important}
+  #sky,#window{height:51%}
+  header{inset:10px 10px auto}
+  #now{padding:3px 10px 3px 3px;gap:4px;font-size:13px}
+  #now svg{width:39px;height:39px}
+  #now small{font-size:10px}
+  nav{padding:3px;gap:2px}
+  nav button{flex-direction:column;padding:2px 8px;gap:0;font-size:12px;min-height:40px}
+  nav svg{width:23px;height:23px}
+  #orb{top:22%}
+  #sceneInfo{flex-direction:row;gap:8px;bottom:auto;top:36.5%;left:0;width:100%;font-size:14px}
+  #play{padding:.64em .95em}
+  .weather{padding:.6em .8em}
+  .lesson,.learning .lesson{top:43.6%;transform:none;width:100%;left:0;--size:min(67vw,31svh,355px)}
+  #reader{min-width:240px;padding:3px 12px 7px}
+  .keys{margin:2px auto 0;padding-top:4px}
+  .actions{margin-top:12px}
+  .actions button,.actions #practice,.actions #next{font-size:16px;padding:.68em 1em}
+  #ribbon{font-size:14px}
+  #coach{margin-top:10px}
+  #unavailable{top:40%;right:20%}
+  .learning main{min-height:910px}
+  .learning .lesson{top:40.7%;--size:min(70vw,31svh,351px)}
+  .learning #sceneInfo{top:34%}
+}
+@media(max-width:360px){nav button{padding:2px 6px}#now svg{width:31px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#face:not(.showMins) .minuteMark{display:none}
+.minuteMark{paint-order:stroke;stroke:#fff9e9;stroke-width:4;stroke-linejoin:round}
+#sceneTip{bottom:auto;top:auto;left:69%;width:max-content;max-width:35%;font-size:.86em;padding:.54em .88em}
+#ribbon svg{width:1.25em;height:1.25em;color:#ffeca7}
+#sceneInfo{bottom:3.4%}
+#orb{right:35%;top:8%}
+#face text{pointer-events:none}
+@media(max-width:790px),(max-aspect-ratio:9/10){
+  #sceneInfo,.learning #sceneInfo{top:37%;bottom:auto}
+  .learning main{min-height:840px}
+  .learning .lesson{top:43.2%;--size:min(56vw,25svh,300px)}
+  .learning #reader{min-width:220px}
+  .learning .actions,.learning .steps,.learning #coach{margin-top:8px}
+  .learning .actions button,.learning .actions #next{font-size:15px;padding:.62em 1.12em;min-width:0}
+  #sceneTip{left:auto;bottom:max(26svh,225px);top:auto;max-width:95%;white-space:normal}
+  #orb{right:76%;top:14%}
+  #short,#long{font-size:15px}
+  .learning #coach{font-size:14px;padding:6px 10px}
+  #play{max-width:51%;font-size:13px}
+}
+@media (max-width:790px) and (orientation:portrait){
+  .in-game main,.in-game.learning main{min-height:755px;height:max(100svh,755px)}
+  .in-game .lesson{--size:min(64vw,30svh)}
+  .in-game.learning .lesson{--size:min(51vw,23svh)}
+}

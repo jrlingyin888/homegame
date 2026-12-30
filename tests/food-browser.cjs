@@ -14,6 +14,7 @@ const key='xiaoman.courtyard.2d.v1';
     const p=await browser.newPage({viewport:flat?{width:375,height:812}:{width:1180,height:790},hasTouch:flat,isMobile:flat,offline:!process.env.TOWN_URL});
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(20000);
+    const townClock=await require('./town-clock.cjs')(p);
     const s=g.fresh();
     s.coins=0;
     Object.assign(s.life,{full:0,water:0,fruit:0,clean:35});
@@ -36,7 +37,7 @@ const key='xiaoman.courtyard.2d.v1';
     const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     const cook=async kind=>{
       await panel('kitchen');await pick('cook:'+kind);
-      for(let i=0;i<3;i++){await pick('take');await pick('use');}
+      for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await pick('take');await pick('use');}
       assert.equal((await read()).life.portions[kind],2);
       await act('walk:table');await panel('table');
     };

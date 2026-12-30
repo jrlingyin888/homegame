@@ -14,7 +14,7 @@
   ];
   const capacity=4;
   const shifts=[480,1080];
-  const round=s=>(s.day-1)*2+shifts.filter(t=>(s.life?.minute??450)>=t).length;
+  const round=s=>(s.day-1)*2+shifts.filter(t=>(s.time&&s.life.minute<s.time.wake?1440:s.life?.minute??450)>=t).length;
   const empty=s=>({bin:[],bag:[],loads:[0,0,0],round:round(s),cleared:0});
   const count=n=>Number.isSafeInteger(n)&&n>=0;
   const plain=x=>x&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;

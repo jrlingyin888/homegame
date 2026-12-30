@@ -56,6 +56,11 @@
       case 'bedroom':{
         const period=life.restPeriod(l),noon=period==='noon';
         title='我的小床';
+        if(s.time){
+          copy='躺一会儿，点地面就能起身。晚上 '+TownTime.hourText(s.time.bed)+' 自动入睡，早上 '+TownTime.hourText(s.time.wake)+' 醒来。';
+          add('pause',s.time.rest?'休息中':noon?'午休一会儿':'歇一小会儿','1 分钟后恢复精神',!!s.time.rest,true);
+          break;
+        }
         copy=noon?'午休半小时，醒来还有一下午可以玩。':period==='night'?'准备好就睡觉吧，明早七点半起床。':'小睡一会儿能恢复精神。睡一晚就到明天啦。';
         if(period!=='night')add('pause',noon?'午休半小时':'小睡一会儿',noon?'醒来还是今天':'半小时',false,noon);
         add('rest','睡一晚','明早七点半起床',false,!noon);break;
@@ -68,6 +73,19 @@
         add('equip:can',s.held==='can'?'水壶已装满':'打水装进水壶','带去浇菜',s.held==='can',true);
         go('bed0','bed6');break;
       case 'laundry':
+        if(s.time&&l.line!=='folded'){
+          const damp=TownTime.wet(s),left=s.time.dry-s.time.now;
+          if(l.line==='line'&&left<=0){copy='衣服干了，收回来叠好。';add('fold','收衣服','',false,true);}
+          else if(l.line==='line'){
+            copy=damp&&!l.indoor?'外面湿，衣服暂时晒不干，拿进屋吧。':(l.indoor?'室内晾着':'晾在太阳下')+'，还要 '+TownTime.duration(left)+'。';
+            if(!l.indoor)add('indoor','移到室内','一个半小时',false,true);
+          }else{
+            copy=damp?'外面下雨或下雪，今天晾在屋里吧。':'衣服洗好了，来晾一晾。';
+            if(!damp)add('hang','晾在外面','1 小时',false,true);
+            add('indoor','晾在室内','一个半小时',false,damp);
+          }
+          break;
+        }
         if(l.line==='folded'){copy='衣服叠好了，衣柜里有阳光的味道。';go('orchard');}
         else if(l.line==='line'){
           const damp=l.dryAt>l.minute;
