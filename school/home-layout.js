@@ -12,28 +12,47 @@
     books3:'阁楼书柜',windowSeat:'窗边沙发',telescope:'望远镜',starRug:'星星地毯',
     cabinet3:'小矮柜',rocket:'火箭展示柜',skyRug:'露台毯',
     seat1:'卧室单椅',table1:'卧室茶几',rug1:'床边地毯',art1:'太阳挂饰',art2:'挂钟',seat3:'露台单椅',table3:'露台茶几',
+    playMat:'手工地毯',craftTable:'画画桌',craftA:'薄荷凳',craftB:'蛋黄凳',
     portrait:'全家福',plantShelf:'绿植书架',bedShelf:'床边搁板'
   };
   const rooms=[
     {name:'一楼客厅',floor:1,box:[-11.76,-3.55,-.83,2.5]},
-    {name:'一楼后屋',floor:1,box:[-11.69,-10.6,-.9,-6.73]},
-    {name:'二楼',floor:2,box:[-11.68,-10.44,-.9,-4.62]},
+    {name:'一楼书房区',floor:1,box:[-11.69,-10.6,-.9,-6.73]},
+    {name:'二楼',floor:2,box:[-11.68,-10.44,-.9,2.42]},
     {name:'三楼',floor:3,box:[-11.68,-10.44,-.9,-4.68]}
   ];
   function roomOf({floor,z}){
     return floor===1?+(z<-5):floor;
   }
-  function within(p){
+  // Only the actual stair openings interrupt the second-storey floor.
+  // Share their edges between the editor, saved positions and walking.
+  const stairs=[[],[],[[-8.26,-6.70,-6.99,-4.64],[-4.69,-10.24,-1.18,-8.86]],
+    [[-4.69,-10.24,-1.18,-8.86]]];
+  const styles={mint:'薄荷花廊',peach:'杏桃钟楼',sky:'星月阁楼'};
+  const gallery={x:-6.29,z:-10.23,y:1.94};
+  const plans={};
+  function layout(style){
+    if(!style||style==='start')return {rooms,roomOf,stairs,gallery};
+    if(plans[style])return plans[style];
+    const sky=style==='sky',clock=style==='peach';
+    const bounds=clock?[-11.55,-9.94,-1.04,-.29]:sky?[-11.86,-9.94,-.79,.14]:[-11.72,-9.94,-.86,1.12];
+    const zones=['一楼 · 前厅','一楼 · 后厅','二楼','三楼'].map((name,i)=>({name,floor:i<2?1:i,
+      box:[bounds[0],i===0?-4.25:bounds[1],bounds[2],i===1?-4.25:bounds[3]]}));
+    const limits=clock?[[-7.15,-6.52,-4.51,-3.003]]:sky?[[-11.83,-5.32,-10.2,-1.55],[-10.21,-3.34,-8.26,-1.58]]:[[-2.45,-9.77,-1.07,-5.21]];
+    const gaps=sky?[[-8.12,-6.24,-4.47,-2.22]]:[];
+    return plans[style]={rooms:zones,roomOf:p=>p.floor===1?+(p.z< -4.25):p.floor,
+      stairs:[[],limits,[...limits,...gaps],[...limits,...gaps]],gallery:{x:-6.29,z:-9.647,y:1.982}};
+  }
+  function within(p,style){
     if(!p||![1,2,3].includes(p.floor)||![p.x,p.y,p.z,p.yaw].every(Number.isFinite)||
       p.y<0||p.y>2.8||Math.abs(p.yaw)>Math.PI*2+.001||Object.keys(p).length!==5)return false;
     const {floor,x,z}=p;
+    const {rooms,roomOf,stairs}=layout(style);
     const [l,b,r,f]=rooms[roomOf(p)].box;
     if(x<l||x>r||z<b||z>f)return false;
-    if(floor===2&&z>-6.7&&x>-8.53&&x<-4.49)return false;
-    if(floor>1&&x>-4.69&&x<-1.18&&z<-8.86&&z>-10.24)return false;
-    return true;
+    return !stairs[floor].some(([a,b,c,d])=>x>a&&x<c&&z>b&&z<d);
   }
-  const api={originals,rooms,roomOf,within};
+  const api={layout,originals,rooms,roomOf,within,styles,stairs,gallery};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.HomeLayout=api;
 })(globalThis);
 
@@ -42,8 +61,8 @@
 (function(root){
   'use strict';
   root.homeNavigation=function({items,spots,floorY,floorBlocks,walkableOn,invalidated}){
-    const baseCounts=floorBlocks.map(a=>a?.length),defaults=new Map(),dynamic=new Set();
-    for(const id of [...items.keys(),'mom','dad','home','stairs','attic']){
+    let baseCounts=floorBlocks.map(a=>a?.length),defaults=new Map(),dynamic=new Set();
+    for(const id of [...items.keys(),'mom','dad','home','stairs','attic','frontDoor']){
       if(spots[id])defaults.set(id,spots[id]);
     }
     function nearby([x,z],floor){
@@ -54,10 +73,11 @@
       }
       return floor===1?[-6,3.5]:[-6.9,-7.48];
     }
-    function sync(){
+    function sync(fixed,active){
       for(const id of dynamic)delete spots[id];
       dynamic.clear();
       for(const floor of [1,2,3])floorBlocks[floor].length=baseCounts[floor];
+      if(fixed)for(const floor of [1,2,3])floorBlocks[floor].push(...fixed[floor]);
       for(const item of items.values()){
         const {node,pos,w,d,small,wall,flat,id}=item;
         if(!node.visible||flat||wall||small)continue;
@@ -70,6 +90,7 @@
       }
       invalidated();
       for(const [id,spot] of defaults){
+        if(id==='mom'||id==='dad'||active&&['stairs','attic','frontDoor'].includes(id))continue;
         spots[id]={...spot,stand:nearby(spot.stand,spot.floor||1)};
       }
       for(const item of items.values()){
@@ -78,14 +99,14 @@
         const {floor,x,z,yaw}=pos,y=pos.y+floorY[floor],sin=Math.sin(yaw),cos=Math.cos(yaw);
         const offset=(a,b)=>[x+cos*a+sin*b,z-sin*a+cos*b];
         const candidates=[];
-        if(base&&pos===origin&&!seat)candidates.push(base.stand);
+        if(!active&&base&&pos===origin&&!seat)candidates.push(base.stand);
         for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
           candidates.push(offset(a*(w/2+.35),b*(d/2+.35)));
         }
         const choices=candidates.filter(p=>walkableOn(p,floor));
         const stand=choices.shift()||nearby([x,z],floor);
         const spot={floor,stand,sides:choices,yaw,anchor:[x,y+(seat||bed||(doll?.44:1)),z]};
-        if(base&&pos===origin&&!seat)spot.anchor=base.anchor;
+        if(!active&&base&&pos===origin&&!seat)spot.anchor=base.anchor;
         if(seat){
           const [u,v]=offset(0,item.front??.104);
           spot.seat={x:u,y:y+seat*(item.product?node.scale.x:1),z:v,yaw};
@@ -97,6 +118,6 @@
         dynamic.add(id);
       }
     }
-    return {sync,nearby};
+    return {sync,nearby,rebase(){baseCounts=floorBlocks.map(a=>a?.length);}};
   };
 })(globalThis);

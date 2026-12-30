@@ -19,8 +19,9 @@
   Object.assign(places,additions);
   const album=window.TownAlbum;
   const locationGroups=[
-    ['别墅一楼',['home','mom','chair','sofa','table','kitchen','pantry','fridge','bedroom','bath','study','toys']],
-    ['二楼与三楼露台',['stairs','dad','piano','attic','telescope','downstairs']],
+    ...(isSchool?[['爸妈家',['mom','dad']]]:[]),
+    ['小满家的家具',['home','chair','sofa','table','kitchen','pantry','fridge','bedroom','bath','study','toys']],
+    ['楼梯、钢琴和望远镜',['stairs','piano','attic','telescope','downstairs']],
     ['花园',['orchard','well','laundry','hopscotch','ball','ginger','tux']],
     ['沿街店铺和集市',['fair','market','produce','poultry','bakery','dairy','grain','fruit','fish']],
     ['春芽小学',album.campus],
@@ -372,7 +373,7 @@
         useWorld();world.dismiss();
         scene.editHome({floor:level,item,state,read:()=>state,commit:bazaar.commit,
           done:floor=>{
-            areaDisplay('home',floor);
+            areaKey='';areaDisplay('home',floor);
             byId('world-guide').textContent='点娃娃抱起来玩，点椅子或沙发坐下。';
           }});
         return;
@@ -395,6 +396,15 @@
       return reply;
     }
   }):null;
+  const neighborhood=bazaar?window.makeNeighborhood({
+    read:()=>state,commit:bazaar.commit,go:visit,tour:tourHouse,work:()=>tool('work'),
+    move(floor,message){
+      areaKey='';jumpArea('home');
+      if(floor>1)chooseLevel(floor);
+      scene?.showFurnishing(floor);
+      if(message)byId('world-guide').textContent=message;
+    }
+  }):null;
   const art=window.townArt;
   const areas={
     home:['我家','table',['table','kitchen','fridge','pantry','bedroom','home','bath','study','toys']],
@@ -406,6 +416,7 @@
     school:['学校','school',[...album.campus,'bridge',...album.outings,'chalk','bench']]
   };
   const groups=Object.entries(areas);
+  if(bazaar)areas.parents=['爸妈家','parentsDoor',['mom','dad']];
   const needs=[['full','hunger','饱腹','table'],['water','water','饮水','flask'],['energy','energy','精神','bedroom'],['clean','clean','清洁','bath']];
   const districtNav=byId('districts');
   districtNav.innerHTML=groups.map(([id,[label]])=>'<button data-area="'+id+'">'+art(id)+'<span>'+label+'</span></button>').join('')+
@@ -417,37 +428,67 @@
   for(const node of document.querySelectorAll('[data-art]'))node.innerHTML=art(node.dataset.art);
   let currentArea='',currentLevel=1,areaKey='',lastSky='';
   function areaDisplay(area,level=1){
-    const displayKey=area+level+(prefs.picture||graphicsFailed?'picture':'3d');
+    const spatial=!prefs.picture&&!graphicsFailed;
+    const layout=neighborhood?Household.key(state.life.estate):'start';
+    const showPlan=area==='home'&&layout!=='start'&&spatial&&scene;
+    const ids=showPlan?[...areas.home[2],'piano','telescope'].filter(id=>scene.floorOf(id)===level):
+      level===2?['piano','attic','downstairs']:level===3?['telescope','downstairs']:areas[area][2];
+    const displayKey=area+level+layout+(spatial?'3d':'picture')+ids.join(',');
     if(areaKey===displayKey)return;
     currentLevel=level;currentArea=area;areaKey=displayKey;
     document.body.dataset.area=area;
     for(const btn of document.querySelectorAll('[data-area]:is(button)'))btn.setAttribute('aria-pressed',String(btn.dataset.area===area));
     for(const btn of document.querySelectorAll('[data-level]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.level)===level));
-    const ids=level===2?['piano','attic','downstairs']:level===3?['telescope','downstairs']:areas[area][2];
     const east=area==='school'||area==='street';
     const classes=school&&area==='school'?button('classes','📚 去上课',true):'';
     const tour=east?classes+button('showCampus','校园全景',!classes)+button(area==='school'?'rooms':'atlas',area==='school'?'教学楼导览':'老街地图'):'';
     byId('east-picture').innerHTML=east?(area==='street'?album.northStreet(true):'')+album.map(area==='school',world.labels):'';
-    const family=bazaar&&area==='home'?
-      (level===3?button('stars','观星'):level===1?'<button data-visit="mom">妈妈</button>':'<button data-visit="dad">爸爸</button>')+
-      button('furnish','布置家')+button('work','赚零钱')+(!prefs.picture&&!graphicsFailed?button('villa','看全屋'):''):'';
+    const styles=spatial&&bazaar?'<span class="house-options">'+
+      Object.entries(HomeLayout.styles).map(([id,label])=>'<button data-house="'+id+'">'+label+'</button>').join('')+
+      '<button data-visit="frontDoor">进屋</button></span>':'';
+    const flights=showPlan?'<span class="stair-links">'+
+      (level>1?'<button data-visit="downstairs">↓ 下到'+(level===3?'二':'一')+'楼</button>':'')+
+      (level<3?'<button data-visit="'+(level===1?'stairs':'attic')+'">↑ 上到'+(level===1?'二':'三')+'楼</button>':'')+'</span>':'';
+    const family=!bazaar?'':area==='parents'?
+      (spatial?'<button class="enter-parents" data-visit="parentsDoor">进屋</button>':'')+
+      button('backHome','回小满家')+button('work','帮爸妈做事'):
+      area==='home'?styles+flights+
+      (level===3&&Household.key(state.life.estate)!=='start'?button('walk-secretRoom',({mint:'进花房',peach:'登钟楼',sky:'进天文台'})[state.life.estate.house],true):'')+
+      (level===3?button('stars','观星'):'')+button('houses','买房搬家')+button('walk-homeBin','垃圾桶')+button('points','回收点')+
+      button('furnish','布置家')+(spatial?button('villa','看全屋')+button('tour','逐层看'):'')+
+      button('parents','爸妈家')+button('work','赚零钱'):area==='yard'?button('parents','爸妈家')+button('points','回收点'):button('points','回收点');
     const north=area==='market'&&school&&!prefs.picture&&!graphicsFailed?button('showNorth','北街全景',true):'';
     byId('routes').innerHTML=tour+north+family+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
+    markHouse();
     updateLife();
+  }
+  function markHouse(){
+    if(neighborhood){
+      const w=state.life.estate?.waste;
+      const bin=byId('routes').querySelector('[data-tool="walk-homeBin"]');
+      if(bin)bin.textContent='垃圾桶 '+(w?.bin.length||0)+'/'+Household.capacity;
+      const pts=byId('routes').querySelector('[data-tool="points"]');
+      if(pts)pts.textContent=w?.bag.length?'提袋去投放':'回收点';
+    }
+    const style=window.Household?.key(state.life?.estate);
+    for(const b of byId('routes').querySelectorAll('[data-house]'))b.setAttribute('aria-pressed',String(b.dataset.house===style));
   }
   function track(id){
     const floor=prefs.picture||graphicsFailed?1:Number(byId('yard').dataset.floor)||1;
-    if(floor>1)return areaDisplay('home',floor);
+    if(floor>1||id==='downstairs')return areaDisplay('home',floor);
     if(!id){
       const [x,z]=(byId('yard').dataset.position||'').split(',').map(Number);
-      if(Number.isFinite(z))areaDisplay(z < -12.4?'market':x>29?'school':x>10?(z>1?'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
+      if(Number.isFinite(z))areaDisplay(bazaar&&x<-18.2?'parents':z < -12.4?'market':x>29?'school':x>10?(z>1?'street':'market'):z>11?'fields':x<-12||x<0&&z>3?'yard':x>0?(z>0?'fields':'coop'):'home');
       return;
     }
+    if(bazaar&&['mom','dad','parentsDoor'].includes(id))return areaDisplay('parents');
     if(/^bed\d+$/.test(id)||id==='can')return areaDisplay('fields');
     if(['market','poultry','produce','coop','pasture'].includes(id))return areaDisplay('coop');
+    if(id?.endsWith('Depot'))return areaDisplay(id==='marketDepot'?'market':'yard');
+    if(neighborhood&&Household.key(state.life.estate)!=='start'&&['piano','telescope'].includes(id))return areaDisplay('home',floor);
     const entry=groups.find(([,a])=>a[2].includes(id));
-    if(entry)areaDisplay(entry[0]);else areaDisplay('home',id==='piano'||id==='dad'?2:id==='telescope'?3:1);
+    if(entry)areaDisplay(entry[0]);else areaDisplay('home',id==='piano'?2:id==='telescope'?3:1);
   }
   function useWorld(){
     if(prefs.assisted){prefs.assisted=false;storePrefs();assistView();applyView();render();}
@@ -476,7 +517,11 @@
     if(level===1&&Number(byId('yard').dataset.floor||1)===1)scene.goDistrict('homeEntry');
     else scene.setFloor(level);
     areaDisplay('home',level);
-    byId('world-guide').textContent=['','一楼有厨房、卧室，沿木廊可去书房。','二楼有爸爸和小钢琴，去找他聊聊天吧。','把望远镜转向夜空，找找星星。'][level];
+    if(neighborhood&&Household.key(state.life.estate)!=='start'){
+      byId('world-guide').textContent=HomeLayout.styles[state.life.estate.house]+' · '+['','一楼，去厨房准备饭菜吧。','二楼，看看卧室和浴室。','三楼，点拱门进去看看。'][level];
+      return;
+    }
+    byId('world-guide').textContent=['','一楼有厨房、卧室和书房。','二楼有钢琴和画画桌，书柜上方可以挂全家福。','把望远镜转向夜空，找找星星。'][level];
   }
   function updateLife(){
     const l=state.life,night=l.minute>=1170,rain=game.rains(state);
@@ -555,7 +600,7 @@
     const previous=state.life.minute,period=game.life.restPeriod(state.life);
     state=game.act(state,'clock').state;
     persist();updateLife();
-    if([1080,1170].some(m=>previous<m&&state.life.minute>=m)||previous%30===0)scene?.update(state);
+    if([470,480,500,1070,1080,1100,1170].some(m=>previous<m&&state.life.minute>=m)||previous%30===0)scene?.update(state);
     const changed=period!==game.life.restPeriod(state.life);
     if(changed&&prefs.assisted&&place==='bedroom')render();
     else if(['laundry','telescope'].includes(world.current)||changed&&(!world.current||['bedroom','nurse'].includes(world.current)))world.draw();
@@ -584,6 +629,8 @@
     byId('notice').hidden=!notice;byId('notice').textContent=notice;
     if(prefs.assisted)byId('panel').innerHTML=draw[place]();
     scene?.update(state);
+    if(neighborhood&&currentArea==='home')areaDisplay('home',currentLevel);
+    markHouse();
     world.draw();
     if(panelFocus){
       const next=[...byId('panel').querySelectorAll('button:not(:disabled)')].find(control=>focusKey?control.dataset.act===focusKey:prior.dataset.tool&&control.dataset.tool===prior.dataset.tool);
@@ -898,7 +945,7 @@
     if(scene||graphicsFailed)return;
     try{scene=window.makeYard(byId('yard'),id=>{
       if(prefs.picture||graphicsFailed)return;
-      if(!prefs.assisted){world.arrive(id);track(id);return;}
+      if(!prefs.assisted||id==='homeBin'||id==='secretRoom'||id?.endsWith('Depot')){world.arrive(id);track(id);return;}
       const dest=assistPlace(id);
       if(dest!==place)move(dest,true);
     },{school,onStart:world.start,onFrame:world.layout,onNear:id=>{world.nearby(id);if(byId('yard').dataset.motion==='idle'&&byId('yard').dataset.target==='ground')track(null);}});scene.update(state);if(school)scene.goDistrict('homeEntry');}
@@ -920,11 +967,62 @@
       if(!byId('routine')?.open)byId('book').querySelector('.water-row button:enabled')?.focus({preventScroll:true});
     });
   }
+  function tourHouse(style,level,inside=false){
+    if(!bazaar||graphicsFailed)return;
+    if(!scene)initScene();
+    const chosen=Household.key(state.life.estate);
+    world.dismiss();
+    scene?.tourHome({
+      style:style||(chosen==='start'?'mint':chosen),chosen,level,inside,
+      owned:id=>Household.has(TownGoods.read(state),id),
+      enter(id,floor){
+        if(syncSave())render();
+        if(id!==Household.key(state.life.estate)){
+          if(!prefs.started)tool('start');
+          neighborhood.ask(id);return;
+        }
+        markHouse();
+        useWorld();
+        if(prefs.picture)tool('view');
+        if(!prefs.started)tool('start');
+        if(!floor)tool('villa');
+        else{
+          jumpArea('home');
+          if(floor>1)chooseLevel(floor);
+        }
+      }
+    });
+  }
   function tool(name){
     const dialog=byId('book');
+    if(neighborhood){
+      if(['houses','points','homeBin','secretRoom'].includes(name)||name.endsWith('Depot')){
+        dialog.close();world.dismiss();
+        if(name==='houses')return neighborhood.shop();
+        if(name==='points')return neighborhood.points();
+        if(name==='homeBin')return neighborhood.bin();
+        if(name==='secretRoom')return tourHouse(state.life.estate?.house,3,true);
+        return neighborhood.depot(name);
+      }
+    }
+    if(name==='tour'){
+      dialog.close();tourHouse(null,byId('yard').dataset.view==='villa'?0:currentLevel);return;
+    }
+    if(bazaar&&name==='parents'){
+      dialog.close();useWorld();world.dismiss();
+      if(prefs.picture||graphicsFailed||scene?.showVilla(true)){
+        areaDisplay('parents');
+        byId('world-guide').textContent='水井西边就是爸妈家。进屋找他们聊聊天吧。';
+      }
+      return;
+    }
+    if(name==='backHome'){jumpArea('home');return;}
     if(bazaar&&['mall','work','mom','dad','furnish','stars','villa'].includes(name)){
       dialog.close();syncSave();
-      if(name==='villa'){world.dismiss();if(scene?.showVilla?.())areaDisplay('home',1);return;}
+      if(name==='villa'){world.dismiss();if(scene?.showVilla?.()){
+        areaDisplay('home',1);markHouse();byId('routes').scrollLeft=0;
+        byId('world-guide').textContent='选一栋喜欢的房子，拖动画面看看花园。点大门进屋。';
+      }return;}
       bazaar.open(name,currentLevel);return;
     }
     if(name==='park'){dialog.close();openPark();return;}
@@ -1013,6 +1111,7 @@
       const inside=name==='rooms';
       const tabs='<div class="atlas-tabs">'+button('atlas',school?'小镇地图':'老街和校园',!inside)+button('rooms','教学楼里面',inside)+button('journeys','生活清单')+button('close','合上')+'</div>';
       const quick='<div class="outings-row">'+(school?button('classes','📚 去上课',true):'')+(inside?button('walk-library','📚 图书馆'):'')+(school&&inside?button('mall','🛍️ 云朵百货')+button('park','🎡 开心乐园'):'')+album.outings.map(id=>button('walk-'+id,world.symbols[id]+world.labels[id])).join('')+'</div>';
+      if(neighborhood&&!inside)groups.unshift('<section class="location-list"><h3>垃圾回收 · 早上 8 点、傍晚 6 点清运</h3><div class="shelf">'+button('walk-homeBin','家里的垃圾桶')+Household.stations.map(st=>button('walk-'+st.id,'♻ '+st.name)).join('')+'</div></section>');
       book('地点导航 · 点图中的名字就能出发',inside?'春芽小学 · 教学楼':'小满想去哪儿？',tabs+(inside?'':album.northStreet(prefs.picture||graphicsFailed))+album.map(inside,world.labels)+quick+'<div class="all-places">'+groups.join('')+'</div>');
     }
     else if(name.startsWith('walk-')){
@@ -1032,7 +1131,10 @@
   }
   document.addEventListener('click',event=>{
     const control=event.target.closest('button');if(!control||control.disabled)return;
-    if(control.dataset.course)chooseClass(control.dataset.course);
+    if(control.dataset.house&&bazaar){
+      tourHouse(control.dataset.house,0);
+    }
+    else if(control.dataset.course)chooseClass(control.dataset.course);
     else if(control.dataset.lesson)openLesson(control.dataset.lesson);
     else if(control.dataset.area)jumpArea(control.dataset.area);
     else if(control.dataset.visit)visit(control.dataset.visit);
@@ -1092,4 +1194,13 @@
   assistView();applyView();render();persist();
   if(!prefs.started)byId('welcome').showModal();
   else if(state.day>1||state.life.eaten)byId('world-guide').textContent='欢迎回家。点左上角的时钟，看看今天有哪些新鲜事。';
+  // Gallery links open a read-only preview, even before the first game.
+  if(bazaar){
+    const match=location.hash.match(/^#tour-([a-z]+)-([0-3])$/);
+    if(match&&Object.hasOwn(HomeLayout.styles,match[1])){
+      tourHouse(match[1],Number(match[2]));
+      // The link is a one-time entrance. Reloading after a visit resumes play.
+      try{history.replaceState(history.state,'',location.href.split('#')[0]);}catch{}
+    }
+  }
 })();

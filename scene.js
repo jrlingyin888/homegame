@@ -245,7 +245,7 @@
       return part(p,g,c,x,y,z);
     }
     const wingWidth=4.2, baseX=-wingWidth/2;
-    const lawnBounds=[-18.20,-12.40,extended?57.60:25.50,17.35];
+    const lawnBounds=[villaEnabled?-28.25:-18.20,-12.40,extended?57.60:25.50,17.35];
     const northBounds=schoolTown&&extended?[-3.55,-26.25,25.45,lawnBounds[1]]:null;
     // Join the new board along the market's back edge, west of the river.
     function townBoard([left,back,right,front]){
@@ -280,7 +280,8 @@
     const roomBounds=[-7.75-wingWidth,-3.75,-.80,2.60];
     const annexBounds=[-11.78,-10.80,-.80,-6.70];
     const verandaBounds=[-9.67,annexBounds[3],-8.31,roomBounds[1]];
-    const raisedFloors=[roomBounds,annexBounds,verandaBounds];
+    const hallBounds=[-11.78,-6.70,-.80,-3.75];
+    const raisedFloors=[roomBounds,annexBounds,villaEnabled?hallBounds:verandaBounds];
     slab(home,-4.27+baseX,.085,-.57,6.94+wingWidth,6.32,.22,.11,C.edge);
     const boards = ['#d9ad7d','#e2b78c','#dcb183','#e3bb90','#d5a77a'];
     for (let row=0; row<13; row++) {
@@ -551,22 +552,28 @@
     const roomCenters=[-9.95,-6.29,-2.63];
     const roomIds=['bath','study','toys'];
     box(annex,-6.29,.195,-8.75,10.98,.22,4.10,C.edge,.065);
-    for (const [left,right] of [[annexBounds[0],verandaBounds[0]],[verandaBounds[2],annexBounds[2]]]) {
-      box(annex,(left+right)/2,.134,-6.48,right-left,.10,.45,C.stone,.035);
-    }
-    // A flush, railed veranda joins the bedroom doorway to the open gallery.
-    const veranda=group(annex,-8.99,0,-5.225);
-    box(veranda,0,.218,0,1.36,.19,2.95,C.edge,.025);
-    for (let i=0;i<14;i++) {
-      box(veranda,0,.321,-1.475+(i+.5)*2.95/14,1.36,.038,2.95/14-.012,boards[i%boards.length]);
-    }
-    for (const side of [-1,1]) {
-      const x=side*.66;
-      for (const z of [-1.34,0,1.34]) {
-        box(veranda,x,.63,z,.09,.59,.09,C.honey,.015);
-        box(veranda,x,.95,z,.13,.07,.13,C.cream,.015);
+    if(!villaEnabled){
+      for (const [left,right] of [[annexBounds[0],verandaBounds[0]],[verandaBounds[2],annexBounds[2]]]) {
+        box(annex,(left+right)/2,.134,-6.48,right-left,.10,.45,C.stone,.035);
       }
-      for (const y of [.57,.84]) box(veranda,x,y,0,.065,.075,2.75,C.lightWood,.015);
+      // A flush, railed veranda joins the bedroom doorway to the open gallery.
+      const veranda=group(annex,-8.99,0,-5.225);
+      box(veranda,0,.218,0,1.36,.19,2.95,C.edge,.025);
+      for (let i=0;i<14;i++) {
+        box(veranda,0,.321,-1.475+(i+.5)*2.95/14,1.36,.038,2.95/14-.012,boards[i%boards.length]);
+      }
+      for (const side of [-1,1]) {
+        const x=side*.66;
+        for (const z of [-1.34,0,1.34]) {
+          box(veranda,x,.63,z,.09,.59,.09,C.honey,.015);
+          box(veranda,x,.95,z,.13,.07,.13,C.cream,.015);
+        }
+        for (const y of [.57,.84]) box(veranda,x,y,0,.065,.075,2.75,C.lightWood,.015);
+      }
+    }
+    if(villaEnabled){
+      box(annex,-6.29,.218,-5.225,10.98,.19,2.95,C.edge);
+      for(let i=0;i<7;i++)box(annex,-6.29,.321,-6.7+(i+.5)*2.95/7,10.98,.038,2.95/7-.012,boards[i%5]);
     }
     for (const [i,x] of roomCenters.entries()) {
       const color=['#aacac1','#c69165','#d6ae83'][i];
@@ -742,27 +749,29 @@
       directionSign(exit,0,.90,0,false);
     }
 
-    // Cream stucco, mint shutters and a small flower balcony over the gallery.
-    for (const x of [-5.43,-1.83,1.83,5.43]) {
-      for (const z of [-1.94,1.94]) {
-        box(arcade,x,1.71,z,.16,2.77,.16,C.honey,.015);
-        for (const y of [.50,2.87]) box(arcade,x,y,z,.25,.24,.25,C.cream,.025);
+    if(!villaEnabled){
+      // Cream stucco, mint shutters and a small flower balcony over the gallery.
+      for (const x of [-5.43,-1.83,1.83,5.43]) {
+        for (const z of [-1.94,1.94]) {
+          box(arcade,x,1.71,z,.16,2.77,.16,C.honey,.015);
+          for (const y of [.50,2.87]) box(arcade,x,y,z,.25,.24,.25,C.cream,.025);
+        }
+        for (const s of [-1,1]) if (Math.abs(x+s*.52)<5.46)
+          twig(arcade,[x,2.28,1.94],[x+s*.58,2.99,1.94],.075,.075,C.honey,6);
       }
-      for (const s of [-1,1]) if (Math.abs(x+s*.52)<5.46)
-        twig(arcade,[x,2.28,1.94],[x+s*.58,2.99,1.94],.075,.075,C.honey,6);
-    }
-    box(facade,0,3.06,0,11.10,.30,4.22,C.edge,.045);
-    box(facade,0,3.22,0,11.27,.13,4.36,C.lightWood,.025);
-    // Perimeter walls carry the loft even when the roof has lifted. Leave
-    // the middle hollow so the steps are visible through the opening above.
-    for (const s of [-1,1]) {
-      box(facade,0,4.55,s*1.96,10.98,2.60,.18,'#ffe3b1',.026);
-      box(facade,s*5.40,4.55,0,.18,2.60,3.76,'#ffe3b1',.025);
-      for (const y of [3.43,5.73]) {
-        box(facade,0,y,s*2.055,11.06,.13,.10,C.cream);
-        box(facade,s*5.48,y,0,.10,.13,4.10,C.cream);
+      box(facade,0,3.06,0,11.10,.30,4.22,C.edge,.045);
+      box(facade,0,3.22,0,11.27,.13,4.36,C.lightWood,.025);
+      // Perimeter walls carry the loft even when the roof has lifted. Leave
+      // the middle hollow so the steps are visible through the opening above.
+      for (const s of [-1,1]) {
+        box(facade,0,4.55,s*1.96,10.98,2.60,.18,'#ffe3b1',.026);
+        box(facade,s*5.40,4.55,0,.18,2.60,3.76,'#ffe3b1',.025);
+        for (const y of [3.43,5.73]) {
+          box(facade,0,y,s*2.055,11.06,.13,.10,C.cream);
+          box(facade,s*5.48,y,0,.10,.13,4.10,C.cream);
+        }
+        for (const x of [-5.4,-1.83,1.83,5.4]) box(facade,x,4.55,s*2.015,.19,2.61,.19,C.oak,.022);
       }
-      for (const x of [-5.4,-1.83,1.83,5.4]) box(facade,x,4.55,s*2.015,.19,2.61,.19,C.oak,.022);
     }
     function villaWindow(p,x,y,z,door=false) {
       const w=door?1.56:1.42, h=door?2.22:1.44;
@@ -793,21 +802,23 @@
         oval(frame,fx,fy,.33,.107,.107,.088,[C.gold,C.coral,C.cream][(i+3)%3],true);
       }
     }
-    for (const x of [-3.66,3.66]) villaWindow(facade,x,4.65,2.058);
-    const rear=group(facade,0,0,-2.058);
-    rear.rotation.y=pi;
-    for (const x of [-3.66,0,3.66]) villaWindow(rear,x,4.65,0);
-    villaWindow(facade,0,4.40,2.058,true);
-    for (const side of [-1,1]) {
-      const end=group(facade,side*5.486,4.65,0);
-      end.rotation.y=side*pi/2;
-      villaWindow(end,0,0,0);
-    }
-    box(facade,.27,3.25,2.46,2.68,.18,1.02,C.honey,.04);
-    for (let i=0;i<11;i++) box(facade,-1+i*.25,3.68,2.90,.076,.76,.075,C.cream);
-    box(facade,.26,4.05,2.90,2.73,.10,.13,cypress,.02);
-    box(facade,1.50,4.05,2.52,.11,.10,.79,cypress);
+    if(!villaEnabled){
+      for (const x of [-3.66,3.66]) villaWindow(facade,x,4.65,2.058);
+      const rear=group(facade,0,0,-2.058);
+      rear.rotation.y=pi;
+      for (const x of [-3.66,0,3.66]) villaWindow(rear,x,4.65,0);
+      villaWindow(facade,0,4.40,2.058,true);
+      for (const side of [-1,1]) {
+        const end=group(facade,side*5.486,4.65,0);
+        end.rotation.y=side*pi/2;
+        villaWindow(end,0,0,0);
+      }
+      box(facade,.27,3.25,2.46,2.68,.18,1.02,C.honey,.04);
+      for (let i=0;i<11;i++) box(facade,-1+i*.25,3.68,2.90,.076,.76,.075,C.cream);
+      box(facade,.26,4.05,2.90,2.73,.10,.13,cypress,.02);
+      box(facade,1.50,4.05,2.52,.11,.10,.79,cypress);
 
+    }
     // A gable is an actual triangular prism, with its ridge along local Z.
     function gable(p,half,rise,depth,color) {
       const geo=geom(['gable',half,rise,depth].join('/'),()=>{
@@ -817,7 +828,8 @@
       });
       part(p,geo,color,0,0,0);
     }
-    function pitchedRoof(p,half,rise,depth,rows) {
+    function pitchedRoof(p,half,rise,depth,rows,palette) {
+      const [dark,tile,rim]=palette||[clay,terracotta,villaEnabled?'#74b3a2':'#e58b60'];
       gable(p,half,rise,depth,C.plaster);
       const slope=Math.atan2(rise,half), over=.29, run=half+over;
       for (const s of [-1,1]) {
@@ -826,36 +838,38 @@
         panel(run/2,.025,0,run/Math.cos(slope),.19,depth+.58,C.edge);
         for (let i=0;i<rows;i++) {
           const x=(i+.5)*run/rows;
-          panel(x,.18,0,run/rows/Math.cos(slope)+.018,.13,depth+.59,i%2?clay:terracotta);
-          panel(x+run/rows*.42,.24,0,.079,.068,depth+.60,villaEnabled?'#74b3a2':'#e58b60');
+          panel(x,.18,0,run/rows/Math.cos(slope)+.018,.13,depth+.59,i%2?dark:tile);
+          panel(x+run/rows*.42,.24,0,.079,.068,depth+.60,rim);
         }
         for (const end of [-1,1]) panel(run/2,.092,end*(depth/2+.31),run/Math.cos(slope),.21,.10,C.cream);
       }
-      twig(p,[0,rise+.21,-depth/2-.36],[0,rise+.21,depth/2+.36],.14,.14,clay,10);
+      twig(p,[0,rise+.21,-depth/2-.36],[0,rise+.21,depth/2+.36],.14,.14,dark,10);
     }
-    box(roofCover,0,5.96,0,11.06,.24,4.18,C.lightWood);
-    const villaRoof=group(roofCover,0,6.05,0);
-    villaRoof.rotation.y=pi/2;
-    pitchedRoof(villaRoof,2.10,2.37,11.07,7);
-    const dormer=group(roofCover,0,5.95,1.52);
-    box(dormer,0,.56,0,2.83,1.18,2.10,C.plaster);
-    const smallRoof=group(dormer,0,1.15,0);
-    pitchedRoof(smallRoof,1.42,1.17,2.10,4);
-    for (const side of [-1,1]) {
-      box(dormer,side*1.32,.62,1.08,.14,1.33,.11,C.honey);
-      box(dormer,side*.85,.57,1.07,.13,1.26,.12,C.honey).rotation.z=-side*.71;
-    }
-    for (const [r,z,tint] of [[.76,1.09,C.cream],[.66,1.15,cypress],[.55,1.20,glass]])
-      cyl(dormer,0,1.01,z,r,r,.12,tint,28).rotation.x=pi/2;
-    for (const a of [0,pi/2]) box(dormer,0,1.01,1.28,.07,1.15,.06,C.cream).rotation.z=a;
-    box(dormer,0,.11,1.11,2.96,.15,.27,C.oak,.02);
-    const chimney=group(roofCover,3.81,7.28,-.87);
-    box(chimney,0,0,0,.78,2.74,.71,'#cb7959',.035);
-    for (let i=0;i<5;i++) box(chimney,i%2?.18:-.16,.04+i*.254,.36,.33,.13,.018,'#e3a77c');
-    box(chimney,0,1.34,0,1.01,.21,.93,C.cream,.035);
-    box(chimney,0,1.48,0,.93,.12,.86,clay,.025);
-    box(chimney,0,1.55,0,.60,.013,.54,C.darkWood);
+    if(!villaEnabled){
+      box(roofCover,0,5.96,0,11.06,.24,4.18,C.lightWood);
+      const villaRoof=group(roofCover,0,6.05,0);
+      villaRoof.rotation.y=pi/2;
+      pitchedRoof(villaRoof,2.10,2.37,11.07,7);
+      const dormer=group(roofCover,0,5.95,1.52);
+      box(dormer,0,.56,0,2.83,1.18,2.10,C.plaster);
+      const smallRoof=group(dormer,0,1.15,0);
+      pitchedRoof(smallRoof,1.42,1.17,2.10,4);
+      for (const side of [-1,1]) {
+        box(dormer,side*1.32,.62,1.08,.14,1.33,.11,C.honey);
+        box(dormer,side*.85,.57,1.07,.13,1.26,.12,C.honey).rotation.z=-side*.71;
+      }
+      for (const [r,z,tint] of [[.76,1.09,C.cream],[.66,1.15,cypress],[.55,1.20,glass]])
+        cyl(dormer,0,1.01,z,r,r,.12,tint,28).rotation.x=pi/2;
+      for (const a of [0,pi/2]) box(dormer,0,1.01,1.28,.07,1.15,.06,C.cream).rotation.z=a;
+      box(dormer,0,.11,1.11,2.96,.15,.27,C.oak,.02);
+      const chimney=group(roofCover,3.81,7.28,-.87);
+      box(chimney,0,0,0,.78,2.74,.71,'#cb7959',.035);
+      for (let i=0;i<5;i++) box(chimney,i%2?.18:-.16,.04+i*.254,.36,.33,.13,.018,'#e3a77c');
+      box(chimney,0,1.34,0,1.01,.21,.93,C.cream,.035);
+      box(chimney,0,1.48,0,.93,.12,.86,clay,.025);
+      box(chimney,0,1.55,0,.60,.013,.54,C.darkWood);
 
+    }
     // The loft floor wraps around the stair opening. The near roof slope is
     // removed in section so the illustrated character can use the entire aisle.
     function floorboards(p,left,right,back,front,n) {
@@ -877,7 +891,7 @@
       }
     }
     box(musicBack,villaX,1.31,-10.71,10.96,2.62,.15,'#abcfc2');
-    for (const x of roomCenters) villaWindow(musicBack,x,1.56,-10.63);
+    for (const x of roomCenters) if(!villaEnabled||x!==villaX) villaWindow(musicBack,x,1.56,-10.63);
     for (const x of partitions) box(musicBack,x,1.34,-10.60,.11,2.68,.14,C.cream);
     for (const y of [.13,2.58]) box(musicBack,villaX,y,-10.6,11,.16,.13,C.lightWood);
     // A felted upright, a book of notes, brass pedals and a padded duet bench.
@@ -1571,8 +1585,12 @@
         stand:[x,z],center:p.position,yaw:heading,anchor:[x,y+.68,z]
       },path:[],nextStop:0,detours:0,wait:tux?4.8:1.7,speed:tux?.69:.86,phase:tux?pi/2:0,gait:0};
     }
-    rug(cats,-1.79,low,1.99,1.44,.78,'#ac9c7b','#d8c7a1');
-    const ginger=cat(-1.30,low+.028,1.95,.46,false), tux=cat(-2.20,low+.028,1.98,-.19,true);
+    // In the town the old mat is occupied by the kitchen bin. The new
+    // doormat sits outside the largest of the four building footprints.
+    const mat=villaEnabled?[-2.42,.132,3.55]:[-1.79,low,1.99];
+    rug(cats,...mat,1.44,.78,'#ac9c7b','#d8c7a1');
+    const ginger=cat(mat[0]+.49,mat[1]+.028,mat[2]-.04,.46,false);
+    const tux=cat(mat[0]-.41,mat[1]+.028,mat[2]-.01,-.19,true);
     const houseCats=[ginger,tux];
     ginger.stops=[[.45,2.78],[4.00,.27],[-2.86,1.55],[-1.45,-1.44],[-1.30,1.95]];
     tux.stops=[[-3.72,1.20],[-5.42,-.42],[2.08,.24],[.38,3.83],[-2.20,1.98]];
@@ -1728,13 +1746,15 @@
     }
     tree(-10.77,8.88,.76,true);
     tree(3.87,-3.90,.86,false);
-    // A climbing branch can be seen through the window's open panes.
-    twig(world,[-6.84,.11,-4.17],[-6.63,2.34,-4.17],.083,.045,C.edge);
-    twig(world,[-6.63,2.34,-4.17],[-5.17,3.38,-4.12],.047,.017,C.edge);
-    for (let i=0;i<14;i++) {
-      const t=i/13,x=-6.67+t*1.49,y=2.28+t*1.10;
-      leaf(world,x,y,-4.12,.30,.18,i*1.61,.85,C.leaf);
-      if (i%3===0) flower(world,x+.06,y+.10,-4.10,.09,C.cream);
+    if(!villaEnabled){
+      // A climbing branch can be seen through the window's open panes.
+      twig(world,[-6.84,.11,-4.17],[-6.63,2.34,-4.17],.083,.045,C.edge);
+      twig(world,[-6.63,2.34,-4.17],[-5.17,3.38,-4.12],.047,.017,C.edge);
+      for (let i=0;i<14;i++) {
+        const t=i/13,x=-6.67+t*1.49,y=2.28+t*1.10;
+        leaf(world,x,y,-4.12,.30,.18,i*1.61,.85,C.leaf);
+        if (i%3===0) flower(world,x+.06,y+.10,-4.10,.09,C.cream);
+      }
     }
     const flowerColors=[C.cream,'#d19889','#e8c266','#d0b4bf'];
     // Two play lawns sit inside the flower borders. Flat markings are walkable.
@@ -1789,8 +1809,8 @@
     // Repeated drifts of daisies, cup-shaped poppies and lavender spires.
     const flowerBeds=[
       [-11.04,6.43,1.03,1.72,0],[-10.73,9.85,1.18,.64,1],
-      [-9.23,10.15,2.19,1.00,2],[-6.39,10.16,2.38,.98,0],
-      [-6.27,7.26,1.24,2.22,2],[-1.24,8.29,1.06,2.93,1]
+      [-9.23,10.15,2.19,1.00,2],[villaEnabled?-3.38:-6.39,10.16,2.38,.98,0],
+      [villaEnabled?-10.62:-6.27,villaEnabled?8.34:7.26,villaEnabled?.76:1.24,villaEnabled?1.42:2.22,2],[-1.24,8.29,1.06,2.93,1]
     ];
     for (const [x,z,w,d,kind] of flowerBeds) {
       slab(garden,x,.089,z,w,d,.07,.30,'#8b9b69');
@@ -1977,12 +1997,14 @@
       furniture('telescope',telescope,1.46,1.35);
     }
     const villa=villaEnabled?window.makeFamilyVilla({
-      C,home,backWall,bed,furniture,detail,musicRoom,musicBack,loft,loftBack,facade,arcade,roofCover,low,floorY,
+      world,C,home,backWall,bed,furniture,detail,musicRoom,musicBack,loft,loftBack,low,floorboards,
       piece,group,box,cyl,oval,twig,lathe,leaf,flower,rug,star,potPlant,pitchedRoof
     }):null;
+    if(villa)raisedFloors.push(villa.parentBounds);
+    const cleanup=villa?window.makeSanitation({world,figure,C,box,cyl,oval,twig,piece,low,canvas}):null;
     bake(world);
     const furnishing=villa?window.XiaomanDecor?.mount({T,spots:villa.sockets,originals,floorY,parents:[annex,home,musicRoom,loft]}):null;
-    let routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
+    let tour=null,routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
     let homePose=null,dollMesh=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
@@ -2095,7 +2117,7 @@
     for (const [left,right] of [[roomBounds[0],verandaBounds[0]+.06],[verandaBounds[2]-.06,roomBounds[2]]]) {
       block((left+right)/2,-3.68,right-left,.22);
     }
-    for (const x of [verandaBounds[0],verandaBounds[2]]) block(x,-5.225,.09,2.81);
+    if(!villa)for (const x of [verandaBounds[0],verandaBounds[2]]) block(x,-5.225,.09,2.81);
     if(!villa){
       block(bed.position.x,bed.position.z,2.02,3.07);
       block(nightstand.position.x,nightstand.position.z,.74,.69);
@@ -2115,6 +2137,7 @@
       block(trainTable.position.x,trainTable.position.z,2.29,1.38);
       block(toyChest.position.x,toyChest.position.z,2.31,.54);
     }
+    const legacy=new Set(blocks);
     for (const p of [produce,poultry]) block(p.position.x,p.position.z+.10,3.04,1.50);
     for (const [x,z,w,d] of flowerBeds) block(x,z,w,d,.12);
     block(pitch.position.x,pitch.position.z+goalZ+.19,1.97,.49);
@@ -2149,8 +2172,13 @@
     block(2.345,-4.14,3.57,.15);
     block(-10.77,8.88,.56,.54);
     block(3.87,-3.90,.58,.54);
-    block(-6.52,-5.29,3.40,1.22);
-    block(-7.84,-6.30,.74,.78,.16);
+    block(-6.52,-5.29,3.40,1.22);const stairKeepOut=blocks.at(-1);
+    block(-7.84,-6.30,.74,.78,.16);const stairPost=blocks.at(-1);
+    if(cleanup){
+      legacy.add(stairKeepOut);legacy.add(stairPost);
+      for(const b of cleanup.blocks)block(...b);
+      legacy.add(blocks[blocks.length-cleanup.blocks.length]);
+    }
     for (const [x,z] of [[-16.60,-9.15],[-16.19,-7.13],[-15.84,-4.69]]) block(x,z,1.36,1.32);
     block(-15.18,-6.55,.80,.80,.14);
     block(-16.08,-.12,2.34,2.02);
@@ -2259,7 +2287,7 @@
     ];
     const spots={
       ...town?.spots,
-      ...villa?.spots,
+      ...villa?.spots,...cleanup?.spots,
       ...(pasture?{pasture:pasture.spot}:{}),
       stairs:{stand:[-3.56,-5.29],yaw:-pi/2,anchor:[-5.37,.88,-5.29],to:2},
       attic:{floor:2,stand:[-4.62,-8.18],yaw:pi,anchor:[-4.45,floorY[2]+1.14,-8.98],to:3},
@@ -2304,6 +2332,8 @@
       if (town?.campus?.upstairs&&inside([x,z],[33,-10.55,51,-4.65]))return town.campus.height;
       if (extended&&x>25.14&&x<29.86&&Math.abs(z-9.35)<1.33)return .16;
       if (raisedFloors.some(bounds=>inside([x,z],bounds))) return low;
+      if(villa&&x>=villa.parentBounds[0]&&x<=villa.parentBounds[2]&&z>villa.parentBounds[3])
+        return T.MathUtils.lerp(low,.12,T.MathUtils.smoothstep(z-villa.parentBounds[3],0,.53));
       if (x>=annexBounds[0] && x<=annexBounds[2] && z>annexBounds[3] && z<annexBounds[3]+.45)
         return low-(low-.12)*(z-annexBounds[3])/.45;
       // Ease the low step over one footfall, including diagonal crossings at the corner.
@@ -2324,7 +2354,10 @@
     destination.renderOrder=1;
     const navigation=furnishing&&window.homeNavigation({items:furnishing.items,spots,floorY,floorBlocks,
       walkableOn,invalidated(){graphs.length=0;}});
+    const homes=villa?window.makeLiveHomes({T,C,pi,tau,V,geom,part,group,piece,box,cyl,oval,twig,flower,leaf,rosette,bake},
+      {world,floorY,makePorch:villa.makePorch,spots,floorBlocks,floorBounds,legacy,exits:floorExits,items:furnishing.items,canvas}):null;
     let lastLayout='',editor=null,editorState,carrying=null;
+    const homeRooms=()=>window.HomeLayout.layout(homes?.active?.key).rooms;
     function cuddle(id){
       if(carrying){
         const original=furnishing.items.get(carrying);
@@ -2351,13 +2384,32 @@
     function refreshHome(state){
       if(!furnishing||editor?.active)return;
       const estate=state.life?.estate;
-      const key=JSON.stringify([estate?.placed,estate?.layout]);
+      const style=window.Household.key(estate);
+      const key=JSON.stringify([style,estate?.placed,estate?.layout,estate?.removed]);
       if(lastLayout===key)return;
       lastLayout=key;
       if(carrying)cuddle(null);
+      if((homes.active?.key||'start')!==style){
+        stopTrip();route=[];intent=mount=arrived=null;weight=0;
+        homes.switchTo(style);furnishing.usePlan(homes.active);
+        navigation.rebase();
+      }
+      canvas.dataset.house=style;
       furnishing.update(state);
-      navigation.sync();
+      const active=homes.active;
+      navigation.sync(active?.fixed,active);
+      resetCatPaths();
+      if(!active){
+        const bin=cleanup.spots.homeBin;
+        spots.homeBin={...bin,stand:navigation.nearby(bin.stand,1)};
+      }
+      if(active){
+        for(const [id,point] of Object.entries(active.entries))spots[id]={...point,stand:navigation.nearby(point.stand,point.floor||1)};
+        for(const level of [2,3])floorExits[level]={...active.down[level],stand:navigation.nearby(active.down[level].stand,level)};
+      }
+      spots.downstairs=floorExits[currentFloor]||floorExits[2];
       for(const level of [2,3]){
+        if(active)break;
         const exit=floorExits[level];
         exit.stand=navigation.nearby(level===2?[-7.65,-7.27]:[-2.32,-8.08],level);
       }
@@ -2384,11 +2436,14 @@
     function stampPosition() {
       const x=girl.position.x+figure.position.x, z=girl.position.z+figure.position.z;
       const value=x.toFixed(3)+','+z.toFixed(3);
+      if(!intent?.steps&&canvas.dataset.traversal)delete canvas.dataset.traversal;
       if (canvas.dataset.position!==value) canvas.dataset.position=value;
     }
     canvas.dataset.motion='idle'; canvas.dataset.target=''; stampPosition();
     canvas.dataset.floor='1';
-    const villaVolume=new T.Box3(V(-12.1,2.80,-11.15),V(-.43,villa?10.1:8.66,villa?-4.02:-5.80));
+    const mainVolume=new T.Box3(V(-12.12,.14,-10.93),V(-.57,8.97,2.97));
+    const parentVolume=new T.Box3(V(-27.02,.14,-7.85),V(-18.72,5.27,.16));
+    const villaVolume=new T.Box3(V(-12.1,2.80,-11.15),V(-.43,8.66,-5.80));
     const sightLine=new T.Ray();
     function revealVilla() {
       const {x,z}=girl.position, front=Math.cos(angle)>-.20;
@@ -2397,13 +2452,39 @@
       sightLine.origin.copy(girl.position);
       sightLine.origin.y+=1.35;
       sightLine.direction.setFromMatrixColumn(camera.matrixWorld,2);
+      if(villa){
+        const panorama=zoom===1&&currentFloor===1;
+        const full=canvas.dataset.view==='villa';
+        const insideHome=currentFloor>1||(!panorama&&!full&&sightLine.intersectsBox(mainVolume));
+        const visiting=!panorama&&currentFloor===1&&canvas.dataset.view!=='parents'&&sightLine.intersectsBox(parentVolume);
+        const cut=insideHome&&currentFloor===1;
+        if(villa.reveal(insideHome,visiting,front,currentFloor)||backWall.visible!==seeWall||
+           annexBack.visible!==front||musicBack.visible!==front||home.visible!==(cut&&!homes.active))shadowDirty=hoverDirty=true;
+        const upgraded=homes.active;
+        // Follow the same lower flight in either direction. Uncover the
+        // destination floor once the child steps out of the stairwell.
+        const lower=intent?.steps?Math.min(currentFloor,spots[intent.id].to):currentFloor;
+        homes.reveal(lower,insideHome||!!intent?.steps,angle);
+        cleanup.home.visible=cut;
+        if(upgraded){
+          musicRoom.visible=loft.visible=insideSteps.visible=outsideSteps.visible=stairFoot.visible=false;
+          villa.foundation.visible=false;
+        }
+        home.visible=kitchen.visible=annex.visible=cut&&!upgraded;
+        // Trees remain planted even when the ground floor is hidden.
+        villa.trees.visible=front&&z>-10.80;
+        backWall.visible=seeWall;
+        annexBack.visible=musicBack.visible=loftBack.visible=front;
+        outsideSteps.visible=!upgraded&&(currentFloor===2||cut&&(front&&!north||!!intent?.crossing||z>=-5.86));
+        stairFoot.visible=cut&&!upgraded;
+        return;
+      }
       const showHouse=currentFloor===1 && front && !(north && z<-5.86) && !sightLine.intersectsBox(villaVolume);
       const showFlight=currentFloor>1 || !!intent?.crossing || front && !(north && z<-5.86);
       if (backWall.visible!==seeWall || roofCover.visible!==showHouse || annexBack.visible!==front ||
           outsideSteps.visible!==showFlight) {
         shadowDirty=hoverDirty=true;
       }
-      if(villa)villa.trees.visible=front&&z>-10.80;
       backWall.visible=seeWall;
       annexBack.visible=musicBack.visible=loftBack.visible=front;
       roofCover.visible=showHouse;
@@ -2412,8 +2493,8 @@
       // The top landing would cover the sofa when looking back from the north.
       outsideSteps.visible=showFlight;
     }
-    const houseView=()=>canvas.dataset.view==='villa'||canvas.dataset.view==='furnishing';
-    function setFloor(level) {
+    const houseView=()=>['villa','furnishing','parents'].includes(canvas.dataset.view);
+    function setFloor(level,entry) {
       if (disposed || !Number.isInteger(level) || level<1 || level>3) return false;
       if (level===currentFloor) {
         if(houseView()){
@@ -2438,7 +2519,7 @@
       insideSteps.visible=level!==1;
       outsideSteps.userData.place=stairFoot.userData.place=level===1?'stairs':'downstairs';
       insideSteps.userData.place=level===2?'attic':'downstairs';
-      const landing=level===1?spots.stairs.stand:level===2?[-6.93,-7.49]:[-2.32,-7.62];
+      const landing=entry||homes?.active?.landing[level]||(level===1?spots.stairs.stand:level===2?[-6.93,-7.49]:[-2.32,-7.62]);
       const [x,z]=navigation?navigation.nearby(landing,level):landing;
       girl.position.set(x,floorAt(x,z,level),z);
       figure.position.set(0,0,0); figure.rotation.set(0,facing=level===1?1.35:0,0);
@@ -2477,7 +2558,8 @@
       if (disposed) return false;
       if (!path) return false;
       trip?.cancel();
-      if(canvas.dataset.view==='campus'||canvas.dataset.view==='north'||houseView()){
+      if(canvas.dataset.view==='campus'||canvas.dataset.view==='north'||houseView()||
+         (villa&&zoom===1&&['frontDoor','parentsDoor','mom','dad'].includes(id))){
         delete canvas.dataset.view;
         districtView=true;
         frameCamera();
@@ -2555,6 +2637,7 @@
       if (!id || disposed) return false;
       trip?.cancel();
       if (spots[id].to && intent?.id===id) return true;
+      if (intent?.steps&&spots[id].to) return false;
       if (spots[id].to===currentFloor) return true;
       setFloor(spots[id].floor || 1);
       // Switch at the school landing, then walk along the gallery. The
@@ -2627,7 +2710,12 @@
         trip.mount();
         return;
       }
-      if (spots[id]?.to) setFloor(spots[id].to);
+      if (spots[id]?.to){
+        const dest=spots[id].to;
+        const heading=figure.rotation.y;
+        setFloor(dest,spots[id].flight?otherLanding(dest):null);
+        if(homes?.active)figure.rotation.y=facing=heading;
+      }
       arrived=id; intent=null; destination.visible=false;
       canvas.dataset.motion=restMotion(id) || 'idle';
       canvas.dataset.target=id || 'ground';
@@ -2750,6 +2838,42 @@
     function approachAngle(current,target,blend) {
       return current+Math.atan2(Math.sin(target-current),Math.cos(target-current))*blend;
     }
+    // Graph 0 is for pets. Even with the roof lifted the facade is solid
+    // except for the front door. Use the envelope of the exterior and cutaway,
+    // including the clock turret, instead of the old east-side shortcut.
+    const petFloor=villa?0:1;
+    function resetCatPaths(){
+      floorBounds[0]=yardBounds;
+      const walls=[
+        [-12.50,-11.26,-.16,-9.65],[-12.50,-10.17,-11.59,3.22],
+        [-1.17,-10.17,-.16,3.22],
+        [-12.50,2.33,-6.50,3.28],[-6.18,2.33,-.16,3.28]
+      ];
+      if(homes.active){
+        // The recessed interior and the street facade have different depths.
+        // Keep a walkable porch between the two doorways.
+        const sill=homes.active.key==='mint'?.77:-.18;
+        walls.push([-12.50,sill,-6.806,2.42],[-5.751,sill,-.16,2.42]);
+      }
+      if(homes.active?.key==='peach')walls.push([-11.76,2.89,-7.68,4.87]);
+      floorBlocks[0]=floorBlocks[1].map(([l,b,r,f])=>[l-.087,b-.087,r+.087,f+.087]).concat(walls);
+      graphs[0]=null;
+      for(const [i,cat] of houseCats.entries()){
+        cat.path=[];cat.detours=0;
+        const {x,z}=cat.root.position,rest=[mat[0]+(i?-.41:.49),mat[2]];
+        // An edit can put a wall or a new cupboard over a resting cat.
+        if(!walkableOn([x,z],0)||!findPath([x,z],rest,0)){
+          cat.root.position.set(rest[0],mat[1]+.028,rest[1]);
+          cat.spot.stand=rest.slice();
+        }
+        const room=!homes.active?(i?[-7.57,1.934]:[-7.883,1.765]):
+          (i?[-6.05,-1.318]:[-6.23,-1.526]);
+        const stop=navigation.nearby(room,0);
+        cat.stops=i?[[.62,3.66],[2.19,.54],stop,[-6.34,2.02],rest]:
+          [[.491,2.818],[3.91,.33],[-6.33,1.91],stop,rest];
+        cat.nextStop%=cat.stops.length;
+      }
+    }
     // The shared graph contains furniture. If a person or cat occupies the next
     // segment, try the two sides of that body before giving up the outing.
     function passAround(cat,actor,clearance) {
@@ -2759,12 +2883,12 @@
       const end=cat.path[rejoin], corners=[];
       for (const dx of [-1,1]) for (const dz of [-1,1]) {
         const point=[actor.x+dx*(clearance+.04),actor.z+dz*(clearance+.04)];
-        if (walkable(point)) corners.push(point);
+        if (walkableOn(point,petFloor)) corners.push(point);
       }
       function passes(a,b) {
         const dx=b[0]-a[0], dz=b[1]-a[1];
         const t=Math.max(0,Math.min(1,((actor.x-a[0])*dx+(actor.z-a[1])*dz)/(dx*dx+dz*dz || 1)));
-        return Math.hypot(a[0]+dx*t-actor.x,a[1]+dz*t-actor.z)>=clearance && clearLine(a,b);
+        return Math.hypot(a[0]+dx*t-actor.x,a[1]+dz*t-actor.z)>=clearance && clearLine(a,b,petFloor);
       }
       let best=null, length=Infinity;
       for (const a of corners) {
@@ -2786,7 +2910,8 @@
         const [x,z]=cat.stops[cat.nextStop];
         cat.nextStop=(cat.nextStop+1)%cat.stops.length;
         const end=[x+(random()-.5)*.22,z+(random()-.5)*.22];
-        cat.path=findPath([pos.x,pos.z],end) || [];
+        const start=[pos.x,pos.z];
+        cat.path=findPath(start,end,petFloor)||findPath(start,[x,z],petFloor)||[];
         cat.detours=0;
         cat.wait=2.5+random()*(cat===ginger?4:7);
         if (!cat.path.length) return 0;
@@ -2798,9 +2923,12 @@
       const alignment=Math.max(0,Math.cos(yaw-cat.root.rotation.y));
       const step=Math.min(length,cat.speed*dt*alignment*(.55+.45*cat.gait));
       const nextX=pos.x+dx/length*step, nextZ=pos.z+dz/length*step;
+      if(villa&&!clearLine([pos.x,pos.z],[nextX,nextZ],petFloor)){
+        cat.path=[];cat.wait=.25;return 0;
+      }
       // Bound local detours when two moving bodies meet in a narrow passage.
       const other=(cat===ginger?tux:ginger).root.position;
-      for (const actor of [other,girl.position]) {
+      for (const actor of currentFloor===1?[other,girl.position]:[other]) {
         const clearance=actor===other?.58:.39;
         const gap=Math.hypot(nextX-actor.x,nextZ-actor.z);
         if (gap<clearance && gap<Math.hypot(pos.x-actor.x,pos.z-actor.z)) {
@@ -2810,8 +2938,10 @@
         }
       }
       pos.x=nextX; pos.z=nextZ;
-      const rugHeight=Math.abs(pos.x+1.79)<.72 && Math.abs(pos.z-1.99)<.39?.028:0;
-      pos.y=floorAt(nextX,nextZ)+rugHeight;
+      const onRug=Math.abs(pos.x-mat[0])<.72&&Math.abs(pos.z-mat[2])<.39;
+      pos.y=onRug?mat[1]+.028:floorAt(nextX,nextZ);
+      if(villa&&Math.abs(nextX+6.34)<.69&&nextZ>2.5&&nextZ<4.18)
+        pos.y=.12+.22*(1-T.MathUtils.smoothstep(nextZ,3.17,4.18));
       cat.spot.stand[0]=nextX; cat.spot.stand[1]=nextZ;
       if (step===length) cat.path.shift();
       return step;
@@ -2824,6 +2954,10 @@
         const step=still || engaged?0:roamCat(cat,dt);
         cat.gait=still?0:cat.gait+((step>.0001?1:0)-cat.gait)*(1-Math.exp(-dt*12));
         cat.phase=(cat.phase+step*tau/.55)%tau;
+        if(villa){
+          const {x,z}=cat.root.position;
+          cat.root.visible=currentFloor===1||x<-12.05||x>-.61||z>=2.649;
+        }
         const {gait,phase,root,body}=cat;
         if (engaged && Math.hypot(girl.position.x-root.position.x,girl.position.z-root.position.z)<1.3) {
           const towardHand=cat.spot.yaw-pi;
@@ -2987,7 +3121,35 @@
       homePose?.hug(toy,time,reduced());
       if(steps)window.XiaomanCharacter.tick(character,time,dt,
         isSeat(mount)?'seat':!striding?'idle':trip.running?'run':action==='auto'?'walk':action);
+      // Keep the knot in the moving hand and the weight hanging down.
+      if(cleanup?.carried.visible){
+        leftGrip.getWorldPosition(gripPoint);
+        figure.worldToLocal(gripPoint);
+        cleanup.carried.position.copy(gripPoint);
+        cleanup.carried.position.y-=.521;
+        cleanup.carried.position.x+=Math.sign(gripPoint.x)*.041;
+      }
       if(characterName!==name){canvas.dataset.characterMotion=name;characterName=name;}
+    }
+    function otherLanding(dest){
+      return dest>currentFloor ? floorExits[dest].stand : spots[dest===1?'stairs':'attic'].stand;
+    }
+    function climbFlight(dt,spot){
+      if(!intent.steps){
+        const [x,z]=spot.stand,[u,v]=otherLanding(spot.to);
+        canvas.dataset.traversal=currentFloor+'-'+spot.to;
+        intent.steps=[[x,floorY[currentFloor],z],...spot.flight,[u,floorY[spot.to],v]];
+        destination.visible=false;
+      }
+      const t=intent.crossing=Math.min(1,(intent.crossing||0)+dt/((intent.steps.length-1)*.202));
+      const [x,y,z]=window.VillaStairs.sample(intent.steps,t);
+      const [a,,b]=window.VillaStairs.sample(intent.steps,Math.min(1,t+.023));
+      const dx=x-girl.position.x,dz=z-girl.position.z;
+      const heading=t===1?Math.atan2(dx,dz):Math.atan2(a-x,b-z);
+      figure.rotation.y=approachAngle(figure.rotation.y,heading,1-Math.exp(-dt*19));
+      const moved=Math.hypot(dx,y-girl.position.y,dz);
+      girl.position.set(x,y,z);
+      return moved;
     }
     function crossStairs(dt) {
       const spot=spots[intent.id], upFlight=spot.to>currentFloor;
@@ -3102,7 +3264,7 @@
         if (!route.length) {
           spriteSpeed=0;
           const id=intent.id;
-          if (spots[id]?.to && !still) moved+=crossStairs(dt);
+          if (spots[id]?.to && !still) moved+=spots[id].flight?climbFlight(dt,spots[id]):crossStairs(dt);
           else if (id) figure.rotation.y=approachAngle(figure.rotation.y,facing,1-Math.exp(-dt*14));
           if (restMotion(id)) {
             if(variantC && rigPlayer && (isSeat(id)||isBed(id)) && mount!==id) mountHeading=facing;
@@ -3204,8 +3366,9 @@
         trip.setOutfit(outfit);
         canvas.dataset.backpack=outfit.design?.bag===null?'hidden':'worn';
       }
-      villa?.update(state);
+      if(villa?.update(state))shadowDirty=hoverDirty=true;
       refreshHome(state);
+      cleanup?.update(state,homes.active);
       const remaining=state.life?.fruit ?? 2;
       appleSets[0].visible=remaining>0;
       appleSets[1].visible=remaining>1;
@@ -3282,7 +3445,8 @@
       if (!width || !height) return;
       if(editor?.active){editor.updateCamera(width,height);projectionDirty=true;return;}
       const aspect=width/height;
-      const elevation=(aspect<1?.68:.59)+tilt;
+      const climbView=intent?.steps?Math.sin(Math.PI*intent.crossing)**2:0;
+      const elevation=(aspect<1?.68:.59)+tilt+climbView*.21;
       const s=Math.sin(angle), c=Math.cos(angle), h=Math.sin(elevation), v=Math.cos(elevation);
       if (angle!==framedAngle || tilt!==framedTilt || width!==fitWidth || height!==fitHeight) {
         let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
@@ -3306,28 +3470,44 @@
       if(campus)zoom=fitHalf/Math.max(14.95,19.8/aspect);
       const fullHouse=canvas.dataset.view==='villa';
       const furnishingView=canvas.dataset.view==='furnishing';
-      if(fullHouse)zoom=fitHalf/Math.max(9.76,9.10/aspect);
-      if(furnishingView)zoom=fitHalf/Math.max(4.43,6.77/aspect);
+      const parentView=canvas.dataset.view==='parents';
+      if(fullHouse)zoom=fitHalf/Math.max(10.89,9.79/aspect);
+      if(parentView)zoom=fitHalf/Math.max(7.23,6.62/aspect);
+      if(villa&&(currentFloor===2||homes.active&&currentFloor===3)&&districtView&&aspect>=1)zoom=fitHalf/Math.max(6.19,8.58/aspect);
+      if(furnishingView)zoom=fitHalf/(homes?.active||currentFloor===2?Math.max(6.75,8.36/aspect):Math.max(4.43,6.77/aspect));
       const follow=Math.min(1,(zoom-1)/.9);
       // Reserve the route row and a line for the signs on the panorama.
       // As the player zooms in, return that space to the following camera.
       const inset=northBounds&&aspect>=1&&zoom<1.9&&!canvas.dataset.view?
         (1-follow)*Math.min(124,height*.24):0;
-      const halfH=Math.max(fitHalf,spanH*.5*height/(height-inset))/zoom;
+      let halfH=Math.max(fitHalf,spanH*.5*height/(height-inset))/zoom;
       framedPlayerX=girl.position.x; framedPlayerZ=girl.position.z;
       const centerRoom=currentFloor>1&&districtView&&aspect>=1;
       // In portrait, pan only at the edges. This keeps the telescope in
       // view on arrival and the stairs and villa's activities easy to tap.
       const portraitRoom=villa&&currentFloor>1&&districtView&&aspect<1;
       const lookX=centerRoom?villaX:portraitRoom?T.MathUtils.clamp(framedPlayerX+1.17,-8.14,-4.74):framedPlayerX;
-      const lookZ=centerRoom||portraitRoom?(villa?-7.72:villaZ):framedPlayerZ;
+      const lookZ=homes?.active&&centerRoom?-4.11:portraitRoom&&(currentFloor===2||homes?.active)?T.MathUtils.clamp(framedPlayerZ,-7.7,-1):
+        centerRoom||portraitRoom?(villa?currentFloor===2?-4.39:-7.72:villaZ):framedPlayerZ;
       const eyeLine=town?.campus?.upstairs?town.campus.height+.8:currentFloor===1?followHeight:floorY[currentFloor]+.8;
       let u=midX+follow*(c*lookX-s*lookZ-midX);
       let w=midY+follow*(v*eyeLine-h*(s*lookX+c*lookZ)-midY)+inset*.72*halfH/height;
-      if(campus||northView||fullHouse||furnishingView){
-        const [x,y,z]=northView?[11,5.98,-18.5]:campus?[41,2.6,2.5]:fullHouse?[villaX,4.21,-4.09]:
-          currentFloor===1?[villaX,1.57,-.73]:[villaX,floorY[currentFloor]+1.14,-7.74];
+      if(campus||northView||fullHouse||parentView||furnishingView){
+        const [x,y,z]=northView?[11,5.98,-18.5]:campus?[41,2.6,2.5]:fullHouse?[villaX,3.76,-.93]:parentView?[-22.87,2.47,-2.14]:
+          homes?.active?[villaX,floorY[currentFloor]+1.14,-4.11]:currentFloor===1?[villaX,1.57,-.73]:[villaX,floorY[currentFloor]+1.14,currentFloor===2?-4.39:-7.74];
         u=c*x-s*z;w=v*y-h*(s*x+c*z);
+      }
+      if(intent?.steps){
+        const t=intent.crossing,level=spots[intent.id].to;
+        const ease=T.MathUtils.smoothstep(t,.70,1),centre=level>1&&districtView&&aspect>=1;
+        const tx=centre?villaX:framedPlayerX,tz=centre?-4.11:framedPlayerZ;
+        const ty=level===1?followHeight:floorY[level]+.8;
+        const rh=level===1?Math.max(4.45,6.55/aspect):Math.max(6.19,8.58/aspect);
+        const blend=T.MathUtils.smoothstep(Math.min(t,1-t),0,.28);
+        const mix=T.MathUtils.lerp;
+        u=mix(mix(u,c*tx-s*tz,ease),c*framedPlayerX-s*framedPlayerZ,blend);
+        w=mix(mix(w,v*ty-h*(s*tx+c*tz),ease),v*(girl.position.y+.9)-h*(s*framedPlayerX+c*framedPlayerZ),blend);
+        halfH=mix(mix(halfH,aspect>=1&&districtView?rh:halfH,ease),Math.max(3.22,2.52/aspect),blend);
       }
       camera.left=-halfH*aspect; camera.right=halfH*aspect;
       camera.top=halfH; camera.bottom=-halfH;
@@ -3360,7 +3540,7 @@
       angle=wantedAngle=homeAngle; districtView=false;tilt=0; zoom=1; frameCamera();
     }
     function showFurnishing(level){
-      if(!villa||disposed||!(level===1?goDistrict('mom'):setFloor(level)))return false;
+      if(!villa||disposed||!(level===1?goDistrict('frontDoor'):setFloor(level)))return false;
       canvas.dataset.view='furnishing';
       districtView=false;angle=wantedAngle=.255;tilt=0;
       frameCamera();return true;
@@ -3368,12 +3548,12 @@
     function editHome(opts){
       if(disposed||!furnishing||editor?.active)return;
       if(carrying)cuddle(null);
-      goDistrict('mom');pointerLeave();
+      goDistrict('frontDoor');pointerLeave();
       editorState=opts.read;
       if(!editor)editor=window.makeRoomEditor({
         T,canvas,camera,scene,floorY,furnishing,resize,
         showRoom(index){
-          const floor=window.HomeLayout.rooms[index].floor;
+          const floor=homeRooms()[index].floor;
           setFloor(floor);
           canvas.dataset.view='furnishing';
         },
@@ -3383,7 +3563,7 @@
         leave(index,id){
           lastLayout='';refreshHome(editorState());
           resize();
-          const floor=window.HomeLayout.rooms[index].floor;
+          const floor=homeRooms()[index].floor;
           if(id&&spots[id]){
             goDistrict(id);approach(id);
           }else if(index===1){
@@ -3396,10 +3576,10 @@
       });
       editor.open(opts);
     }
-    function showVilla(){
-      if(!villa||disposed||!goDistrict('homeEntry'))return false;
-      canvas.dataset.view='villa';
-      districtView=false;angle=wantedAngle=.326;tilt=-.074;
+    function showVilla(parents=false){
+      if(!villa||disposed||!goDistrict(parents?'parentsGarden':'gardenEntry'))return false;
+      canvas.dataset.view=parents?'parents':'villa';
+      districtView=false;angle=wantedAngle=parents?-.308:.27;tilt=-.12;
       frameCamera();return true;
     }
     function showCampus(){
@@ -3418,7 +3598,7 @@
     }
     // Area shortcuts never trigger the action at the landing point.
     function goDistrict(id) {
-      if(id==='homeEntry')id=spots.table.floor>1?'mom':'table';
+      if(id==='homeEntry')id=homes?.active?'frontDoor':spots.table.floor>1?'frontDoor':'table';
       if (disposed || !Object.hasOwn(spots,id))return false;
       const spot=spots[id],level=spot.floor||1;
       const point=[spot.landing||spot.stand,...(spot.sides||[])].find(p=>walkableOn(p,level));
@@ -3449,6 +3629,7 @@
       if (!w || !h) return;
       renderer.setPixelRatio(ratio);
       renderer.setSize(w,h,false);
+      tour?.invalidate();
       frameCamera();
     }
     function turn(direction) {
@@ -3482,7 +3663,7 @@
       }
       if (currentFloor>1) {
         upperPlane.constant=-floorY[currentFloor];
-        return !!r.intersectPlane(upperPlane,surface) && (villa?villa.surface(currentFloor,surface.x,surface.z):
+        return !!r.intersectPlane(upperPlane,surface) && (homes?.active?inside([surface.x,surface.z],floorBounds[currentFloor]):villa?villa.surface(currentFloor,surface.x,surface.z):
           inside([surface.x,surface.z],annexBounds));
       }
       if (r.intersectPlane(roomPlane,surface) && raisedFloors.some(bounds=>inside([surface.x,surface.z],bounds))) return true;
@@ -3498,12 +3679,30 @@
       mouse.set(x*2-1,1-y*2);
       ray.setFromCamera(mouse,camera);
       const hasFloor=floorHit();
-      ray.far=hasFloor?ray.ray.origin.distanceTo(surface)+.02:camera.far;
+      const well=homes?.active?.openings[currentFloor];
+      const through=hasFloor&&well?.some(rect=>inside([surface.x,surface.z],rect));
+      ray.far=hasFloor?ray.ray.origin.distanceTo(surface)+(through?2.4:.02):camera.far;
       hits.length=candidates.length=0;
       world.updateMatrixWorld(true);
       addTargets(world,null);
       ray.intersectObjects(candidates,false,hits);
+      // A rail on the next flight can project in front of a landing. Resolve
+      // taps near a stair end against its screen position first. Elsewhere
+      // the actual treads are selectable from any camera angle.
+      if(well&&homes.active.floors[currentFloor].visible&&(!hits.length||spots[hits[0].object.userData.pickId]?.flight)){
+        let best=touch?23:17,chosen;
+        const ends=currentFloor===1?['stairs']:currentFloor===2?['attic','downstairs']:['downstairs'];
+        for(const id of ends){
+          const pt=project(id);
+          if(!pt)continue;
+          const d=Math.hypot((pt.x-x)*rect.width,(pt.y-y)*rect.height);
+          if(d<best){best=d;chosen=id;}
+        }
+        if(chosen)return {id:chosen,end:spots[chosen].stand};
+      }
       if (hits.length) {
+        const door=hits[0].object.userData.pickId;
+        if(door==='parentsDoor'||door==='frontDoor')return {id:door,end:spots[door].stand};
         // As walls cut away during a turn, a rail can still overlap a chair.
         // Keep the foreground furniture selectable through this scenery.
         const solid=hits.find(({object})=>object.parent!==backWall && object.parent!==facade && object.parent!==roofCover &&
@@ -3517,9 +3716,13 @@
         return {id,tile,end:tile===null?spots[id].stand:tiles[tile]};
       }
       if (!hasFloor) return null;
+      if(through&&homes.active.floors[currentFloor].visible){
+        const id=currentFloor===3?'downstairs':currentFloor===1?'stairs':'attic';
+        return {id,end:spots[id].stand};
+      }
       // The flight descends below the plane. Treat the open space between
       // treads as a touch target after checking for foreground furniture.
-      if (currentFloor===3 && surface.x>=-4.69 && surface.x<=-1.18 &&
+      if (!homes?.active && currentFloor===3 && surface.x>=-4.69 && surface.x<=-1.18 &&
           surface.z>=-10.24 && surface.z<=-8.86) return {id:'downstairs',end:spots.downstairs.stand};
       if (touch && town) {
         const id=town.touch(project,x,y,rect);
@@ -3534,6 +3737,7 @@
     }
     function project(id,skyline=false) {
       if (disposed || !width || !height) return null;
+      if(homes?.active&&currentFloor>1&&(/^(bed\d+|mallGate|parkGate|ginger|tux)$/.test(id)))return null;
       if (id==='girl') {
         if (sprite?.ready) {
           headPosition.copy(spritePosition);
@@ -3705,10 +3909,22 @@
           town.reveal();revealVilla();
         }};
     }
+    // Borrow the canvas while the tour is open. It has a separate camera
+    // and only reads the current house meshes, including moved furniture.
+    function tourHome(options){
+      if(!villa||!window.makeHouseTour||disposed||editor?.active||activeScene())return false;
+      pointerLeave();trip?.clear();
+      tour??=window.makeHouseTour({T,canvas,renderer,resize,floorY,villa,homes,
+        floors:[[],[home,kitchen,annex,outsideSteps,stairFoot],[musicRoom,insideSteps,outsideSteps],[loft,insideSteps]],
+        walls:{backWall,sideWall,annexBack,musicBack,loftBack},
+        restore(){resize();shadowDirty=projectionDirty=hoverDirty=true;frameCamera();last=0;}
+      });
+      tour.open(options);return true;
+    }
     const events={pointerdown:pointerDown,pointermove:pointerMove,pointerup:pointerUp,pointerleave:pointerLeave,
       pointercancel:pointerCancel,lostpointercapture:pointerCancel,keydown:cameraKey,click};
     for(const [event,handler] of Object.entries(events)){
-      events[event]=e=>{if(!editor?.active)handler(e);};
+      events[event]=e=>{if(!editor?.active&&!tour?.active)handler(e);};
       canvas.addEventListener(event,events[event]);
     }
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
@@ -3721,7 +3937,7 @@
     function resetClock() { last=0; }
     document.addEventListener('visibilitychange',resetClock);
     function activeScene(){
-      return routine?.active?routine:lesson?.active?lesson:park?.active?park:null;
+      return tour?.active?tour:routine?.active?routine:lesson?.active?lesson:park?.active?park:null;
     }
     function render(now) {
       if (disposed) return;
@@ -3749,19 +3965,22 @@
         // Isolate the chosen room. Restore visibility before normal play or
         // another renderer uses the same scene.
         const rooms=[[home,kitchen],[annex],[musicRoom,insideSteps],[loft,insideSteps]];
+        if(!editor.closeUp)rooms[2].push(outsideSteps);
+        if(homes?.active)for(let i=0;i<=3;i++)rooms[i]=[homes.active.floors[Math.max(1,i)]];
         const shown=rooms[editor.room],hidden=[];
         function hide(node){if(node.visible){node.visible=false;hidden.push(node);}}
         for(const node of scene.children)if(node.isGroup&&node!==world&&node!==editor.marker)hide(node);
         for(const node of world.children)if(!shown.includes(node))hide(node);
-        for(const parent of [home,musicRoom])for(const child of parent.children){
-          if(['mom','dad'].includes(child.userData.place))hide(child);
-        }
+        const walls=[backWall,annexBack,musicBack,loftBack];
+        const revealed=(editor.front?shown.concat(walls):shown).filter(node=>!node.visible);
+        for(const node of revealed)node.visible=true;
         for(const node of [girl,ground,villa.trees,sideWall,rain])hide(node);
-        if(!editor.front)for(const node of [backWall,annexBack,musicBack,loftBack])hide(node);
+        if(!editor.front)for(const node of walls)hide(node);
         renderer.shadowMap.needsUpdate=shadowDirty;
         shadowDirty=projectionDirty=false;
         renderer.render(scene,camera);
         for(const node of hidden)node.visible=true;
+        for(const node of revealed)node.visible=false;
         return;
       }
       if (pointer && (hoverDirty || projectionDirty)) showHover();
@@ -3784,7 +4003,8 @@
           b.neck.position.y=.48-.049*peck;
           b.body.rotation.y=b.heading+Math.sin(t*.52)*.14;
         }
-        villa?.animate(elapsed,currentFloor,girl.position);
+        villa?.animate(elapsed,currentFloor,girl.position,intent?.id||arrived,walkable);
+        cleanup?.animate(elapsed);
         if (rain.visible) rainAt(elapsed);
       }
       if (shadowDirty || ((moving || !still) && elapsed-lastShadow>(moving?.10:.40))) {
@@ -3798,7 +4018,7 @@
       if (disposed) return;
       disposed=true;
       if(!rideOnly){
-        park?.dispose();lesson?.dispose();routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
+        tour?.dispose();park?.dispose();lesson?.dispose();routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
         document.removeEventListener('visibilitychange',resetClock);
         for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
         pointerLeave();
@@ -3831,13 +4051,14 @@
       renderer.dispose();
       scene.clear(); geometries.clear(); colors.clear();
     }
-    return {update,focus,turn,editHome,goDistrict,showCampus,showNorth,showVilla,showFurnishing,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
+    return {update,focus,turn,editHome,goDistrict,showCampus,showNorth,showVilla,tourHome,showFurnishing,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
         const controller=data.id==='lesson'?lesson:data.id==='park'?park:routine;
         if(!controller||disposed||canvas.hidden||activeScene())return false;
         if(trip.riding||trip.approaching)stopTrip();
         controller.play(data);return true;
       }:null,
+      floorOf:id=>spots[id]?.floor||1,
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

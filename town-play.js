@@ -2,10 +2,10 @@
   'use strict';
   const rules=window.YardRules,life=rules.life;
   const labels={...window.TownAlbum.labels,school:'小兔班',neighborHome:'林奶奶家',chalk:'彩粉笔画',bench:'读书长椅',
-    mom:'妈妈',dad:'爸爸',stairs:'二楼楼梯',attic:'三楼露台',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
+    ...(window.HomeLayout?{frontDoor:'小满家',parentsDoor:'爸妈家'}:{}),mom:'妈妈',dad:'爸爸',stairs:'二楼楼梯',attic:'三楼露台',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
     bakery:'麦香面包铺',dairy:'鲜奶铺',grain:'米铺',fruit:'水果摊',fish:'鲜鱼摊',fair:'我的小摊',neighbor:'林奶奶',child:'朵朵',postman:'邮递员',puppy:'小花狗'};
   const symbols={...window.TownAlbum.symbols,school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
-    mom:'👩',dad:'👨',stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
+    frontDoor:'🏡',parentsDoor:'🏠',mom:'👩',dad:'👨',stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
     bakery:'🍞',dairy:'🥛',grain:'🌾',fruit:'🍎',fish:'🐟',fair:'🧺',neighbor:'👵',child:'👧',postman:'✉️',puppy:'🐕'};
   const dishArt=kind=>({plainRice:'hunger',soup:'soup',stew:'soup',gardenRice:'hunger',lemonade:'water'})[kind];
   const art=(item)=>window.townArt(dishArt(item)||item);
@@ -79,9 +79,9 @@
           else go('study','piano');
         }break;
       case 'mom':
-        copy='小满，给妈妈讲讲今天的事吧。你想一起整理衣服，还是换换家里的装饰？';go('table','stairs');break;
+        copy='小满，给妈妈讲讲今天的事吧。你想一起整理衣服，还是换换你家的装饰？';go('dad','table');break;
       case 'dad':
-        copy='今晚想找哪颗星？把我的工具理好，一起去楼上的露台吧。';go('attic','piano');break;
+        copy='今晚想找哪颗星？把我的工具理好，一起去你家的露台吧。';go('mom','telescope');break;
       case 'telescope':
         if(window.XiaomanStars){copy='把镜筒转向星空，拉近看看月亮和土星。白天和雨天也可以打开模拟星空。';go('piano','downstairs');break;}
         copy=rules.rains(s)?'雨云遮住了远方。听，雨点敲在屋顶上。':l.minute>=1170?'月亮升起来了。抬头看，北边是勺子形的北斗七星。':'透过镜筒，小镇的屋顶和树梢都变近了。天黑后再来看看星星。';

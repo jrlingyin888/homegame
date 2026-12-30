@@ -46,6 +46,8 @@ for(const [entry,output] of releases){
     html=html.replace(/<body[^>]*>/,tag=>tag+'\n<script id="xiaoman-asset" type="application/octet-stream">'+character+'</script>');
   }
   if(variant==='school'){
+    html=html.replace(/src="(preview\/town\/homes\/(?:mint|peach|sky)\.jpg)"/g,
+      (_,file)=>'src="data:image/jpeg;base64,'+fs.readFileSync(path.join(root,file)).toString('base64')+'"');
     // Both workspaces share the host renderer libraries and school GLB.
     function embed(marker,id,dir,entry){
       const frame=read(dir+entry)

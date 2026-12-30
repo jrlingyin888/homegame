@@ -117,7 +117,7 @@ test('invalid floor, hole, transform, non-furniture, double placement and unowne
  const s=step(earn(g.firstMorning(0),'bench'),'mallBuy','bunny');
  const p={floor:1,x:-4,y:0,z:1.65,yaw:0};
  for(const bad of [null,{bunny:null},{bunny:{...p,x:999}},{bunny:{...p,y:-1}},{bunny:{...p,yaw:NaN}},
-   {bunny:{...p,floor:8}},{bunny:{...p,floor:2,x:-6,z:-5.8}},{bunny:{...p,floor:3,z:-9.3}},
+   {bunny:{...p,floor:8}},{bunny:{...p,floor:2,x:-7.5,z:-5.8}},{bunny:{...p,floor:3,z:-9.3}},
    {bunny:{...p,other:'broken'}},{panda:p},{sakura:p},{dad:p},{constructor:p}]){
    assert.equal(g.act(s,'arrangeHome',{layout:bad,placed:{}}).ok,false);
    const copy=structuredClone(s);copy.life.estate.layout=bad;assert.equal(save(copy),null);
@@ -133,4 +133,31 @@ test('concurrent edits in other tabs preserve independent moves and reject confl
  const conflict=g.act(b,'arrangeHome',{placed:{},layout:{chair:{...p,yaw:2}}},base);
  assert.equal(conflict.ok,false);
  assert.deepEqual(conflict.state,b);
+});
+
+test('a continuous second floor and the picture rail survive style changes and save transfers',()=>{
+ const home=require('../school/home-layout.js');
+ const original=g.firstMorning(0);original.coins=340;
+ const point=(x,z)=>({floor:2,x,y:.036,z,yaw:0});
+ const layout={sofa:point(-6,-5.8),portrait:{...home.gallery,floor:2,yaw:0},poufA:point(-3,1)};
+ let s=step(original,'arrangeHome',{placed:{},layout});
+ for(const key of ['mint','peach','sky']){
+   const coins=s.coins;
+   assert.equal(g.act(s,'houseStyle',key).ok,false);
+   s=save(step(s,'buyHouse',key));
+   assert.equal(s.life.estate.house,key);
+   assert.deepEqual(s.life.estate.layout,{});
+   assert.equal(s.coins,coins-shop.household.prices[key]);
+   s=save(step(s,'houseStyle','start'));
+   assert.deepEqual(s.life.estate.layout,layout);
+   assert.equal(s.coins,coins-shop.household.prices[key]);
+ }
+ assert.equal(g.act(s,'houseStyle','constructor').ok,false);
+ for(const key of [null,'invalid',{}]){
+   const copy=structuredClone(s);copy.life.estate.house=key;
+   assert.equal(save(copy),null);
+ }
+ assert.equal(home.within(point(-7.55,-5.44)),false);
+ assert.equal(home.within(point(-3.22,-9.3)),false);
+ assert.equal(home.within(point(-10,-5.56)),true);
 });

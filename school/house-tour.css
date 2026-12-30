@@ -1,0 +1,73 @@
+#house-tour{--pine:#245e50;--paper:#fff9eb;--accent:#266758;position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:hidden;border:0;border-radius:0;background:var(--paper);color:#244d41;font:inherit}
+#house-tour[data-style="peach"]{--accent:#aa4b32}
+#house-tour[data-style="sky"]{--accent:#495a94}
+#house-tour[open]{display:flex;flex-direction:column}
+#house-tour :is(header,footer,button,nav,.tour-stage,div){box-sizing:border-box}
+#house-tour header,#house-tour footer,#house-tour nav,#house-tour button{display:flex;align-items:center;gap:9px}
+#house-tour header,#house-tour footer{justify-content:space-between;flex:none;padding:15px max(24px,4vw);z-index:2}
+#house-tour header{padding-top:max(13px,env(safe-area-inset-top));border-bottom:1px solid #2d543427}
+#house-tour header strong{font-size:21px}
+#house-tour footer{border-top:1px solid #2d543427;padding-bottom:max(15px,env(safe-area-inset-bottom))}
+#house-tour footer strong{font-size:18px;letter-spacing:.02em}
+#house-tour footer p{margin:4px 0 0;color:#6e6049;font-size:14px;line-height:1.5}
+#house-tour button{margin:0;cursor:pointer;justify-content:center;flex:none;min-height:42px;padding:9px 17px;background:#f4ebd7;border-radius:24px;box-shadow:inset 0 -2px 0 #684c3015;border:1px solid transparent;color:var(--pine);font:inherit;font-size:15px;line-height:1.24;font-weight:700;white-space:nowrap;touch-action:manipulation}
+#house-tour button:focus-visible{outline:3px solid #de8148;outline-offset:2px}
+#house-tour button b{display:grid;place-items:center;border-radius:50%;background:#307765;color:white;width:25px;height:25px;font-size:14px}
+#house-tour [data-tour="peach"] b{background:#b55338}
+#house-tour [data-tour="sky"] b{background:#5264a1}
+#house-tour button[aria-pressed="true"],#house-tour button.tour-enter{background:var(--accent);color:white}
+#house-tour button[aria-pressed="true"] b{background:#fff8e8;color:var(--accent)}
+#house-tour button.tour-enter{padding:13px 24px}
+#house-tour button.tour-enter::after{content:"→";font-size:20px}
+#house-tour .tour-stage{flex:1;position:relative;min-height:0;overflow:hidden;background:#e8efdf}
+#house-tour #yard{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab!important;touch-action:none}
+#house-tour #yard:active{cursor:grabbing!important}
+#house-tour .tour-stage nav{position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;padding:7px;gap:5px;border-radius:29px;background:#fffbefed;box-shadow:0 3px 16px #384a311a}
+#house-tour .tour-levels{left:2.6vw}
+#house-tour .tour-tools{right:2.6vw}
+#house-tour .tour-stage nav button{background:transparent;box-shadow:none;padding:8px 14px}
+#house-tour .tour-stage nav button[aria-pressed="true"]{background:var(--accent)}
+#house-tour button:hover:not(:disabled){filter:brightness(.94)}
+#house-tour button:disabled{opacity:.37;cursor:default}
+#house-tour .tour-stage .tour-tools button{padding:8px;width:55px}
+#house-tour :is([data-tour=plus],[data-tour=minus]){font-size:22px}
+#house-tour .tour-tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none;color:#315b4e;background:#fffbedee;border:1px solid #4d66452b;border-radius:22px;font-size:13px;padding:6px 16px;white-space:nowrap}
+#house-tour .tour-pins{position:absolute;inset:0;pointer-events:none}
+#house-tour .tour-pins button{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);padding:6px 12px;min-height:32px;color:#254f42;font-size:14px;background:#fffdf2fa;border:1px solid #fff;box-shadow:0 3px 9px #472a1a38}
+#house-tour .tour-pins button::after{content:"";position:absolute;bottom:-6px;border:solid transparent;border-width:6px 5px 0;border-top-color:white}
+#house-tour [hidden]{display:none!important}
+@media(max-width:900px),(max-height:580px){
+ #house-tour header,#house-tour footer{padding:9px 14px}
+ #house-tour button{font-size:14px;min-height:37px;padding:6px 11px;gap:5px}
+ #house-tour .tour-stage nav{flex-direction:row;left:50%;width:max-content;right:auto;transform:translateX(-50%);gap:4px;padding:4px}
+ #house-tour nav.tour-levels{top:8px}
+ #house-tour nav.tour-tools{top:auto;bottom:8px}
+ #house-tour .tour-stage nav button,#house-tour .tour-stage .tour-tools button{padding:5px 12px;width:auto;min-width:42px}
+ #house-tour .tour-tip{display:none}
+ #house-tour .tour-pins button{font-size:12px;padding:5px 9px;min-height:28px}
+ #house-tour footer strong{font-size:15px}
+ #house-tour footer p{font-size:13px}
+ #house-tour button.tour-enter{padding:8px 14px}
+}
+@media(max-width:720px){
+ #house-tour header{flex-wrap:wrap;gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
+ #house-tour header strong{font-size:18px}
+ #house-tour header nav{width:100%;order:3;gap:4px}
+ #house-tour header nav button{flex:1;padding:4px 3px;font-size:13px;gap:4px}
+ #house-tour button b{width:20px;height:20px;font-size:12px}
+ #house-tour footer{padding-bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap;gap:7px}
+ #house-tour footer strong{font-size:14px}
+ #house-tour footer p{margin-top:2px}
+ #house-tour button.tour-enter{width:100%;padding:7px 14px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #house-tour header,#house-tour footer{padding:5px 12px;flex-wrap:nowrap}
+ #house-tour header strong,#house-tour footer p{display:none}
+ #house-tour header nav{order:0;width:auto}
+ #house-tour header nav button{padding:4px 10px}
+ #house-tour button.tour-enter{width:auto;padding:5px 12px}
+ #house-tour .tour-stage nav{top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column}
+ #house-tour nav.tour-levels{left:7px}
+ #house-tour nav.tour-tools{left:auto;right:7px}
+}
+#house-tour[data-inside=true] header nav,#house-tour[data-inside=true] .tour-levels,#house-tour[data-inside=true] [data-tour=pins]{display:none}

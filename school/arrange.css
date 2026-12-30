@@ -57,3 +57,7 @@
  #room-editor .piece-list button{height:46px}
  #room-editor .piece-list svg{width:34px;height:34px}
 }
+#room-editor[data-room="2"] .room-tip{top:auto;bottom:9px;left:10px;transform:none;max-width:calc(100% - 174px);white-space:normal}
+#room-editor[data-gallery="true"] .room-tip{top:10px;bottom:auto;left:50%;transform:translateX(-50%);max-width:95%;width:max-content}
+#room-editor[data-gallery="true"] .room-angle{display:none}
+@media(max-width:560px){#room-editor[data-room="2"][data-gallery="false"] .room-tip{display:none}}

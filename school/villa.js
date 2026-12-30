@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   window.makeFamilyVilla=function({
-    C,home,backWall,bed,furniture,detail,musicRoom,musicBack,loft,loftBack,facade,arcade,roofCover,low,floorY,
+    world,C,home,backWall,bed,furniture,detail,musicRoom,musicBack,loft,loftBack,low,floorboards,
     piece,group,box,cyl,oval,twig,lathe,leaf,flower,rug,star,potPlant,pitchedRoof
   }){
     const tau=Math.PI*2, half=Math.PI/2;
@@ -43,7 +43,7 @@
       oval(head,0,.24,-.075,.435,.451,.423,hair);
       oval(head,0,.067,.386,.032,.025,.02,'#ee9b76',true);
       ring(head,0,.079,.378,.087,.011,ink,8,1.59,Math.PI*1.246);
-      const wave=piece(body,-.257,1.327,0);
+      const wave=piece(body,-.257,1.327,0),limbs=[];
       for(const s of [-1,1]){
         oval(head,s*.389,.084,.01,.072,.086,.064,skin);
         oval(head,s*.204,.049,.324,.070,.033,.022,'#f08c7b').rotation.y=s*.52;
@@ -59,7 +59,7 @@
           twig(head,[s*.27,.126,.397],[s*.393,.16,.048],.012,.012,ink);
         }
         // Chinos, folded hems and two-tone leather shoes.
-        const xx=s*.122, foot=group(body,xx,0,s*.04);
+        const xx=s*.122,hip=piece(body,xx,.713,s*.04),foot=group(hip,0,-.713,0);
         foot.rotation.y=s*.101;
         cyl(foot,0,.444,0,mother?.106:.135,.088,.657,mother?'#ffe8c9':indigo);
         cyl(foot,0,.201,0,.1,.094,.066,mother?cream:'#4f6890');
@@ -67,7 +67,8 @@
         oval(foot,0,.043,.041,.116,.043,.174,C.linen);
         oval(foot,0,.149,.117,.075,.032,.021,mother?gold:C.oak,true);
         // Two sleeves, bent elbows and relaxed hands. One arm can greet Xiaoman.
-        const arm=s===-1?wave:group(body,.257,1.327,0);
+        const arm=s===-1?wave:piece(body,.257,1.327,0);
+        limbs.push({hip,arm,s});
         const elbow=[s*.088,-.24,.03],wrist=[s*.079,-.467,.145];
         oval(arm,0,-.046,0,.126,.147,.143,clothes);
         twig(arm,[0,-.022,0],elbow,.114,.091,clothes,12);
@@ -101,7 +102,14 @@
         cyl(body,0,.768,0,.286,.292,.079,'#785340').scale.z*=.822;
         box(body,0,.766,.245,.126,.077,.023,gold,.015);
       }
-      return function(time,player){
+      return function(time,player,point,heading,stride,moving){
+        x=point[0];z=point[1];angle=heading;
+        body.position.set(x,y+.035*Math.abs(sin(stride))*moving,z);
+        body.rotation.y=heading;
+        for(const limb of limbs){
+          limb.hip.rotation.x=limb.s*sin(stride)*.414*moving;
+          limb.arm.rotation.x=-limb.hip.rotation.x*.82;
+        }
         const t=time+(mother?0:2.67);
         const distance=Math.hypot(player.x-x,player.z-z);
         const near=Math.max(0,Math.min(1,(3.1-distance)/1.55));
@@ -112,13 +120,10 @@
         head.position.y=1.65+.013*sin(t*2.4);
         eyes.scale.y=.07+.93*Math.min(1,Math.abs((t%4.34)-2.44)*9);
         const greeting=Math.max(.5+.5*cos(t*.81),near)**5;
-        wave.rotation.z=-.027-.03*sin(t*2)-greeting*(1.96+.259*sin(t*8.37));
-        wave.rotation.x=-.092-.41*greeting;
+        wave.rotation.z=-.027-.03*sin(t*2)-(1-moving)*greeting*(1.96+.259*sin(t*8.37));
+        wave.rotation.x+=(-.092-.41*greeting)*(1-moving);
       };
     }
-    const mom=relative(home,true,-8.14,low,1.53,.54);
-    const dad=relative(musicRoom,false,-1.6,0,-8.05,.09);
-
     // Ground floor: rose arch, scalloped linen curtains and a quilt.
     const arch=group(backWall,-10.60,2.03,-3.545);
     box(arch,0,.035,0,2.58,.44,.136,'#e5b9a2');
@@ -173,28 +178,52 @@
       box(backWall,-3.045+i*.365,1.563,-3.499,.138,.138,.026,i%2?cream:jade,.01).rotation.z=Math.PI/4;
     }
 
-    // Extend the two wings towards the street without changing the old stairs.
-    // The center bay is open on 2F; on 3F it connects the two terraces.
-    const west=-11.78,east=-.80,front=-4.53,inner=-6.70;
-    function extension(p,left,right,sunDeck){
-      const length=right-left,mid=(left+right)/2;
-      box(p,mid,-.128,-5.615,length,.218,2.17,C.edge,.024);
-      for(let i=0;i<6;i++){
-        const colors=sunDeck?['#c68a64','#d59570','#e0a77a']:['#dfb58a','#e8c297','#e7be8e'];
-        box(p,mid,-.028,inner+(i+.5)*2.17/6,length,.056,2.16/6,colors[i%3],.011);
-      }
-      box(p,mid,-.096,front,length+.028,.12,.068,cream,.014);
-      for(const side of [-1,1]){
-        const x=mid+side*(length/2-.086);
-        box(p,x,.216,-5.615,.128,.431,2.17,sunDeck?mint:C.plaster,.023);
-        box(p,x,.463,-5.615,.167,.079,2.223,sunDeck?jade:honey,.023);
-      }
+    // The upstairs play space extends across the full footprint of the
+    // house. Only the actual stair landing remains open at the old gallery.
+    const west=-11.78,east=-.80,inner=-6.70;
+    const [a,b,c,d]=HomeLayout.stairs[2][0];
+    floorboards(musicRoom,west,a,b,d,5);
+    floorboards(musicRoom,c,east,b,d,5);
+    floorboards(musicRoom,west,east,d,2.56,17);
+    for(const x of [west+.06,east-.06]){
+      box(musicRoom,x,.218,-2.07,.122,.453,9.26,C.plaster);
+      box(musicRoom,x,.474,-2.07,.164,.068,9.26,honey);
     }
-    extension(musicRoom,west,-8.53,false);
-    extension(musicRoom,-4.49,east,false);
-    extension(loft,west,east,true);
+    for(const x of [a,c]){
+      box(musicRoom,x,.303,(b+d)/2,.085,.606,d-b,mint);
+      box(musicRoom,x,.623,(b+d)/2,.11,.075,d-b,jade);
+    }
+    // The sunny front of the second floor is a playroom. These pieces
+    // are editable too, including the little chairs on either side.
+    const playMat=furniture('playMat',piece(musicRoom,-6.023,.008,-.819),4.877,3.714,{flat:true});
+    rug(playMat,0,0,0,4.877,3.714,'#d98a78',cream);
+    const desk=furniture('craftTable',piece(musicRoom,-6.023,0,-.843),2.135,1.294,{top:.76});
+    for(const x of [-.83,.83])for(const z of [-.46,.46])box(desk,x,.336,z,.127,.679,.13,C.oak);
+    box(desk,0,.694,0,2.135,.132,1.294,C.lightWood,.045);
+    box(desk,0,.767,0,.816,.014,.581,cream).rotation.y=.15;
+    flower(desk,0,.784,0,.183,rose);
+    cyl(desk,.689,.947,-.257,.155,.114,.376,jade);
+    for(let i=0;i<5;i++)cyl(desk,.689+.072*cos(i*2.1),1.147,-.257+.075*sin(i*2.1),.026,.026,.459+.062*sin(i),[rose,gold,sky,cream,jade][i]);
+    for(const s of [-1,1]){
+      const chair=furniture(s<0?'craftA':'craftB',piece(musicRoom,-6.023,0,-.843+s*1.144),.686,.686,{seat:.468});
+      if(s>0)chair.rotation.y=Math.PI;
+      cyl(chair,0,.198,0,.247,.279,.394,C.honey);
+      cyl(chair,0,.408,0,.344,.336,.128,s<0?mint:gold);
+    }
+    for(const x of [-10.34,-2.31]){
+      const ledge=group(musicRoom,x,0,2.477);
+      box(ledge,0,.278,0,2.541,.557,.149,cream);
+      box(ledge,0,.583,0,2.57,.081,.205,C.oak);
+      flowerBox(ledge,0,.389,.221,2.379);
+    }
+    // Third floor terrace.
+    floorboards(loft,west,east,inner,-4.53,6);
+    for(const x of [west+.08,east-.08]){
+      box(loft,x,.216,-5.615,.128,.431,2.17,mint,.023);
+      box(loft,x,.463,-5.615,.167,.079,2.223,jade,.023);
+    }
 
-    // Family bedroom and a reading nook with a miniature record player.
+    // Guest bedroom and a reading nook with a miniature record player.
     const double=furniture('double',group(musicRoom,-10.497,0,-5.716),2.25,2.08);
     box(double,0,.20,0,2.12,.362,1.941,C.oak,.087);
     box(double,0,.419,0,2.15,.241,2.008,cream,.116);
@@ -264,13 +293,16 @@
     }
     box(musicBack,-4.991,1.932,-10.285,1.107,1.193,.097,cream,.031);
     for(let i=0;i<4;i++){
-      const x=-8.55+i*.57,y=2.061+.253*sin(i*3.8),z=-9.977;
+      const x=-10.82+i*.528,y=2.083+.132*sin(i*3.8),z=-10.123;
       const tint=[rose,gold,jade,sky][i];
       oval(musicBack,x,y,z,.119,.071,.051,tint,true).rotation.z=.408;
       box(musicBack,x+.091,y+.124,z,.042,.285,.043,tint);
       box(musicBack,x+.158,y+.263,z,.151,.052,.044,tint).rotation.z=-.288;
     }
-    flowerBox(musicRoom,-2.51,.244,-4.446,2.428);
+    // A clear section of wall above the bookcase, with a timber picture rail.
+    box(musicBack,-6.29,1.863,-10.455,2.321,1.351,.174,'#ffebca',.032);
+    for(const x of [-7.47,-5.11])box(musicBack,x,1.851,-10.324,.065,1.40,.086,honey);
+    for(const y of [1.185,2.538])box(musicBack,-6.29,y,-10.324,2.408,.071,.086,honey);
 
     // Skylight: a circular, recessed planetarium window with a small crescent
     // and layered mountains. Keep it in the same cutaway as the roof slope.
@@ -332,7 +364,7 @@
 
     // Cypress trees line the outermost edge, clear of the rear footpath.
     // Their crowns lift from view with the cutaway when using that path.
-    const trees=piece(home);
+    const trees=piece(world);
     for(const [i,x] of [-15.42,-14.09,-12.94,-11.59,-8.36,-5.98,-2.43,-.81,.41,1.56,3.31,4.59].entries()){
       const h=2.447+1.227*(1+sin(i*2.741));
       const z=-12.359;
@@ -350,80 +382,14 @@
       cyl(trees,x,.875,-12.283,.026,.259,.16,cream,4).rotation.y=Math.PI/4;
     }
     for(const y of [.193,.644])box(trees,-5.296,y,-12.226,20.811,.074,.063,honey);
-    // Four braces carry the two cantilevered rooms over the covered walkway.
-    for(const x of [-5.42,-2.337,1.914,5.398]){
-      box(arcade,x,1.586,4.084,.159,2.891,.169,C.lightWood,.022);
-      for(const y of [.373,2.61])box(arcade,x,y,4.084,.234,.244,.235,cream,.024);
-      twig(arcade,[x,2.134,4.085],[x,2.897,3.417],.085,.085,jade);
-    }
-    const eveningWindows=piece(facade);
-    // Two projecting bays give the house its silhouette. On the top floor the
-    // bay roofs lift with the main roof and the player can step outside.
     function dormerWindow(p,x,y,z,r){
       for(const [scale,d,c] of [[1.12,0,cream],[1,.06,jade],[.87,.123,'#8bcdd5']])
         cyl(p,x,y,z+d,r*scale,r*scale,.095,c,32).rotation.x=half;
       for(const a of [0,half])box(p,x,y,z+.191,.065,r*1.81,.075,cream).rotation.z=a;
       box(p,x+.301*r,y+.357*r,z+.178,.073,.373*r,.014,'#d3f8ec').rotation.z=-.46;
     }
-    for(const x of [-3.878,3.644]){
-      const left=x<0,w=left?3.245:3.688,base=group(facade,x,3.24,3.131);
-      box(base,0,-.143,0,w+.072,.278,2.269,C.edge,.045);
-      for(const s of [-1,1]){
-        box(base,s*(w/2-.067),1.266,0,.169,2.602,2.172,'#f2d3ac',.023);
-        box(base,s*(w/2-.067),1.287,1.136,.17,2.613,.156,cream,.024);
-        for(const z of [-.69,.09,.757])box(base,s*(w/2+.034),1.301,z,.114,1.655,.465,jade,.028);
-        box(base,s*(w/2+.070),1.301,.015,.133,.091,2.117,cream);
-        twig(base,[s*(w/2-.086),-.936,-1.098],[s*(w/2-.086),-.282,.746],.091,.094,C.honey);
-      }
-      box(base,0,1.299,1.055,w-.162,2.601,.143,left?'#88c4ba':'#efbb93',.019);
-      for(const y of [.084,2.543])box(base,0,y,1.136,w,.157,.136,cream,.017);
-      for(let i=-1;i<=1;i++){
-        const xx=i*.769;
-        box(base,xx,1.403,1.179,.793,1.635,.094,cream,.027);
-        box(base,xx,1.403,1.232,.678,1.513,.043,jade);
-        box(base,xx,1.403,1.261,.575,1.391,.034,'#89c0ce');
-        box(eveningWindows,x+xx,4.643,4.41,.575,1.391,.008,'#ffca70');
-        box(eveningWindows,x+xx,4.929,4.416,.451,.475,.008,'#ffeaa2');
-        box(base,xx,1.679,1.294,.607,.061,.048,cream);
-        box(base,xx-.066,1.508,1.290,.041,.516,.019,'#c1e8e0').rotation.z=-.375;
-      }
-      for(let i=-4;i<=4;i++){
-        const xx=i*.297, tint=i%2?cream:left?rose:jade;
-        box(base,xx,2.226,1.443,.302,.087,.734,tint,.016).rotation.x=.29;
-        oval(base,xx,2.069,1.781,.153,.139,.046,tint,true);
-      }
-      flowerBox(base,0,.55,1.317,2.507);
-      const turret=group(roofCover,x,6.026,2.744);
-      box(turret,0,.702,0,w,1.497,3.105,cream,.027);
-      for(const s of [-1,1])box(turret,s*(w/2-.075),.697,1.572,.149,1.494,.14,C.honey);
-      box(turret,0,.015,1.578,w+.142,.185,.204,C.lightWood,.024);
-      const peak=group(turret,0,1.413,0);
-      pitchedRoof(peak,w/2,1.353,3.102,5);
-      dormerWindow(turret,0,1.134,1.593,.732);
-      flowerBox(turret,0,.198,1.689,2.376);
-      for(const s of [-1,1])star(turret,s*1.096,1.053,1.643,.172,gold);
-      // A brass roof finial and tiny swallowtail pennant.
-      if(left){
-        twig(turret,[0,2.844,.104],[0,3.883,.104],.024,.023,C.oak);
-        oval(turret,0,3.915,.104,.082,.086,.082,gold);
-        for(let i=0;i<6;i++)box(turret,.083+.117*i,3.654-.058*sin(i),.104+.067*cos(i),.133,.282-.024*i,.053,rose);
-      }
-    }
-    box(roofCover,0,6.108,3.39,3.927,.221,1.936,C.lightWood,.044);
-    for(let i=-6;i<=6;i++){
-      const x=i*.275;
-      box(roofCover,x,6.48,4.259,.059,.665,.061,cream);
-      if(i%2===0)oval(roofCover,x,6.819,4.259,.072,.072,.072,gold,true);
-    }
-    box(roofCover,0,6.772,4.259,3.577,.086,.099,jade);
-    flowerBox(roofCover,0,6.481,4.339,2.99);
-    for(const [i,x] of [-1.89,1.89].entries()){
-      const lamp=group(facade,x+(i?-.414:.392),4.619,2.171);
-      box(lamp,0,.215,.146,.071,.091,.48,C.oak);
-      cyl(lamp,0,.113,.345,.117,.197,.157,jade);
-      cyl(lamp,0,-.061,.345,.146,.103,.228,gold);
-      cyl(lamp,0,-.212,.345,.131,.137,.064,jade);
-    }
+    const houses=window.makeGardenHomes({world,C,piece,group,box,cyl,twig,oval,flower,star,potPlant,rug,
+      flowerBox,dormerWindow,relative,pitchedRoof,low});
 
     // Each socket sits on a physical surface. Empty large slots have usable
     // silhouettes even before the first visit to the department store.
@@ -485,27 +451,13 @@
     socket('doll3',loft,-8.619,.62,-9.891,.554);
     socket('little3',loft,-1.671,.615,-5.684,.378);
     return {
-      sockets,trees,
-      spots:{
-        mom:{floor:1,stand:[-7.091,1.956],yaw:-1.964,anchor:[-8.14,low+1.548,1.53]},
-        dad:{floor:2,stand:[-2.679,-7.728],yaw:1.856,anchor:[-1.6,floorY[2]+1.608,-8.05]}
-      },
-      // Collision rectangles include the player's clearance on the upper floors.
-      ground:[[-8.14,1.53,.524,.382]],
-      upperBounds:[null,null,[-11.43,-10.30,-1.14,-4.868],[-11.43,-10.03,-1.14,-4.868]],
-      // Stairwell, gap between the wings, and Dad. Furniture is dynamic.
-      upperBlocks:[null,null,[
-        [-8.839,-6.982,-4.181,-4.424],[-2.079,-8.553,-1.109,-7.569],[-4.87,-10.8,-.80,-8.69]
-      ],[[-4.92,-10.8,-.80,-8.59]]],
+      sockets,trees,...houses,
+      upperBounds:[null,null,[-11.43,-10.30,-1.14,2.22],[-11.43,-10.03,-1.14,-4.868]],
+      upperBlocks:[null,null,[ [a-.15,b-.15,c+.15,d+.15],[-4.87,-10.8,-.80,-8.69] ],
+        [[-4.92,-10.8,-.80,-8.59]]],
       surface(level,x,z){
-        return x>=west&&x<=east&&z>=-10.8&&z<=front&&(level===3||z<=inner||x<=-8.53||x>=-4.49);
-      },
-      update(state){
-        eveningWindows.visible=(state.life?.minute??450)>=1080;
-      },
-      animate(t,level,player){
-        if(level===1)mom(t,player);
-        if(level===2)dad(t,player);
+        return x>=west&&x<=east&&z>=-10.8&&z<=(level===2?2.56:-4.53)&&
+          !HomeLayout.stairs[level].some(([l,b,r,f])=>x>l&&x<r&&z>b&&z<f);
       }
     };
   };

@@ -91,7 +91,7 @@
   }
   const careNames={full:'吃饭',water:'喝水'};
   const needs=l=>Object.keys(limits).filter(k=>l[k]<limits[k]);
-  const mealActions=new Set(['mallBuy','family','placeDecor','arrangeHome','stargaze','wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
+  const mealActions=new Set(['buyHouse','discard','rescue','tieBag','dropBag','mallBuy','family','placeDecor','houseStyle','arrangeHome','stargaze','wash','harvest','collect','pluck','deposit','withdraw','sell','deliver','table','cook','prep','eat',
     'fillKettle','boil','fillFlask','pour','drink','packMeal','unpackMeal','schoolBag','eatBox']);
   function blocked(l,type,value){
     const low=needs(l);
@@ -176,10 +176,13 @@
       l.portions[kind]+=2;
       record(s,'端上了'+all[kind].name+'，分成两小份');
     }
-    goods()?.account(s,before,type);
+    const g=goods();
+    g?.account(s,before,type);
+    g?.household?.collect(s,record);
+    if(type==='prep'&&!s.cooking||type==='eat'&&['apple','milk','bread'].includes(value))g?.household?.scrap(s,g);
     const diff=s.coins-before.coins;
     if(diff){
-      const label=({work:'帮忙赚零钱',mallBuy:'逛百货',checkout:'买东西',buy:'买东西',sell:'卖收成',deliver:'小摊交货',adopt:'准备垫草'})[type]||'零钱';
+      const label=({buyHouse:'购买新家',work:'帮忙赚零钱',mallBuy:'逛百货',checkout:'买东西',buy:'买东西',sell:'卖收成',deliver:'小摊交货',adopt:'准备垫草'})[type]||'零钱';
       record(s,label+'  '+(diff>0?'+':'')+diff+' 元');
       if(diff>0)l.earned+=diff;else l.spent-=diff;
     }
@@ -191,6 +194,7 @@
     l.kettle=old.kettle;l.flask=old.flask;l.cup=old.cup;
     if(old.outfit)l.outfit=old.outfit;
     if(old.estate)l.estate={...old.estate,done:[],family:[]};
+    goods()?.household?.collect(s,record);
     if(old.closet)l.closet=old.closet;
     if(old.notebook)l.notebook=old.notebook;
     l.portions=old.portions;l.lunchBox=old.lunchBox;
@@ -216,7 +220,8 @@
     const l=s.life,ok=message=>({ok:true,state:s,message}),no=message=>({ok:false,message});
     const note=line=>{record(s,line);return ok(line+'。');};
     switch(type){
-      case 'work':case 'mallBuy':case 'placeDecor':case 'arrangeHome':case 'family':case 'stargaze':
+      case 'buyHouse':case 'discard':case 'rescue':case 'tieBag':case 'dropBag':
+      case 'work':case 'mallBuy':case 'placeDecor':case 'houseStyle':case 'arrangeHome':case 'family':case 'stargaze':
         return goods().act(s,type,value,slot,{pass,record});
       case 'clock':pass(s,5);return ok('');
       case 'fillKettle':

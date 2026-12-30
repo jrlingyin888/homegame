@@ -13,6 +13,10 @@
     Object.assign(labels,{bath:'卫生间',study:'书房',toys:'玩具房',hopscotch:'跳房子',ball:'踢球草坪'});
     const town=window.TownPlay;
     Object.assign(labels,town.labels,{pasture:'小牧场'});symbols.pasture='🐑';Object.assign(symbols,town.symbols);Object.assign(stalls,rules.life.stalls);
+    if(window.Household){
+      labels.homeBin='家里的垃圾桶';labels.secretRoom='秘密房间';
+      for(const site of Household.stations){labels[site.id]=site.name+'回收点';symbols[site.id]='♻';}
+    }
     const direct={
       bath:'小满在水里搓出了泡泡。',study:'绘本翻了一页。',toys:'小火车出发啦。',
       hopscotch:'点下一格，再跳一下。',ball:'等球滚回来，还能再踢一脚。',
@@ -259,7 +263,7 @@
       request=episode||afterArrival?{place:id,id:episode,afterArrival}:null;
       if(!isPicture()&&sceneOf()){
         const scene=sceneOf();
-        if((!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','dad','telescope'].includes(id)){
+        if(!id.endsWith('Depot')&&id!=='homeBin'&&id!=='secretRoom'&&(!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
           if(scene.floor>1)scene.setFloor(1);
           scene.goDistrict(id);
         }
@@ -272,6 +276,11 @@
       start(id);arrive(id,tile);
     }
     function arrive(id,tile){
+      if(window.Household&&id&&(id.endsWith('Depot')||id==='homeBin'||id==='secretRoom')){
+        request=null;dismiss();
+        el('world-guide').textContent=id==='homeBin'?'收拾好垃圾，扎紧袋口再出门。':id==='secretRoom'?'到啦！试试看里面的小机关。':'到了'+labels[id]+'。每天早上 8 点、傍晚 6 点清运。';
+        visitLandmark(id);return;
+      }
       if(isAssisted()||document.querySelector('dialog[open]'))return;
       if(!isPicture()&&el('yard').dataset.carrying===id){
         dismiss();
@@ -286,6 +295,11 @@
       }
       if(!Object.hasOwn(labels,id))return;
       dismiss();
+      if(id==='frontDoor'||id==='parentsDoor'){
+        request=null;
+        el('world-guide').textContent=id==='frontDoor'?'到家啦，点「布置家」打理自己的小屋。':'到爸妈家啦，点爸爸或妈妈和他们打个招呼。';
+        return;
+      }
       const gate=landmarks.find(g=>g.id===id);
       if(gate){
         request=null;
@@ -294,10 +308,9 @@
         return;
       }
       if(['stairs','attic','downstairs'].includes(id)){
-        const level=({stairs:2,attic:3,downstairs:1})[id];
+        const level=isPicture()?({stairs:2,attic:3,downstairs:1})[id]:sceneOf().floor;
         if(isPicture()){travel(({1:'home',2:'piano',3:'telescope'})[level]);return;}
-        sceneOf()?.setFloor?.(level);
-        el('world-guide').textContent=['','回到一楼了。','二楼有架小钢琴，试着弹一首吧。','三楼露台有望远镜，看看星空吧。'][level];
+        el('world-guide').textContent=['','回到一楼了。','到二楼啦，去看看房间吧。','到三楼啦，看看星空吧。'][level];
         return;
       }
       if(Object.hasOwn(direct,id)){

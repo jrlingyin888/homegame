@@ -56,7 +56,7 @@
      // meshes. Keep the same coordinate saves via an overhead room plan.
      const {layout={},owned}=estate();
      const choices=owned.map(get).filter(p=>types[p.kind]);
-     const [l,b,r,f]=root.HomeLayout.rooms[level===1?0:level].box;
+     const [l,b,r,f]=root.HomeLayout.layout(Household.key(estate())).rooms[level===1?0:level].box;
      const controls=choices.map(p=>{
        return button('select:'+p.id,art(p)+'<div><b>'+p.name+'</b><small>'+description(p)+'</small></div>',activeItem===p.id?'marked':'');
      }).join('');
@@ -97,10 +97,15 @@
    function drop(e){
      if(e.pointerId!==moving?.id)return;
      const box=moving.map.getBoundingClientRect();moving=null;
-     const [l,b,r,f]=root.HomeLayout.rooms[level===1?0:level].box;
+     const [l,b,r,f]=root.HomeLayout.layout(Household.key(estate())).rooms[level===1?0:level].box;
      const x=l+(r-l)*(e.clientX-box.left)/box.width,z=b+(f-b)*(e.clientY-box.top)/box.height;
      const pos={floor:level,x,z,y:get(activeItem).kind==='art'?1.7:.036,yaw:estate().layout?.[activeItem]?.yaw||0};
-     if(e.type==='pointerup'&&root.HomeLayout.within(pos))planChange(pos);
+     if(level===2&&get(activeItem).kind==='art'){
+       const {gallery}=root.HomeLayout.layout(Household.key(estate()));
+       pos.x=Math.min(r-.59,Math.max(l+.59,Math.abs(x-gallery.x)<.32?gallery.x:x));
+       pos.z=gallery.z;pos.y=gallery.y;pos.yaw=0;
+     }
+     if(e.type==='pointerup'&&root.HomeLayout.within(pos,Household.key(estate())))planChange(pos);
      else show('furnish','请把物品放在房间地板上。');
    }
    for(const event of ['pointerup','pointercancel','lostpointercapture'])dlg.addEventListener(event,drop);
@@ -130,7 +135,7 @@
      return `<div class="family-letter"><i>${mom?'👩🏻':'👨🏻'}</i><p>${met?tales[(read().day-1)%3]:mom?'回来啦，小满！今天过得怎么样？让妈妈抱抱你。':'我刚收拾好望远镜，想不想听听今晚的观星计划？'}</p></div>
        <div class="family-list">${met?'':button('chat:'+id,mom?'抱抱妈妈':'听爸爸讲星星','main')}
        ${button('job:'+jobId,mom?'一起收衣服 · 赚 6 元':'一起整理工具 · 赚 8 元','',estate().done.includes(jobId))}
-       ${mom?button('furnish','和妈妈布置家'):button('sky','去露台观星')}</div>`;
+       ${mom?button('furnish','回小满家布置'):button('sky','去小满家观星')}</div>`;
    }
    function show(page,msg=''){
      const same=page===view&&dlg.open,scroll=same?dlg.querySelector('.shop-body').scrollTop:0;
