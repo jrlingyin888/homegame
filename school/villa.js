@@ -412,7 +412,13 @@
       cyl(clock,0,0,z,r,r,.071,c,28).rotation.x=half;
     }
     for(let i=0;i<12;i++)oval(clock,.277*cos(i*tau/12),.277*sin(i*tau/12),.084,.021,.021,.011,plum,true);
-    for(const [a,d] of [[.959,.201],[2.703,.166]])twig(clock,[0,0,.086],[d*cos(a),d*sin(a),.086],.023,.012,teal);
+    if(window.townClimate){
+      for(const [period,len] of [[720,0.16],[60,0.246]] ){
+        const hand=piece(clock,0,0,0.086+(period===60?.018:0));
+        hand.userData.townHand=period;
+        twig(hand,[0,0,0],[0,len,0],0.022400000000000003,0.011359999999999999,period===60?'#c24029':'#125a5b');
+      }
+    }else for(const [a,d] of [[.959,.201],[2.703,.166]])twig(clock,[0,0,.086],[d*cos(a),d*sin(a),.086],.023,.012,teal);
     oval(clock,0,0,.098,.047,.047,.027,rose,true);
     const sunrise=piece(backWall,-10.589,2.208,-3.371);
     furniture('art1',sunrise,.96,.14,{wall:true});

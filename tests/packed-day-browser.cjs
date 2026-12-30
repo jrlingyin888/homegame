@@ -79,6 +79,7 @@ const flat=process.env.TOUCH_TOWN==='1',shots=process.env.SCREENSHOT_DIR;
   }
   p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,240))});
   try{
+  await p.clock.setFixedTime(new Date(2026,5,8,9,0));
   await p.goto(url,{timeout:60000});await click('[data-tool=start]');
   if(!flat){await p.waitForSelector('#yard[data-character=blender]');await click('[data-pace=run]')}
   const tomato=!!process.env.STIR_FRY&&!flat;
@@ -105,6 +106,12 @@ const flat=process.env.TOUCH_TOWN==='1',shots=process.env.SCREENSHOT_DIR;
   if(!tomato)await click('[data-world-action="meal:plainRice"]');
   await pick('cook:'+meal);
   for(const name of ['washFood','stir','serveFood']){
+    if(name==='serveFood'){
+      await p.waitForSelector('[data-hot-count]');
+      assert.equal((await read()).portions[meal],0);
+      await shot('simmer');
+      await p.clock.setFixedTime(new Date(2026,5,8,9,0,tomato?15:25));
+    }
     await pick('take');await pick('use');
     if(tomato&&name==='serveFood'){
       await motion('fry');

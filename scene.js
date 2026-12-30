@@ -2082,7 +2082,7 @@
       return mat;
     });
 
-    const drops=92, rainArray=new Float32Array(drops*6), rainSeeds=[];
+    const drops=schoolTown?780:92, rainArray=new Float32Array(drops*6), rainSeeds=[];
     const areaOf=([l,b,r,f])=>(r-l)*(f-b);
     const extra=northBounds?areaOf(northBounds):0;
     const northDrops=Math.round(drops*extra/(areaOf(lawnBounds)+extra));
@@ -2101,6 +2101,7 @@
       for (let i=0;i<drops;i++) {
         const [x,start,z]=rainSeeds[i], y=5-((start+seconds*3.6)%5);
         const j=i*6, xx=x+y*.14;
+        if(climate?.sheltered(xx,z)){rainArray.fill(0,j,j+6);continue;}
         rainArray[j]=xx; rainArray[j+1]=.14+y; rainArray[j+2]=z;
         rainArray[j+3]=xx+.025; rainArray[j+4]=.31+y; rainArray[j+5]=z;
       }
@@ -2320,6 +2321,11 @@
       hopscotch: {stand:[chalk.position.x,chalk.position.z], yaw:0, anchor:[chalk.position.x,.16,chalk.position.z+2.04]},
       ball: {stand:[pitch.position.x,5.96], yaw:0, anchor:[pitch.position.x,.32,pitch.position.z+ball.position.z]}
     };
+    const climate=villa&&window.townClimate?.({T,scene,world,opaque,canvas,girl,camera,renderer,piece,box,cyl,oval,twig,bake});
+    if(climate){
+      spots.snowFriend={floor:1,stand:[-5.43,7.18],sides:[[-6,7.14],[-4.22,6.32]],anchor:[-4.22,.59,7.18]};
+      spots.snowPath={floor:1,yaw:.68,stand:[-6.34,5.8],anchor:[-6.34,.32,5.8]};
+    }
     for (const [i,[x,z]] of bedCenters.entries()) {
       const reach=i<6?1.39:1.21;
       spots['bed'+i]={stand:[x,z-reach],yaw:0,anchor:[x,.46,z],
@@ -2579,7 +2585,7 @@
       arrived=null; intent={id,tile}; route=path;
       if (id) {
         const spot=spots[id];
-        facing=spot.seat?.yaw??spot.bed?.yaw??(spot.sides?Math.atan2(spot.anchor[0]-end[0],spot.anchor[2]-end[1]):spot.yaw);
+        facing=spot.seat?.yaw??spot.bed?.yaw??(spot.sides?Math.atan2(spot.anchor[0]-end[0],spot.anchor[2]-end[1]):spot.yaw??figure.rotation.y);
       }
       const marker=tile===null?end:tiles[tile];
       destination.position.set(marker[0],floorAt(...marker,currentFloor)+.075,marker[1]);
@@ -3468,13 +3474,14 @@
       }
       if(villa?.update(state))shadowDirty=hoverDirty=true;
       refreshHome(state);
+      climate?.update(state);
       cleanup?.update(state,homes.active);
       const remaining=state.life?.fruit ?? 2;
       appleSets[0].visible=remaining>0;
       appleSets[1].visible=remaining>1;
-      shirts.visible=!state.life?.line || state.life.line==='line';
+      shirts.visible=!state.life?.line || state.life.line==='line'&&!state.life.indoor;
       if(homes?.active)for(const cloth of homes.active.linen)cloth.visible=shirts.visible;
-      foldedStack.visible=!shirts.visible;
+      foldedStack.visible=!shirts.visible&&!state.life?.indoor;
       foldedStack.rotation.y=state.life?.line==='basket'?.11:0;
       updateWater?.(state.life);
       town?.update(state.life,state);
@@ -3482,9 +3489,11 @@
       held=state.held ?? null;
       if(held&&carrying)cuddle(null);
       showEquipment();
-      const day=state.day, rainy=day%4===3;
+      const day=state.day, rainy=state.time?state.time.kind==='rain':day%4===3;
       const minutes=state.life?.minute??450;
-      const dusk=minutes>=1080, evening=minutes>=1170, period=day+'-'+dusk+'-'+evening;
+      const dusk=state.time?state.time.light!=='day':minutes>=1080;
+      const evening=state.time?state.time.light==='night':minutes>=1170;
+      const period=[day,dusk,evening,state.time?.season,state.time?.kind].join('/');
       pace=state.life && Math.min(state.life.full,state.life.water,state.life.energy)<12?.86:1;
       if (weatherDay!==period) {
         weatherDay=period;
@@ -3494,6 +3503,10 @@
         light.intensity=evening?1.28:rainy?1.90:1.86;
         sun.color.setHex(evening?0xffcfaa:dusk?0xffb678:rainy?0xe2eae9:0xfff1da);
         sun.intensity=evening?.74:rainy?1.10:1.90;
+        if(!evening&&['cloud','fog','snow'].includes(state.time?.kind)){
+          sun.intensity=state.time.kind==='cloud'?1.42:.98;
+          light.color.setHex(0xe8f5ff);light.intensity=2.05;
+        }
         sun.position.x=-16+(day%4)*2.70;
         scene.background.setHex(evening?0x8394b0:dusk?0xf4d5b8:rainy?0xc8d9d8:bg);
         groundMaterial.opacity=rainy?.12:.18;
@@ -4148,6 +4161,7 @@
         cleanup?.animate(elapsed);
         if (rain.visible) rainAt(elapsed);
       }
+      climate?.draw(still?0:elapsed,currentFloor);
       if (shadowDirty || ((moving || !still) && elapsed-lastShadow>(moving?.10:.40))) {
         renderer.shadowMap.needsUpdate=true;
         shadowDirty=false; lastShadow=elapsed;
@@ -4171,6 +4185,7 @@
         character.removeFromParent();rigPlayer.dispose();
       }
       sprite?.dispose();
+      climate?.dispose();
       town?.campus?.dispose();
       editor?.dispose();
       if(carrying)cuddle(null);

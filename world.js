@@ -2,7 +2,7 @@
   'use strict';
   window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark}) {
     const rules=window.YardRules, el=id=>document.getElementById(id);
-    const labels={market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
+    const labels={snowFriend:'小雪人',snowPath:'门前小路',market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
     const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
     const plotNames=['窗边菜地','篱边菜地','石径菜地','花边菜地','树下菜地','向阳菜地',
       '南园 7 号','溪边 8 号','溪边 9 号','南园 10 号','南园 11 号','溪边 12 号','溪边 13 号','南园 14 号'];
@@ -95,12 +95,12 @@
     restButton.type='button';restButton.hidden=true;
     function restLabel(){
       const period=rules.life.restPeriod(stateOf().life);
-      restButton.textContent=period==='night'?'回卧室睡觉':period==='noon'?'午休半小时':'歇半小时';
+      restButton.textContent=stateOf().time?'歇一会儿':period==='night'?'回卧室睡觉':period==='noon'?'午休半小时':'歇半小时';
     }
     el('world-guide').after(restButton);
     restButton.addEventListener('click',()=>{
       if(!restingOn||document.querySelector('dialog[open]'))return;
-      if(rules.life.restPeriod(stateOf().life)==='night')return travel('bedroom');
+      if(!stateOf().time&&rules.life.restPeriod(stateOf().life)==='night')return travel('bedroom');
       el('world-guide').textContent=commit('pause')?.message||'歇好啦。';
     });
     function route(id){return card('walk:'+id,'','去'+labels[id]);}
@@ -217,11 +217,13 @@
         if(badge.hidden)return;
         badge.classList.toggle('current-plot',beds[index]===target);
         const total=rules.capacity[plot.kind],left=total-plot.growth,wet=plot.watered||rules.rains(state);
-        const status=left?(wet?'还需 '+left+' 天':'待浇水'):'可收 '+rules.harvestCount(plot)+' 份';
+        const due=state.time&&plot.due?Math.max(0,plot.due-state.time.now):null;
+        const eta=due!==null?TownTime.duration(due+(left-1)*TownTime.DAY):left+' 天';
+        const status=left?(wet?'预计还需 '+eta:'待浇水'):'可收 '+rules.harvestCount(plot)+' 份';
         badge.dataset.status=!left?'ripe':wet?'wet':'dry';
-        badge.querySelector('strong').textContent=left?(wet?left+'天':'浇水'):'采收';
+        badge.querySelector('strong').textContent=left?(wet?(due!==null&&left===1&&due<23*3600000?TownTime.duration(due).split(' ').slice(0,2).join(''):left+'天'):'浇水'):'采收';
         badge.querySelector('.eta').textContent=left?(wet?icons[plot.kind]:'💧'):'🧺';
-        const bar=badge.querySelector('progress');bar.max=total;bar.value=plot.growth;
+        const bar=badge.querySelector('progress');bar.max=total;bar.value=plot.growth+(state.time&&plot.due?Math.max(0,1-(plot.due-state.time.now)/TownTime.DAY):0);
         bar.setAttribute('aria-label','生长进度 '+plot.growth+' / '+total);
         badge.title=labels[beds[index]]+' · '+rules.names[plot.kind]+' · '+status;
         badge.setAttribute('aria-label',badge.title);
@@ -235,6 +237,7 @@
       request=null;dismiss();
       const {kind,node}=item;
       let result;
+      if(kind==='clock'&&stateOf().time){visitLandmark('timeRoom');return;}
       if(kind==='tea'){visitLandmark('flask');return;}
       if(kind==='lamp'){
         const on=!node.userData.lit;
@@ -243,7 +246,8 @@
         result={ok:true,message:on?'灯亮了，再点一次可以关灯。':'关好台灯，省一点电。'};
       }else if(kind==='clothes'){
         const l=stateOf().life;
-        if(l.line==='folded')result={message:'衣服已经叠好，放进衣柜啦。'};
+        if(stateOf().time&&TownTime.wet(stateOf())&&!l.indoor&&l.line!=='folded'&&!(l.line==='line'&&l.dryAt<=l.minute))result=commit('indoor');
+        else if(l.line==='folded')result={message:'衣服已经叠好，放进衣柜啦。'};
         else if(l.line==='line'&&l.minute<l.dryAt)result={message:'还要晒 '+(l.dryAt-l.minute)+' 分钟。'};
         else result=commit(l.line==='line'?'fold':'hang');
       }else result=commit('houseTask:'+kind+(kind==='herbs'?':'+node.userData.plot:''));
@@ -304,7 +308,7 @@
       request=episode||afterArrival?{place:id,id:episode,afterArrival}:null;
       if(!isPicture()&&sceneOf()){
         const scene=sceneOf();
-        const onFoot=scene.floor===1&&(id==='frontDoor'||scene.isFurnishing?.(id)&&scene.floorOf(id)===1);
+        const onFoot=scene.floor===1&&(id==='frontDoor'||id==='snowFriend'||id==='snowPath'||scene.isFurnishing?.(id)&&scene.floorOf(id)===1);
         if(!onFoot&&!id.endsWith('Depot')&&id!=='homeBin'&&id!=='secretRoom'&&(!scene.project(id)||episode&&id!==el('yard').dataset.target)&&!['stairs','attic','downstairs','piano','telescope'].includes(id)){
           if(scene.floor>1)scene.setFloor(1);
           scene.goDistrict(id);
@@ -318,6 +322,17 @@
       start(id);arrive(id,tile);
     }
     function arrive(id,tile){
+      if(id==='snowFriend'||id==='snowPath'){
+        request=null;dismiss();
+        if(document.querySelector('dialog[open]'))return;
+        const result=commit('winter:'+(id==='snowFriend'?'snow':'sweep'));
+        if(!result)return;
+        if(result.ok)sceneOf()?.pose?.('sow',1.4);
+        el('world-guide').textContent=homeNote.textContent=result.message;
+        homeNote.dataset.kind='winter';homeNote.hidden=false;layout();
+        hideNote=setTimeout(()=>{homeNote.hidden=true;},4200);
+        return;
+      }
       if(window.Household&&id&&(id.endsWith('Depot')||id==='homeBin'||id==='secretRoom')){
         request=null;dismiss();
         el('world-guide').textContent=id==='homeBin'?'收拾好垃圾，扎紧袋口再出门。':id==='secretRoom'?'到啦！试试看里面的小机关。':'到了'+labels[id]+'。每天早上 8 点、傍晚 6 点清运。';
@@ -470,10 +485,10 @@
               copy=state.held==='can'?'按住水壶，让水慢慢渗进土里。':'泥土有些干。提来水壶，浇一浇吧。';
               if(state.held!=='can')cards.push(card('walk:can','💧','去拿水壶','',false,true));
             }else{
-              copy=(rules.rains(state)?'雨水浇过地啦。':'土是湿的。')+'睡一晚，它就会长大一点。';
+              copy=(rules.rains(state)?'雨水浇过地啦。':'土是湿的。')+(state.time&&plot.due?'下一次变化还要 '+TownTime.duration(plot.due-state.time.now)+'。':'耐心等它长大吧。');
               const next=state.plots.findIndex(other=>needsWater(state,other));
               if(next>=0&&state.held==='can')cards.push(card('walk:'+beds[next],'💧','接着浇水',labels[beds[next]],false,true));
-              cards.push(card('walk:bedroom','🌙','回卧室休息'));
+              if(!state.time)cards.push(card('walk:bedroom','🌙','回卧室休息'));
             }
             if(!plot.composted)cards.push(card('compost::'+slot,'🍂','撒点堆肥','免费 · 多收 1 份'));
             if(rules.seedItems.some(item=>state.bag[item])){
@@ -506,6 +521,15 @@
       }else if(id==='coop'||id==='pasture'){
         const farm=mode==='farm'||id==='pasture';title=farm?'邻家的农场':'垫草里的小窝';
         copy=farm?'挑一位动物朋友，帮它安顿下来。':'窝里有 '+state.eggs+' 枚蛋。';
+        if(state.time){
+          if(farm){
+            const pet=Object.keys(state.farm).find(k=>state.farm[k].due);
+            if(pet)copy=rules.farmNames[pet]+'下一次成长还要 '+TownTime.duration(state.farm[pet].due-state.time.now)+'。';
+          }else{
+            if(state.time.egg)copy+=' 新蛋还要 '+TownTime.duration(state.time.egg-state.time.now)+'。';
+            if(state.time.chick)copy+=' 小鸡已长大 '+state.animals.chickAge+' / 3 阶段。';
+          }
+        }
         if(farm){
           cards=Object.entries(rules.farmNames).map(([kind,name])=>card((state.farm[kind]?'care:':'foster:')+kind,icons[kind],name,state.farm[kind]?.cared?'今天照顾好啦':!state.farm[kind]?'认识它':({goose:'添一盆清水',pig:'换干净的垫草',dog:'添水和陪伴',sheep:'添干草 · 羊毛 '+state.farm[kind].growth+'/6'})[kind],!!state.farm[kind]?.cared));
           if(state.farm.sheep?.growth>=6)cards.push(card('shear','🧶','请师傅剪羊毛'));
@@ -518,7 +542,7 @@
       }else if(id==='kitchen'){
         const kind=kitchenKind(state),recipe=rules.recipes[kind];title=recipe.name;
         if(state.cooking){
-          copy=recipe.steps[state.cooking.step]+'。';
+          copy=state.time?.kitchen>state.time?.now?'家人帮忙看火，先去做点别的吧。':recipe.steps[state.cooking.step]+'。';
         }else{
           const missing=Object.entries(recipe.needs).filter(([item,count])=>rules.available(state,item)<count);
           const destinations=new Set(missing.map(([item])=>Object.keys(stalls).find(k=>stalls[k].includes(item))));
@@ -574,7 +598,7 @@
       const state=stateOf(),plot=isPlot(target)&&state.plots[Number(target.slice(3))];
       const action=plotMode(state,plot);
       if(!isPlot(target)||job||harvested||action==='ripe'){if(plotView)resetCloseup();return;}
-      const key=[target,state.held,action,plot?.kind,plot?.growth,plot?.composted].join('/');
+      const key=[target,state.held,action,plot?.kind,plot?.growth,plot?.composted,plot?.due&&state.life.minute].join('/');
       if(plotView===key)return;
       resetCloseup();plotView=key;closeup.hidden=false;closeup.dataset.mode=action;
       if(plot){
@@ -582,8 +606,8 @@
         const status=document.createElement('div');status.className='crop-notes';
         status.innerHTML='<strong>'+rules.growthNames[plot.kind][growth]+'</strong><span>'+
           (plot.composted?'🍂 已施肥 · ':'')+'能收 '+rules.harvestCount(plot)+' 份</span>'+
-          '<progress value="'+growth+'" max="'+total+'" aria-label="已生长 '+growth+' 天"></progress>'+
-          '<span>还要 '+(total-growth)+' 天</span>';
+          '<progress value="'+(growth+(state.time&&plot.due?Math.max(0,1-(plot.due-state.time.now)/TownTime.DAY):0))+'" max="'+total+'" aria-label="已生长 '+growth+' 天"></progress>'+
+          (state.time&&plot.due?'<span>约 '+TownTime.duration(plot.due-state.time.now+(total-growth-1)*TownTime.DAY)+'</span>':'<span>还要 '+(total-growth)+' 天</span>');
         closeup.append(status);
       }
       const field=document.createElement('div');field.className='furrow';closeup.append(field);
@@ -799,6 +823,7 @@
         return hint+`<div class="prep-mat"><button type="button" class="prep-board" data-v-action="cook:${kind}" ${ready?'':'disabled'}>
           <span class="board-food">${mise}</span><strong>${ready?'围好围裙，开始做菜':'我的备菜板'}</strong></button></div>`;
       }
+      if(state.time?.kitchen>state.time?.now)return TimeRoom.kitchen(state);
       const step=state.cooking.step,key=kind+':'+step,armed=cookPhase===key;
       const [from,pick,to,use]=cookingStations[kind][step];
       const station=(active,action,object,label,extra='')=>`<button type="button" class="cook-object" data-v-action="${action}" data-utensil="${object}" ${active?'':'disabled'}>
@@ -1024,6 +1049,6 @@
       const observer=new ResizeObserver(layout);observer.observe(stage);observer.observe(pinLayer.parentElement);
     }
     pinLayer.addEventListener('scroll',layout,{passive:true});
-    return {start,arrive,travel,prepare,nearby,draw,layout,dismiss,labels,symbols,pictureTiles,get current(){return target;}};
+    return {start,arrive,travel,prepare,nearby,draw,badges,layout,dismiss,labels,symbols,pictureTiles,get current(){return target;}};
   };
 })();

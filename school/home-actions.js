@@ -50,10 +50,12 @@
         t.flowers=both;return line(both===3?'两边都开花了，今天的花房照顾好啦！':'这一边浇好了，再去看看另一边。');
       }
       case 'bread':
+        if(s.time?.dough>s.time?.now)return no('面团在发酵，等计时器亮起来再去烤。');
         if(t.dough)return no(t.dough===1?'面团发好了，去点面包炉吧。':'今天的面包做好了，去餐桌尝尝吧。');
         if(l.clean<60)return no('揉面前，先洗干净双手。');
-        t.dough=1;return line('用工坊的面粉和水揉好面，等面团发起来了。请大人帮忙烤。',30);
+        t.dough=1;return line(s.time?'揉好啦。等 5 分钟发好面，再请大人帮忙烤。':'用工坊的面粉和水揉好面，等面团发起来了。请大人帮忙烤。',30);
       case 'oven':
+        if(s.time?.dough>s.time?.now)return no('面团还在慢慢长大，还要 '+Math.ceil((s.time.dough-s.time.now)/60000)+' 分钟。');
         if(t.dough!==1)return no(t.dough?'今天已经做过面包了。':'先到面包台揉面团吧。');
         t.dough=2;s.bag.bread++;return line('大人帮忙烤好，晾凉了。随身篮里多了一份面包！',20);
       case 'fish':

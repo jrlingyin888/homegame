@@ -54,7 +54,7 @@
   const away=s=>s.day%2===0&&!s.journal.daily.guest&&!s.journal.daily.visit;
   function build(s,id){
     if(!Object.hasOwn(titles,id))return null;
-    const j=s.journal,d=j.daily,rain=s.day%4===3,l=s.life;
+    const j=s.journal,d=j.daily,rain=s.time?['rain','snow'].includes(s.time.kind):s.day%4===3,l=s.life;
     const out={id,title:titles[id],choices:[],done:false};
     function show(place,hint,done=false,progress=''){
       Object.assign(out,{place,hint,done,progress});
@@ -66,7 +66,7 @@
     const count=(key,max)=>Math.min(d[key],max)+' / '+max;
     switch(id){
       case 'shoes':{
-        const weather=rain?'窗上有雨点，门前有个小水洼。':'太阳出来了，今天很适合去跳绳。';
+        const weather=s.time?.kind==='snow'?'外面在下雪，路上湿滑。':rain?'窗上有雨点，门前有个小水洼。':'太阳出来了，今天很适合去跳绳。';
         show('home',weather+['出门穿哪一双？','运动鞋穿好啦。','雨靴扣好啦。','雨靴湿了，进屋前要做什么？','小雨靴在门廊排排坐，等风吹干。'][d.shoes],d.shoes===4||!rain&&d.shoes===1);
         if(d.shoes<3){
           if(d.shoes!==1)goal(id,1,'👟 运动鞋',1,rain?'别踩水，换双靴子试试。':'运动鞋轻轻的，去操场跳绳吧。');
@@ -98,9 +98,9 @@
         break;
       case 'bedtime':{
         const page=j.book===1?'小狐狸把伞往小兔那边挪了挪，一起走回了家。':j.book===2?'月亮把最后一块面包分给了守夜的猫头鹰。':'月光照在窗台，一颗会发光的种子悄悄发芽了。';
-        show('bedroom',['把牙刷挤上豆子大小的牙膏。','看看明天的天气，把衣服放在床头。',j.book?'翻开《'+books[j.book]+'》，从书签接着读。':'挑一本床头的小故事。',page,'床头亮起了'+(j.lamp===1?'星星':'小兔')+'灯。准备好就睡一晚吧。'][d.bed],d.bed===4,count('bed',4));
+        show('bedroom',['把牙刷挤上豆子大小的牙膏。','看看明天的天气，把衣服放在床头。',j.book?'翻开《'+books[j.book]+'》，从书签接着读。':'挑一本床头的小故事。',page,'床头亮起了'+(j.lamp===1?'星星':'小兔')+'灯。今天的准备都做好啦。'][d.bed],d.bed===4,count('bed',4));
         if(!d.bed)goal('bed',1,'刷牙漱口',1,'把小牙刷放回杯子。',1);
-        if(d.bed===1)goal('bed',2,(s.day+1)%4===3?'备好雨衣':'叠好明天的衣服',2,'明天的衣服准备好了。',1);
+        if(d.bed===1)goal('bed',2,s.time?'准备明天的衣服':(s.day+1)%4===3?'备好雨衣':'叠好明天的衣服',2,'明天的衣服准备好了。',1);
         if(d.bed===2)offer(3,'读睡前故事',()=>{if(j.book)j.page=2;d.bed=3;return '读完了最后一页。';},2);
         if(d.bed===3)for(const n of [4,5])offer(n,n===4?'⭐ 星星灯':'🐰 小兔灯',()=>{j.lamp=n-3;d.bed=4;return '晚安，小满。';},1);
         break;
@@ -237,7 +237,7 @@
       }
       case 'beans':{
         const sprout=j.beanDay<s.day;
-        show(j.beans===2?'greenhouse':'natureRoom',['在透明杯里放一层湿棉花，种两颗豆子。',sprout?'豆皮裂开了，白尾巴是什么？':'豆子喝饱了水，睡一晚再来看。','小根扎进土里了，去温室移栽。','豆苗在温室安家啦。'][j.beans],j.beans===3);
+        show(j.beans===2?'greenhouse':'natureRoom',['在透明杯里放一层湿棉花，种两颗豆子。',sprout?'豆皮裂开了，白尾巴是什么？':'豆子喝饱了水，明天再来看。','小根扎进土里了，去温室移栽。','豆苗在温室安家啦。'][j.beans],j.beans===3);
         if(!j.beans)offer(1,'把豆子放进杯里',()=>{j.beanDay=s.day;j.beans=1;return '把今天的豆子画了下来。';});
         if(j.beans===1&&sprout)offer(2,'描下白色的小根',()=>{j.beans=2;return '原来先长出的是根。';});
         if(j.beans===2)offer(3,'移到温室',()=>{j.beans=3;return '豆苗搬进了温室。';});

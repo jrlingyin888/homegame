@@ -14,6 +14,7 @@ const key='xiaoman.courtyard.2d.v1';
   p.on('pageerror',e=>{errors.push(e.message);console.error(e);});
   p.on('console',msg=>{if(!mobile && msg.text().includes('场景载入失败'))console.log(msg.text().slice(0,450));});
   p.setDefaultTimeout(30000);
+  const townClock=await require('./town-clock.cjs')(p);
   await p.addInitScript(flat=>{
     if(flat){
       const prev=HTMLCanvasElement.prototype.getContext;
@@ -73,7 +74,7 @@ const key='xiaoman.courtyard.2d.v1';
     assert.equal((await read()).life.glasses,1);
     await area('home');await visit('kitchen');
     await act('meal:plainRice');await pick('cook:plainRice');
-    for(let i=0;i<3;i++){await pick('take');await pick('use');}
+    for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await pick('take');await pick('use');}
     await act('walk:table');await panel('table');
     assert.equal((await read()).life.portions.plainRice,2);
     if((await read()).life.clean<=60)await pick('clean');
@@ -117,6 +118,7 @@ const key='xiaoman.courtyard.2d.v1';
     for(let i=0;i<3;i++)await click('[data-sow-mark="'+i+'"]');
     await act('compost::0');await photo('town-farm');
     assert.equal((await read()).plots[0].composted,true);
+    await townClock.minutes(4*60); // Lunch follows breakfast at home.
     await close();await area('home');await visit('table');await cleanHands();await pick('taste:bread:1');
     assert.equal((await read()).bag.bread,0);
     await close();await area('street');await visit('child');await act('invite');await act('walk:ball');
@@ -128,13 +130,14 @@ const key='xiaoman.courtyard.2d.v1';
     const end=await read();assert.ok(end.life.order&&end.life.music&&end.life.helped);
     assert.ok(end.plots[0].composted);assert.deepEqual(errors,[]);
     console.log('Both floors, music, pasture, carrot sowing, compost, wash, eat and reload OK.');
+    await townClock.minutes(6*60); // Evening harvest and dinner.
     await area('fields');await visit('bed8');
     for(const n of [0,1,2])await pick('pick:'+n);
     assert.equal((await read()).bag.tomato,3);
     await close();await visit('coop');await act('collect');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).bag.egg===1,key);
     await close();await area('home');await visit('kitchen');await pick('cook:tomatoEgg');
-    for(let i=0;i<3;i++){await pick('take');await pick('use');}
+    for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await pick('take');await pick('use');}
     await act('walk:table');await panel('table');
     await cleanHands();await photo('town-supper');
     const before=await read();await pick('taste:tomatoEgg:1');

@@ -71,9 +71,9 @@
       else if(s.journal.lunch)cards.push(card('eat:lunch','','吃校园午餐','班级番茄炒蛋饭',l.full>=95,true));
     }
     if(id==='nurse'){
-      const period=window.YardRules.life.restPeriod(l);
+      const period=s.time?(l.minute>=s.time.bed-30?'night':l.minute>=720&&l.minute<840&&!l.napped?'noon':'day'):window.YardRules.life.restPeriod(l);
       cards.push(period==='night'?card('walk:bedroom','','回家睡觉','去卧室',false,true):
-        card('pause','',period==='noon'?'午休半小时':'小睡一会儿',period==='noon'?'醒来继续上课':'半小时',false,true));
+        card('pause','',period==='noon'?'午休一会儿':'小睡一会儿',s.time?'1 分钟后恢复精神':'半小时',false,true));
     }
     cards.push(...routes[id].map(route));
     const extra=id==='library'&&journeys.away(s)?'朵朵找到了一本新书，正等你来读。':'';
@@ -125,7 +125,7 @@
       if(c.done&&id==='savings'&&s.journal.kite)options+=start('kite','去试飞');
       if(id==='savings'&&!s.coins&&!s.journal.bank)options+='<button data-tool="walk-fair">去摆摊赚零钱 ›</button>';
       if(id==='library'&&s.journal.book)options+=start('bedtime','睡前接着读');
-      if(id==='umbrella'&&s.journal.giftDay===s.day)options+='<button data-tool="walk-bedroom">去卧室睡一晚 ›</button>';
+      if(id==='umbrella'&&s.journal.giftDay===s.day)options+='<button data-tool="walk-bedroom">去卧室休息 ›</button>';
       html='<section class="story-panel" data-story="'+id+'">'+illustration(s,id,names)+
         '<div class="story-words"><header><b>'+icons[id]+' '+c.title+'</b><small>'+(c.done?'✓ ': '')+c.progress+'</small></header>'+
         '<p>'+c.hint+'</p><div class="story-options">'+options+'</div></div></section>';

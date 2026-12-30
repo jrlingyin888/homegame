@@ -19,6 +19,23 @@
   const turn = (angle, x, y, drawing) => `<g transform="rotate(${angle} ${x} ${y})">${drawing}</g>`;
   const shadow = (rx, y = 58) => `<ellipse cx="32" cy="${y}" rx="${rx}" ry="3.2" fill="#934f28" opacity=".16"/>`;
 
+  // Activities and timers in the daily journal.
+  art.snowFriend=shadow(20)+line('M9 29L21 39M54 28L43 39',ink,4)+
+    oval(32,44,16,14,'#edfaff',3)+dot(32,24,13,'#fffdf7',3)+
+    shape('M16 17Q18 3 31 5Q43 6 46 18L46 21L16 20Z','#278277')+
+    dot(32,5,4,'#ffc34c',2)+dot(26,25,1.9,ink)+dot(37,25,1.9,ink)+
+    shape('M30 27L41 30L30 31Z','#f89a37',1.5)+
+    shape('M20 33Q30 38 44 33L45 39L39 40L41 49H35L33 40L19 39Z','#ec6646',2.5);
+  art.snowPath=shadow(21)+turn(28,31,29,
+    shape('M29 38V6Q33 1 35 6V38Z','#ac6a3a')+
+    shape('M22 31H42L49 54Q31 60 15 54Z','#ffcd56')+
+    shape('M21 32L21 37H43V32Z','#df5746',2)+line('M29 44L27 54M36 44L37 54',ink,2));
+  art.woolHat=shadow(22)+shape('M12 45C10 6 54 6 52 45Z','#ec5e55')+
+    dot(32,11,7,'#fff4cb',3)+shape('M12 40H52Q59 46 53 53H11Q5 46 12 40Z','#ffe3a1')+
+    line('M24 26Q21 31 21 37M32 23V37M40 26Q43 31 43 37','#a73c38',2.6);
+  art.egg=shadow(20)+shape('M14 37C15 20 23 6 32 6C43 6 51 26 50 39C50 63 13 62 14 37Z','#ffe8c1')+
+    oval(25,23,3,7,'#fffbea',0,30);
+
   // Ingredients
   art.bread = shadow(21, 54) +
     turn(-22, 32, 32,

@@ -18,6 +18,7 @@ async function play(browser, picture) {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(30000);
+  const townClock=await require('./town-clock.cjs')(page);
   await page.addInitScript(picture=>{
     if(picture){
       const get=HTMLCanvasElement.prototype.getContext;
@@ -79,7 +80,7 @@ async function play(browser, picture) {
       await drink();
       const breakfast=async()=>{
         await visit('kitchen');await act('meal:plainRice');await object('cook:plainRice').tap();
-        for(let i=0;i<3;i++){await object('take').tap();await object('use').tap();}
+        for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await object('take').tap();await object('use').tap();}
         await visit('table');
         if(await object('clean').isVisible())await object('clean').tap();
         await object('taste:plainRice:2').tap();
@@ -99,7 +100,7 @@ async function play(browser, picture) {
         await water.focus();await page.keyboard.down('Space');
         try{await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).plots[5].watered,key);}
         finally{await page.keyboard.up('Space');}
-        await visit('bedroom');await act('rest');
+        await visit('bedroom');await townClock.tomorrow();
       }
       await page.locator('[data-need=water]').tap();await drink();
       await visit('bed5');
@@ -119,7 +120,7 @@ async function play(browser, picture) {
       // Follow all three suppers using the same save, with only food the child bought or tended.
       const cook=async kind=>{
         await visit('kitchen');await object('cook:'+kind).tap();
-        for(let i=0;i<3;i++){await object('take').tap();await object('use').tap();}
+        for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await object('take').tap();await object('use').tap();}
         await act('walk:table');
         await page.locator('#interact[data-object="table"]:visible').waitFor();
         if(await object('clean').isVisible())await object('clean').tap();
@@ -135,7 +136,7 @@ async function play(browser, picture) {
       await object('checkout').tap();
       await cook('tomatoEgg');await cook('colaWing');
       await visit('fridge');await act('withdraw:radish:fridge');
-      await visit('coop');await act('feed');await visit('bedroom');await act('rest');
+      await visit('coop');await act('feed');await visit('bedroom');await townClock.tomorrow();
       await visit('coop');await act('collect');
       await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).bag.egg>0,key);
       await visit('market');await act('mode:sell');
@@ -171,23 +172,32 @@ async function play(browser, picture) {
       await object('checkout').click();assert.equal((await read()).bag.tomato,1);
       await visit('poultry',true);await object('add:egg').click();await object('checkout').click();
       assert.equal((await read()).coins,3);
+      // The facade intercepts picking until Xiaoman enters the house.
+      await page.locator('#districts [data-area=home]').click();
+      await page.waitForTimeout(540);
       await visit('kitchen',true);await object('cook:tomatoEgg').click();
       await object('take').click();await shot('kitchen-counter');await click(object('use'));
       assert.equal((await read()).cooking.step,1);
-      await page.reload();await tool('resetView').click();
+      await page.reload();await page.locator('#districts [data-area=home]').click();await page.waitForTimeout(540);
       await visit('kitchen',true);
-      for(let i=0;i<2;i++){await object('take').click();await click(object('use'));}
+      for(let i=0;i<2;i++){if(i===1)await townClock.cooked();await object('take').click();await click(object('use'));}
       await act('walk:table');await click(object('taste:tomatoEgg:1'));assert.equal((await read()).life.portions.tomatoEgg,1);
       await tool('resetView').click();
       await visit('produce',true);await object('add:eggplant').click();await object('checkout').click();
       await visit('pantry');await act('deposit:eggplant:pantry');assert.equal((await read()).stores.pantry.eggplant,1);
+      await page.locator('[data-world-close]').click();
       for(const id of ['bath','study','toys','hopscotch','ball']){
+        // Frame the correct side of the closed villa before mesh picking.
+        // Moving the camera alone does not activate the object.
+        await page.evaluate(id=>testScene.goDistrict(id),id);
+        await page.waitForTimeout(340);
         await visit(id,true);
         await page.locator('#yard[data-pose="'+id+'"]').waitFor();
         assert.equal(await page.locator('#nearby').isVisible(),false);
       }
       if(await page.locator('#interact').isVisible())await page.locator('[data-world-close]').click();
       await tool('resetView').click();
+      await page.locator('#districts [data-area=home]').click();
       const ginger=await page.evaluate(()=>testScene.project('ginger'));
       await page.waitForFunction(prior=>{
         const at=testScene.project('ginger');return Math.hypot(at.x-prior.x,at.y-prior.y)>.012;

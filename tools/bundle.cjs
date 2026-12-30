@@ -14,6 +14,7 @@ const releases=variant==='school'
 fs.mkdirSync(path.join(root,'release'),{recursive:true});
 for(const [entry,output] of releases){
   let html=read(entry);
+  if(variant==='school')require('./bundle-seasons.cjs');
   if(variant!=='school'){
     html=html.replace(/<!--school-->[\s\S]*?<!--\/school-->/g,'').replace(' data-variant="school"','');
   }
@@ -56,6 +57,7 @@ for(const [entry,output] of releases){
         .replace('src="room.svg"',()=> 'src="data:image/svg+xml;base64,'+Buffer.from(read(dir+'room.svg')).toString('base64')+'"');
       html=html.replace(marker,()=>'<script type="application/json" id="'+id+'">'+JSON.stringify(frame).replace(/</g,'\\u003c')+'</script>');
     }
+    embed('<!--clock-frame-->','clock-source','school/','clock-study.html');
     embed('<!--school-frame-->','workshop-source','school/','frame.html');
     embed('<!--fashion-frame-->','fashion-source','school/fashion/','index.html');
   }

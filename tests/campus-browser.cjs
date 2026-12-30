@@ -19,6 +19,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
    }
  },touch);
  p.setDefaultTimeout(14000);
+ const townClock=await require('./town-clock.cjs')(p);
  const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const click=townControls(p,touch);
  const tool=id=>click('[data-tool="'+id+'"]');
@@ -37,7 +38,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
  const lunch='#interact [data-world-action="eat:lunch"]';
  const sleep=async()=>{
    const day=(await read()).day;
-   await area('home');await visit('bedroom');await click('#interact [data-world-action=rest]');
+   await area('home');await visit('bedroom');await townClock.tomorrow();
    assert.equal((await read()).day,day+1);await close();
  };
  const breakfast=async portions=>{
@@ -45,7 +46,7 @@ const key='xiaoman.courtyard.2d.v1',touch=process.env.TOUCH_TOWN==='1';
    await click('#interact [data-world-action="meal:plainRice"]');
    const pick=id=>click('#interact [data-v-action="'+id+'"]');
    await pick('cook:plainRice');
-   for(let i=0;i<3;i++){await pick('take');await pick('use');}
+   for(let i=0;i<3;i++){if(i===2)await townClock.cooked();await pick('take');await pick('use');}
    await click('#interact [data-world-action="walk:table"]');await panel('table');
    await pick('taste:plainRice:'+portions);
    assert.equal((await read()).life.portions.plainRice,2-portions);await close();
