@@ -174,7 +174,7 @@ function swatchStage(){
   for(const k of extraKeys)for(const id of Object.keys(choices(k))){
     previews[k+id]=sample({[k]:Catalog.make(k,id)},165,132,0,k);
   }
-  const mirror=document.createElement('img');mirror.className='swatch-sheet';mirror.alt='小满的搭配小样';
+  const mirror=document.createElement('img');mirror.className='swatch-sheet';mirror.alt=`${TownPlayer.name}的搭配小样`;
   canvas.replaceWith(mirror);
   return {cards,previews,sample,bagPicture,restore:fn=>fn(),choices(){},back(){},apply(data){mirror.src=sample(data,560,440);},run(){},dispose(){},front(){}};
 }

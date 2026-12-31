@@ -102,7 +102,7 @@
         if(!d.bed)goal('bed',1,'刷牙漱口',1,'把小牙刷放回杯子。',1);
         if(d.bed===1)goal('bed',2,s.time?'准备明天的衣服':(s.day+1)%4===3?'备好雨衣':'叠好明天的衣服',2,'明天的衣服准备好了。',1);
         if(d.bed===2)offer(3,'读睡前故事',()=>{if(j.book)j.page=2;d.bed=3;return '读完了最后一页。';},2);
-        if(d.bed===3)for(const n of [4,5])offer(n,n===4?'⭐ 星星灯':'🐰 小兔灯',()=>{j.lamp=n-3;d.bed=4;return '晚安，小满。';},1);
+        if(d.bed===3)for(const n of [4,5])offer(n,n===4?'⭐ 星星灯':'🐰 小兔灯',()=>{j.lamp=n-3;d.bed=4;return '晚安，'+(root.TownPlayer?.name||'小满')+'。';},1);
         break;
       }
       case 'find':
@@ -130,7 +130,7 @@
       }
       case 'potluck':{
         const carrot=[s.stores.pantry,s.stores.fridge,s.bag].find(o=>o.carrot);
-        show('table',['林奶奶带豆腐，朵朵带鸡蛋。小满来准备胡萝卜吧。','家人帮忙切好菜了，来摆长桌。','三家人都到齐了，一家分一份！','留了一份田园菜粥，洗干净手就能尝。'][d.meal],d.meal===3,count('meal',3));
+        show('table',['林奶奶带豆腐，朵朵带鸡蛋。我来准备胡萝卜吧。','家人帮忙切好菜了，来摆长桌。','三家人都到齐了，一家分一份！','留了一份田园菜粥，洗干净手就能尝。'][d.meal],d.meal===3,count('meal',3));
         if(!d.meal){
           if(carrot)offer(1,'带上胡萝卜 × 1',()=>{carrot.carrot--;d.meal=1;return '我带来了自家的胡萝卜。';});
           else goal('meal',4,'帮奶奶洗菜换胡萝卜',1,'帮忙洗了满满一篮菜，奶奶分给我一根胡萝卜。',15);
@@ -206,7 +206,7 @@
         const step=j.umbrella;
         const tomorrow=j.giftDay===s.day?'明天再来看看书签去了哪里。':j.ending===1?
           '朵朵摊开新画，小黄伞下多了两双沾泥的小鞋子。':'新同学乐乐在书签背面画了一只躲雨的小蜗牛，约你一起过桥。';
-        show(['duoduoHome','library','bridge','duoduoHome',j.ending===1?'duoduoHome':'library'][step],story[step]||tomorrow,step===4,Math.min(4,step+1)+' / 4');
+        show(['duoduoHome','library','bridge','duoduoHome',j.ending===1?'duoduoHome':'library'][step],(root.TownPlayer?.text(story[step]||tomorrow)??(story[step]||tomorrow)),step===4,Math.min(4,step+1)+' / 4');
         if(step<3)offer(step+1,['带伞，约朵朵出发','读到开花的树下','一起撑伞过桥'][step],()=>{j.umbrella++;return ['朵朵背起了书包。','放学再一起读完吧。','两个人肩并肩，走完了后半座桥。'][step];});
         if(step===3)for(const n of [4,5])offer(n,n===4?'留给朵朵':'夹回图书馆的书',()=>{j.umbrella=4;j.giftDay=s.day;j.ending=n-3;if(n===4)j.box|=4;return n===4?'朵朵把小黄伞书签放进了饼干盒。':'这把伞还会陪伴下一位小读者。';});
         break;

@@ -232,7 +232,15 @@ window.makeStudio=function(env,optionsForStudio){
    populate();if(!volatile)toast('已添加 '+(store.bags.length-n)+' 只书包');
   }catch{toast('请选用书包屋导出的 JSON 文件')}
  };
- function close(to){keep();root.hidden=true;document.body.classList.remove('studio-active');leave(to)}
+ function close(to){
+  keep();
+  if(to!=='town'&&!host.canDepart(to))return;
+  root.hidden=true;document.body.classList.remove('studio-active');leave(to)
+ }
+ $('a-use').onclick=()=>{
+  keep();
+  host.openKit({draft:!!packDraft,pack:()=>$('a-pack').click(),leave:()=>close('town')});
+ };
  $('a-go').onclick=()=>close('school');$('a-ride').onclick=()=>close('ride');
  $('a-town').onclick=()=>close('town');
  $('a-pack').onclick=()=>{
@@ -258,6 +266,7 @@ window.makeStudio=function(env,optionsForStudio){
  function show(){
   setup();root.hidden=false;document.body.classList.add('studio-active');root.scrollTop=0;
   spin=0;switchMode(false);populate();
+  if(host.mode==='pack'){host.mode='studio';$('a-pack').click();}
  }
  function nextDay(){packDraft=null;store.day++;store.packed=[];persist()}
  const api={show,bag,thumb,packed,nextDay,provisionsNote,day:()=>store.day,

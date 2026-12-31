@@ -137,7 +137,7 @@
     const dialog=document.createElement('dialog');
     dialog.id='wardrobe';dialog.setAttribute('aria-labelledby','wd-title');
     dialog.innerHTML=`
-      <header><span>${icon('hanger')}</span><h2 id="wd-title">小满的衣帽间</h2>
+      <header><span>${icon('hanger')}</span><h2 id="wd-title">我的衣帽间</h2>
         <button data-fashion>去换装屋 ${icon('arrow')}</button>
         <button data-wardrobe-close aria-label="关闭衣帽间">${icon('close')}</button></header>
       <div class="wd-main">
@@ -254,7 +254,7 @@
       };
       if(values.design)choice.design=values.design;
       const canvas=document.createElement('canvas');
-      canvas.setAttribute('aria-label','小满在校园步道上试穿，左右拖动转身');
+      canvas.setAttribute('aria-label',`${TownPlayer.name}在校园步道上试穿，左右拖动转身`);
       const s=current={choice,original:read()?.design,canvas,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,angle:48};
       s.lost=()=>fallback(s);
       canvas.addEventListener('webglcontextlost',s.lost);
@@ -270,8 +270,9 @@
       };
       canvas.onlostpointercapture=()=>{s.drag=null;};
       dialog.dataset.preview='loading';
-      still.hidden=false;still.lastElementChild.textContent='小满正在换鞋…';
+      still.hidden=false;still.lastElementChild.textContent=`${TownPlayer.name}正在换鞋…`;
       preview.prepend(canvas);sync();
+      dialog.querySelector('#wd-title').textContent=TownPlayer.name+'的衣帽间';
       dialog.showModal();list.scrollTop=0;
       start(s);
     }

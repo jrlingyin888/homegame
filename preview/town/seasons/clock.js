@@ -163,7 +163,7 @@
     if(!speak(task()[0]+'。'+explain)&&!done)$('#help').click();
   };
   const seasons=['春','夏','秋','冬'],weather=['花雨','晴天','秋风','小雪'];
-  const examples=['摇一摇花树','让小满打个招呼','吹起落叶','一起堆雪人'];
+  const examples=['摇一摇花树','让'+(window.TownPlayer?.name||'小满')+'打个招呼','吹起落叶','一起堆雪人'];
   let worldSeason,step=0,tipTimer,asleep=false;
   function syncTime(){
     const regional=window.TownTime,env=regional?.environment(Date.now(),regional.config);
@@ -172,7 +172,7 @@
       asleep=quiet;
       $('#sceneTip').textContent='';
     }
-    $('#play').textContent=asleep?'小满睡着啦 · 看看手记':
+    $('#play').textContent=asleep?(window.TownPlayer?.name||'小满')+'睡着啦 · 看看手记':
       worldSeason===3?['一起堆雪人','再滚一个小雪球','戴上帽子','重新堆'][step]:examples[worldSeason];
     scene?.time(actual,asleep);
   }

@@ -78,7 +78,7 @@
       case 'space':return line('把七颗星连起来，像一把长柄勺。去天文台找找看。');
       case 'orbit':return line('地球绕太阳转一圈，就是一年。');
       case 'record':return line('轻轻放下唱针，看看唱片怎样转动。');
-      case 'photo':return line('这张全家福里，小满站在爸爸妈妈中间。');
+      case 'photo':return line('这张全家福里，我站在爸爸妈妈中间。');
       case 'artwork':return line('轻轻擦掉画框上的灰，把画挂正。');
       case 'trinket':return line('用软布擦一擦，摆件亮起来了。');
       case 'clock':return ok('现在是 '+time(l.minute)+'。短针看小时，长针看分钟。');

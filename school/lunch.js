@@ -41,7 +41,7 @@ window.SchoolLunch=(()=>{
     }else if(l.packedWater)controls.push('<button data-tool="flask">'+(desk?'去课桌喝水':'打开随身壶')+'</button>');
     const caption=home?(l.packedLunch?'饭盒已装包':'我的双格饭盒'):'书包里的午餐';
     const note=desk&&!l.packedLunch&&!l.packedWater?'没有带午餐和水壶，也可以坐到课桌前看看。':
-      !home&&l.packedLunch&&l.full>=95?'吃饱啦，留到饿了再吃。':
+      (home?hasLunch:l.packedLunch)&&l.full>=95?'吃饱啦，留到饿了再吃。':
       home&&!hasLunch&&!available.length?'在灶台做好饭菜，再从餐桌装进饭盒。':'';
     return `<section class="lunch-tray"><header><b>${caption}</b><small>${l.packedWater?'已带水壶':home?'随身壶':'没带水壶'} · ${water} 杯</small></header>
       <div class="bento">${slots}</div>${note?'<p>'+note+'</p>':''}<div class="bento-tools">${controls.join('')}</div></section>`;

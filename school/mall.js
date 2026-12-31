@@ -57,7 +57,7 @@ window.XiaomanMall=(()=>{
       <div class="ml-walk">
         <nav aria-label="电梯"><strong>电梯</strong>${[3,2,1].map(f=>`<button data-mall-floor="${f}">${f}F<small>${names[f]}</small></button>`).join('')}</nav>
         <div class="ml-place"><button data-mall="look" aria-label="转身看另一侧">⟳ 转身看</button><button data-mall="out" hidden></button></div>
-        <div class="ml-stick" aria-label="移动小满"><i></i></div><div class="ml-prompt"><small></small><button data-mall="enter"></button></div>
+        <div class="ml-stick" aria-label="移动角色"><i></i></div><div class="ml-prompt"><small></small><button data-mall="enter"></button></div>
         <div class="ml-shops"></div>
       </div>
       <div class="ml-list" hidden><section><div class="ml-top"><strong>${cloud}全馆导览</strong><button data-mall="back">继续逛街</button></div>

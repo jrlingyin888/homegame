@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- root.makeShops=function({read,commit,wear,wearBag,bag,picture,goHome}){
+ root.makeShops=function({read,commit,wear,wearBag,bag,picture,goHome,canStart}){
    const goods=root.TownGoods,{shops,items,get,jobs,types}=goods;
    const art=root.shopPicture,estate=()=>goods.read(read());
    const dlg=document.createElement('dialog');
@@ -13,6 +13,9 @@
    let view='',store='',level=1,job=null,day,answer,progress,activeItem='',returnTo='',notice='';
    let displayId;
    function close(){dlg.close();notice='';}
+   function canWork(){
+     return !canStart||canStart('帮忙赚零钱',()=>{close();if(inMall())root.XiaomanMall.close();});
+   }
    function home(floor,item,edit=false){
      close();if(inMall())root.XiaomanMall.close();
      goHome(floor,item,edit);
@@ -67,7 +70,7 @@
      }).join('');
      const pos=layout[activeItem];
      return '<div class="shop-tabs">'+[1,2,3].map(i=>button('floor:'+i,floors[i],i===level?'main':'')).join('')+
-       '</div><p>画册里选一件物品，点平面图摆放，拖动物品调整位置。原家具和小满的动作请在立体视角体验。</p>'+
+       `</div><p>画册里选一件物品，点平面图摆放，拖动物品调整位置。原家具和${TownPlayer.name}的动作请在立体视角体验。</p>`+
        '<div class="room-plan" data-storey="'+level+'">'+plan+'</div><div class="shop-row">'+
        (activeItem?'<b>'+get(activeItem).name+'</b>':'')+(pos?button('rotate','转方向'):'')+
        (floorOf(activeItem)?button('store-away','收回'):'')+'</div><div class="room-box">'+controls+'</div>'+
@@ -129,13 +132,13 @@
    }
    function parent(id){
      const mom=id==='mom',met=estate().family.includes(id);
-     const tales=mom?['小时候，我把落花夹进书里，过了好久，翻开书还闻得到春天。','你知道吗？你的小名是我和爸爸一起选的。小满，刚刚好。','今天有哪件小事想告诉我？无论开不开心，妈妈都想听。']:
+     const tales=mom?['小时候，我把落花夹进书里，过了好久，翻开书还闻得到春天。',`你知道吗？你的小名是我和爸爸一起选的。${TownPlayer.name}，刚刚好。`,'今天有哪件小事想告诉我？无论开不开心，妈妈都想听。']:
        ['今晚我们去找猎户座吧。先找腰带上排成一行的三颗星。','试试把望远镜对准土星，看看它的光环像不像一顶有宽檐的帽子。','上露台看看北斗七星吧，咱们比比谁先找到勺柄。'];
      const jobId=mom?'laundry':'bench';
-     return `<div class="family-letter"><i>${mom?'👩🏻':'👨🏻'}</i><p>${met?tales[(read().day-1)%3]:mom?'回来啦，小满！今天过得怎么样？让妈妈抱抱你。':'我刚收拾好望远镜，想不想听听今晚的观星计划？'}</p></div>
+     return `<div class="family-letter"><i>${mom?'👩🏻':'👨🏻'}</i><p>${met?tales[(read().day-1)%3]:mom?`回来啦，${TownPlayer.name}！今天过得怎么样？让妈妈抱抱你。`:'我刚收拾好望远镜，想不想听听今晚的观星计划？'}</p></div>
        <div class="family-list">${met?'':button('chat:'+id,mom?'抱抱妈妈':'听爸爸讲星星','main')}
        ${button('job:'+jobId,mom?'一起收衣服 · 赚 6 元':'一起整理工具 · 赚 8 元','',estate().done.includes(jobId))}
-       ${mom?button('furnish','回小满家布置'):button('sky','去小满家观星')}</div>`;
+       ${mom?button('furnish',`回${TownPlayer.name}家布置`):button('sky',`去${TownPlayer.name}家观星`)}</div>`;
    }
    function show(page,msg=''){
      const same=page===view&&dlg.open,scroll=same?dlg.querySelector('.shop-body').scrollTop:0;
@@ -166,6 +169,7 @@
      dlg.querySelector('.shop-body').scrollTop=scroll;
    }
    function pick(i){
+     if(progress+1===answer.length&&!canWork())return;
      if(i!==answer[progress]){show('job','再看看清单上亮起来的那一格。');return;}
      if(++progress<answer.length){show('job');return;}
      const r=commit('work',job.id,{day,items:answer});
@@ -201,6 +205,7 @@
        case 'use':use(id);break;
        case 'chat':show(id,commit('family',id).message);break;
        case 'job':
+         if(!canWork())break;
          returnTo=view==='mom'||view==='dad'?view:store?'store':'';
          startJob(id);break;
        case 'pick':pick(+id);break;

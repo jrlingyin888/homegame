@@ -1,7 +1,7 @@
 // Build an offline walkthrough from the exact school bundle. The demo uses
 // its own in-memory slots, even when the browser shares file:// storage.
 const path=require('node:path'),fs=require('node:fs');
-const seasons=process.argv.includes('--seasons');
+const kit=process.argv.includes('--kit'),seasons=kit||process.argv.includes('--seasons');
 const folder=path.resolve(__dirname,'../release');
 require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'bundle.cjs'),'--school']);
 let html=fs.readFileSync(path.join(folder,'小满的生活小镇.html'),'utf8');
@@ -23,10 +23,16 @@ change("  let selectedMeal='tomatoEgg';",`  state.coins=308;
 if(seasons){
   change('<body class="world-first" data-variant="school"','<body class="world-first" data-preview="seasons" data-variant="school"');
   change('小满的生活手记 · 四季篇','全天试玩　·　刷新重置，不影响原存档');
-  change('今天想做点什么？','小满，院子里下雪啦！');
+  change('今天想做点什么？',kit?'小满的书包里有什么？':'小满，院子里下雪啦！');
   change('点左上角的小钟，看看现在几点了。去 9 号地摘番茄，再去鸡窝捡颗蛋，和家人一起做番茄炒鸡蛋吧。',
+    kit?'点右上角的「书包屋」，选「用书包里的东西」。试试医疗包吧！小满有点饿，也有点渴，书包里有饭盒和水壶。':
     '点左上角的小钟，选「生活手记」去院子堆雪人，选「作息天气」体验春雨、夏晴和秋叶。试玩时随时能出门，正式版按家里的钟入睡。');
-  change('小满的生活小镇　·　四季篇','小满的四季生活 · 全天试玩');
+  if(kit)change('  let selectedMeal=\'tomatoEgg\';',`  const packed=Object.keys(window.Packing.labels);
+  collection.write({...collection.store(),packed});
+  window.XiaomanNotes.get(state.life,packed);
+  Object.assign(state.life,{full:15,water:22,packedLunch:true,lunchBox:['tomatoEgg'],packedWater:true,flask:3});
+  let selectedMeal='tomatoEgg';`);
+  change('小满的生活小镇　·　四季篇',kit?'小满的书包屋 · 全天试玩':'小满的四季生活 · 全天试玩');
   change('已自动保存 · 仅在本浏览器','全天试玩 · 刷新重置');
 }else{
 change('小满的生活手记 · 四季篇','搬家试玩　·　刷新重置，不影响原存档');
@@ -38,6 +44,6 @@ change('小满的生活小镇　·　四季篇','小满的搬家试玩');
 }
 const dir=path.join(folder,'本地试玩');
 fs.mkdirSync(dir,{recursive:true});
-const out=path.join(dir,seasons?'小满的四季生活.html':'小满搬新家.html');
+const out=path.join(dir,kit?'小满的书包屋.html':seasons?'小满的四季生活.html':'小满搬新家.html');
 fs.writeFileSync(out,html);
 console.log(out);

@@ -254,9 +254,9 @@ function hud(){
  write('score',n+' / 3');
  let title='',caption='',angle=0;
  if(p)angle=Math.atan2(p.z-s.z,p.x-s.x);
- if(wide){title='小镇全景';caption='橙色标记是小满，再点地图回到车旁';}
- else if(s.gift){title='给'+s.gift.place.name+'送信';caption=s.gift.t<1.03?'小满停稳了，取出信件…':'送到了！';}
- else if(s.near){title=s.near.name+'到了';caption=s.v>.06?'松开方向，或按住刹车停稳':'停稳一下，小满就会投信';}
+ if(wide){title='小镇全景';caption=`橙色标记是${TownPlayer.name}，再点地图回到车旁`;}
+ else if(s.gift){title='给'+s.gift.place.name+'送信';caption=s.gift.t<1.03?`${TownPlayer.name}停稳了，取出信件…`:'送到了！';}
+ else if(s.near){title=s.near.name+'到了';caption=s.v>.06?'松开方向，或按住刹车停稳':`停稳一下，${TownPlayer.name}就会投信`;}
  else if(s.blocked>0){title='前面过不去啦';caption='换个方向，绕开障碍物';}
  else if(!p){title='三封信都送到了！';caption='继续自由骑行，或在暂停里重新出发';}
  else if(p.id==='bridge'){title='沿着石板路，骑过小木桥';caption='河对岸还有信要送';}
@@ -325,7 +325,7 @@ function resume(){
 function openStudio(){hold();studio.show()}
 function route(school){
  toSchool=school;parked=0;
- write('game-title',school?'小满去上学':'小满骑车送信');
+ write('game-title',school?`${TownPlayer.name}去上学`:`${TownPlayer.name}骑车送信`);
 }
 function visit(school,spot){
  hold();host.leave({school,spot});
@@ -355,7 +355,7 @@ $('raise-hand').onclick=()=>{
 
 $('walkSchool').onclick=()=>visit(true);
 $('step-off').onclick=()=>{
- if(s.gift){notify('等小满把信送到再下车吧！',1.4);return}
+ if(s.gift){notify(`等${TownPlayer.name}把信送到再下车吧！`,1.4);return}
  s.v=0;s.cadence=0;s.foot=1;
  visit(false,{x:s.x,z:s.z,theta:s.theta});
 };
@@ -381,7 +381,7 @@ function loop(now){
    Ride.step(s,input,dt,rideable);
    if(before!==s.done){
      const place=Ride.stops.find(v=>(v.bit&s.done)&&!(v.bit&before));
-     chime(true);notify(place.name+'  ·  '+place.message);
+     chime(true);notify(place.name+'  ·  '+TownPlayer.text(place.message));
    }
    const y=floor(s.x,s.z);girl.position.set(s.x,y,s.z);cycle.pose(s,y);
    worn.rotation.z=.015*s.lean+sin(s.crank*2)*.011*s.cadence;

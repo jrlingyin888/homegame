@@ -52,7 +52,7 @@
   }
   function mount({state,started,visit,today,saveConfig,wear}){
     const dialog=document.createElement('dialog');
-    dialog.id='time-room';dialog.setAttribute('aria-label','小满的时钟和四季');
+    dialog.id='time-room';dialog.setAttribute('aria-label','我的时钟和四季');
     const tabs=[['clock','认时钟'],['day','生活手记'],['past','早市回忆'],['settings','作息天气']];
     dialog.innerHTML='<div class="time-bar"><div>'+tabs.map(([key,label])=>'<button data-time-tab="'+key+'">'+label+'</button>').join('')+'</div><button id="leave-time">回小镇</button></div><div id="time-page"></div>';
     document.body.append(dialog);
@@ -110,7 +110,7 @@
       if(key)open(key);
     });
     function showClock(){
-      frame=document.createElement('iframe');frame.title='小满的四季时钟';
+      frame=document.createElement('iframe');frame.title=`${TownPlayer.name}的四季时钟`;
       if($('clock-source'))frame.srcdoc=JSON.parse($('clock-source').textContent);
       else frame.src='school/clock-study.html';
       frame.onload=()=>{

@@ -92,7 +92,7 @@
     const d=s.journal.daily,j=s.journal;
     if(id==='post')return d.post?'<div class="post-route">'+journeys.deliveryRoute(d).map((place,i)=>
       '<span class="'+(d.post===i+1?'current':'')+'">'+(d.post>i+1?'✓ ':i+1+' ')+names[place]+'</span>').join(' › ')+'</div>':'';
-    if(id==='umbrella')return '<div class="scene-art frame-'+Math.min(3,j.umbrella)+'" role="img" aria-label="小满和朵朵的小黄伞故事"></div>';
+    if(id==='umbrella')return '<div class="scene-art frame-'+Math.min(3,j.umbrella)+`" role="img" aria-label="${TownPlayer.name}和朵朵的小黄伞故事"></div>`;
     if(id==='music')return '<div class="rain-song">'+(d.music?j.tune:j.notes.padEnd(3,'·')).split('').map(n=>'<i>'+n+'</i>').join('')+'</div>';
     const row={
       pack:['💧','🎨','📖','🖍️'].map((x,i)=>d.bag&(1<<i)?x:'○'),

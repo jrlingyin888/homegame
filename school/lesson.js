@@ -12,7 +12,7 @@ window.makeLesson=function makeLesson(env){
   dialog.id='lesson';dialog.setAttribute('aria-labelledby','lesson-heading');
   dialog.innerHTML=`<section class="ls-view">
     <header><strong id="lesson-heading"></strong><button data-class-view>看全班</button><button data-lesson-exit>下课</button></header>
-    <div class="ls-target" aria-label="小满的书包">收进书包</div><div class="ls-seat">放在桌上</div>
+    <div class="ls-target" aria-label="我的书包">收进书包</div><div class="ls-seat">放在桌上</div>
     <div class="ls-kit"><small>把用品拖到桌上 · 点一下也可以</small><nav></nav></div>
     </section><section class="ls-reader">
     <div class="ls-pages"><button data-lesson-prev aria-label="上一页">‹</button><b></b><button data-surface hidden>画纸</button><button data-lesson-next aria-label="下一页">›</button></div>
@@ -139,7 +139,7 @@ window.makeLesson=function makeLesson(env){
     for(const stroke of data.strokes)if(stroke[0]===data.page)S.draw(ink,stroke);
     composite();
   }
-  const page=()=>state.info.pages[state.data.page];
+  const page=()=>state.info.pages[state.data.page].map(part=>typeof part==='string'?TownPlayer.text(part):part);
   function heading(){
     const {data,opened}=state;
     $('.ls-pages b').textContent=opened?((data.stars&(1<<data.page))?'★ ':'')+(state.drawing?'画纸':page()[0])+'  ·  '+(data.page+1)+' / 3':'我的课本';
@@ -507,6 +507,10 @@ window.makeLesson=function makeLesson(env){
     figure.position.set(0,0,0);figure.rotation.set(0,0,0);
     player.sample('Idle',0,0);root.visible=true;desk.enter();room?.enter(subject,data.page);showPage();
     canvas.before(slot);view.prepend(canvas);dialog.showModal();env.resize();
+    if(ids.includes(action.item)&&action.items.includes(action.item)){
+      moveItem(info.book,true);
+      if(action.item!==info.book)moveItem(action.item,true);
+    }
     frame(performance.now());return true;
   }
   function close(){

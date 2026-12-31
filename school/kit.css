@@ -1,0 +1,52 @@
+/* The kit can sit above the workshop or a school room. */
+#school-kit{width:min(570px,95vw);max-height:93dvh;border:3px solid #f8e6bb;background:#fff9eb;color:#523828;text-align:center;overscroll-behavior:contain;isolation:isolate;border-radius:26px;padding:0}
+#school-kit header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;background:#26685b;color:#fff8de;z-index:1;padding:8px 12px;font-size:15px}
+#school-kit header b{grid-column:2}
+#school-kit button,.kit-at{touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #e5c699;border-radius:16px;background:#ffefd0;color:#6c3f23;min-height:46px;padding:6px 13px;font-weight:700;font-size:16px;line-height:1.35;box-shadow:0 3px #e5c699}
+#school-kit button:active,.kit-at:active{transform:translateY(2px);box-shadow:none}
+#school-kit button:focus-visible{outline:3px solid #e39225;outline-offset:1px}
+#school-kit header button{justify-self:start;padding:4px 10px;border:0;background:#ffffff24;box-shadow:none;color:white;border-radius:24px;min-height:40px;font-size:15px}
+#school-kit header button:last-child{grid-column:3;justify-self:end;width:40px}
+#school-kit [hidden]{display:none}
+#school-kit section{padding:16px clamp(10px,3vw,24px) 10px}
+#school-kit h2{color:#265e50;margin:0 0 12px;font-size:clamp(21px,4vw,26px);outline:0}
+#school-kit .kit-scene{margin:auto;overflow:hidden;border-radius:20px;background:#ffedcf}
+#school-kit .kit-scene>svg{width:100%;height:auto;display:block;max-height:32dvh;max-height:min(32dvh,235px);margin:auto}
+#school-kit .kit-scene>svg[viewBox="0 0 100 100"]{height:min(26dvh,160px);padding:10px}
+#school-kit p{font-size:17px;line-height:1.6;margin:12px 0 15px;font-weight:600}
+#school-kit .kit-prompt{color:#994322}
+#school-kit .kit-actions{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:10px}
+#school-kit .kit-actions svg,.kit-at svg{width:36px;height:36px;flex-shrink:0}
+#school-kit .kit-actions i{width:24px;height:24px;border-radius:7px;border:1px solid #855c35}
+#school-kit button.kit-main{background:#277562;color:white;border-color:#205847;box-shadow:0 3px #1a5141;padding-inline:19px}
+#school-kit button.kit-speak{margin-top:11px;font-size:15px;color:#467265;background:none;border:none;box-shadow:none;min-height:39px}
+#school-kit .kit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;margin-bottom:9px}
+#school-kit .kit-grid button{flex-direction:column;gap:1px;background:#fffcf5;padding:7px 1px;font-size:16px;box-shadow:0 3px #f4e3c8;border:1px solid #eddbbb}
+#school-kit .kit-grid small{font-size:13px;font-weight:600;color:#2c6b5f}
+#school-kit .kit-grid button svg{width:clamp(42px,9vw,56px);height:auto}
+#school-kit .kit-count{display:flex;justify-content:center;gap:9px;background:#ffdfb8;padding:9px}
+#school-kit .kit-count b{display:grid;place-items:center;width:32px;height:32px;background:white;border-radius:50%}
+#school-kit .kit-count .on{background:#28695c;color:white}
+#school-kit .kit-string{transform-origin:180px 108px}
+#interact .kit-at{display:flex;background:#e6f4e3;color:#235944;border-color:#bfd7b7;box-shadow:0 2px #bfd7b7;width:100%;justify-content:flex-start;margin:6px 0 10px}
+.kit-at b{margin-left:auto;font-size:22px}
+@media(max-width:480px){
+  #school-kit .kit-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  #school-kit .kit-actions button{font-size:15px;padding-inline:9px}
+  #school-kit p{font-size:16px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #school-kit section{padding:8px 12px}
+  #school-kit h2,#school-kit p{margin:6px;font-size:16px}
+  #school-kit header{padding:4px 9px}
+  #school-kit section:has(.kit-scene) .kit-scene{width:47%;float:left;margin-right:9px}
+  #school-kit button.kit-speak{margin-top:5px}
+}
+#school-kit .kit-grid:has(> :only-child){grid-template-columns:minmax(125px,40%);justify-content:center}
+#school-kit .kit-grid:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,36%));justify-content:center}
+#activity-needs [data-read-needs]{background:#fff7e4;color:#694729;border:1px solid #dcc59d;min-height:44px;border-radius:20px;margin:16px 3% 0 0}
+#activity-needs .dialog-in [data-continue]{width:54%}
+@media(min-width:650px){
+  #school-kit .kit-grid:has(:nth-child(17)){grid-template-columns:repeat(5,1fr);gap:8px}
+  #school-kit .kit-grid:has(:nth-child(17)) button svg{height:42px}
+}

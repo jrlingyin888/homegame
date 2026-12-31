@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark}) {
+  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark,canStart}) {
     const rules=window.YardRules, el=id=>document.getElementById(id);
     const labels={snowFriend:'小雪人',snowPath:'门前小路',market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
     const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
@@ -279,7 +279,7 @@
       dismiss();
       const item=sceneOf()?.homeItem?.(id);
       const name=item?.name||window.HomeActions?.names[item?.kind]||labels[id];
-      if(!isAssisted())el('world-guide').textContent=name?'小满正走向'+name+'。点别处可以改道。':'点到哪里，就走到哪里。';
+      if(!isAssisted())el('world-guide').textContent=name?`${TownPlayer.name}正走向`+name+'。点别处可以改道。':'点到哪里，就走到哪里。';
     }
     function nearby(id){
       nearId=isAssisted()||target||el('yard').dataset.target!=='ground'||!labels[id]||Object.hasOwn(direct,id)?null:id;
@@ -302,6 +302,13 @@
 
       return id;
     }
+    // Ask once when the player taps a direct activity, before walking or animating it.
+    // Passing nearby, walking to an ordinary destination and sitting down stay free.
+    const activities={bath:'洗澡',study:'读书',toys:'玩玩具',ball:'踢球',hopscotch:'跳格子',ginger:'陪橘子玩',tux:'陪墨点玩'};
+    function canApproach(id){
+      if(!canStart||isAssisted()||!Object.hasOwn(activities,id))return true;
+      return !rules.life.blocked(stateOf().life,id==='ginger'||id==='tux'?'greet':'activity',id)||canStart(activities[id]);
+    }
     function travel(id,tile,episode,afterArrival){
       id=objectId(id);
       if(!Object.hasOwn(labels,id))return;
@@ -319,7 +326,7 @@
         }
         return;
       }
-      start(id);arrive(id,tile);
+      if(canApproach(id)){start(id);arrive(id,tile);}
     }
     function arrive(id,tile){
       if(id==='snowFriend'||id==='snowPath'){
@@ -345,12 +352,12 @@
       if(!isPicture()&&el('yard').dataset.carrying===id){
         dismiss();
         if(stateOf().held)commit('equip:none');
-        el('world-guide').textContent='小满抱起了'+window.TownGoods.get(id).name+'。可以抱着散步，也可以一起坐下。';
+        el('world-guide').textContent=`${TownPlayer.name}抱起了`+window.TownGoods.get(id).name+'。可以抱着散步，也可以一起坐下。';
         return;
       }
       if(!isPicture()&&el('yard').dataset.motion==='sitting'){
         dismiss();restingOn=id;restLabel();restButton.hidden=false;
-        el('world-guide').textContent='小满坐下了。点地面就能起来。';
+        el('world-guide').textContent=`${TownPlayer.name}坐下了。点地面就能起来。`;
         return;
       }
       if(!Object.hasOwn(labels,id))return;
@@ -378,7 +385,7 @@
         if(id==='chair'||id==='sofa'){restingOn=id;restLabel();restButton.hidden=false;}
         if(isPicture())pictureFeedback(id,tile);
         const event=['ball','hopscotch','bath','study','toys'].includes(id)?commit('activity:'+id):null;
-        el('world-guide').textContent=event?.message||direct[id];
+        el('world-guide').textContent=event?.message||TownPlayer.text(direct[id]);
         return;
       }
       target=id;mode='main';meal=null;bubble.scrollTop=0;
@@ -387,7 +394,7 @@
       if(destination?.id)story=destination.id;
       request=null;
       const state=stateOf();
-      el('world-guide').textContent='小满来到了'+labels[id]+'。还想去哪儿？直接点就好。';
+      el('world-guide').textContent=`${TownPlayer.name}来到了`+labels[id]+'。还想去哪儿？直接点就好。';
       if(id==='market'&&requestedMode?.id===id)mode='sell';
       requestedMode=null;
       draw();
@@ -500,7 +507,7 @@
         if(!plot&&!state.held)cards.push(card('walk:can','💧','去拿水壶'));
       }else if(id==='can'){
         const equipped=state.held==='can';
-        copy=equipped?'小满提着水壶。去看看哪块地需要水。':'水壶装好了水，提着它就能去菜地浇水。';
+        copy=equipped?`${TownPlayer.name}提着水壶。去看看哪块地需要水。`:'水壶装好了水，提着它就能去菜地浇水。';
         cards=[equipped?card('equip:none','👐','放下水壶'):card('equip:can','💧','提起水壶','',false,true)];
         if(equipped){
           const thirsty=beds.filter((_,i)=>needsWater(state,state.plots[i]));
@@ -638,6 +645,7 @@
     function canWork(action){
       if(!isPlot(target)||job||document.querySelector('dialog[open]'))return false;
       const state=stateOf();
+      if(canStart&&rules.life.blocked(state.life,action)&&!canStart(action==='sow'?'播种':'浇水'))return false;
       return plotMode(state,state.plots[Number(target.slice(3))])===action&&closeup.dataset.mode===action;
     }
     function placeSeed(mark){
@@ -779,7 +787,7 @@
       saltChicken:[
         ['jar','舀一勺香料','bowl','放进碗里拌匀','香料舀好了。','prep'],
         ['chicken','请大人放好鸡肉','wrap','合上烘焙纸','鸡肉放在纸中央啦。','table'],
-        ['cooked','托起熟鸡肉','plate','端上餐桌','小满稳稳地托住了菜。','serve']
+        ['cooked','托起熟鸡肉','plate','端上餐桌',`${TownPlayer.name}稳稳地托住了菜。`,'serve']
       ]
     };
     cookingStations.plainRice=[
@@ -851,6 +859,7 @@
       }
       const extra=album.panel(state,target,story,labels);
       html=story?extra:html+extra;
+      if(!story&&window.SchoolKit)html=window.SchoolKit.at(target)+html;
       const desk=target==='school'&&!isPicture()&&!isAssisted()&&!!sceneOf()?.performRoutine;
       if(window.SchoolLunch&&(desk||!story&&['table','school','canteen','locker'].includes(target))){
         const box=window.SchoolLunch.tray(state.life,target==='table',desk);
@@ -951,8 +960,8 @@
         };
         if(rules.life.snacks[item]){
           const drink=item==='milk';
-          add('eat:'+item+':'+target,(drink?'喝':item==='bread'?'吃':'洗净吃')+name,
-            state.life.clean<=60||state.life.full>=95&&(!drink||state.life.water>=98));
+          const reason=state.life.clean<=60?'先洗手':state.life.full>=95&&(!drink||state.life.water>=98)?'吃饱啦':'';
+          add('eat:'+item+':'+target,reason||(drink?'喝':item==='bread'?'吃':'洗净吃')+name,!!reason);
         }
         if(dish&&!state.cooking)add('prepare:'+dish,'做'+rules.recipes[dish].name);
         row.append(tools);
@@ -1021,6 +1030,7 @@
         draw();
       };
       const pickup=code==='equip:can'&&target==='can'&&!isPicture()&&sceneOf()?.isSprite;
+      if(pickup&&canStart&&!canStart('拿浇水壶'))return;
       const timing=pickup?[1250,'弯腰提起水壶']:durations[verb];
       if(!timing){finish();return;}
       const [duration,caption]=timing,token=version;
@@ -1049,6 +1059,6 @@
       const observer=new ResizeObserver(layout);observer.observe(stage);observer.observe(pinLayer.parentElement);
     }
     pinLayer.addEventListener('scroll',layout,{passive:true});
-    return {start,arrive,travel,prepare,nearby,draw,badges,layout,dismiss,labels,symbols,pictureTiles,get current(){return target;}};
+    return {start,arrive,travel,canApproach,prepare,nearby,draw,badges,layout,dismiss,labels,symbols,pictureTiles,get current(){return target;}};
   };
 })();

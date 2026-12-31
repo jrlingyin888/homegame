@@ -4,7 +4,7 @@ window.makeFashionPortal=function({read,bag,bags,store,wear}){
   const closet=window.XiaomanCloset,actor=window.XiaomanCharacter;
   const panel=document.createElement('dialog');
   panel.id='fashion-panel';
-  panel.setAttribute('aria-label','小满的换装屋');
+  panel.setAttribute('aria-label','我的换装屋');
   document.body.append(panel);
   const runtime={XiaomanCharacter:{load:actor.loadBase,player:actor.player,
     fashionKey:actor.fashionKey,fashionKit:actor.fashionKit},XiaomanCloset:{...closet}};
@@ -72,7 +72,7 @@ window.makeFashionPortal=function({read,bag,bags,store,wear}){
   function open(choice,back){
     if(active)return;
     const frame=document.createElement('iframe');
-    frame.id='fashion-frame';frame.title='小满的换装屋';
+    frame.id='fashion-frame';frame.title=`${TownPlayer.name}的换装屋`;
     const session=active={frame,back,original:structuredClone(read())};
     frame.schoolFashion={
       runtime,bag:()=>structuredClone(bag()),bags:rack,

@@ -54,7 +54,7 @@ window.TownWater=(()=>{
     return [button('fillKettle','给烧水壶接水'),button('boil','和大人一起烧开，晾温'),button('fillFlask','装满随身壶')][l.kettle];
   }
   function panel(l,atStove,note,step){
-    const hint=l.cup?'水已经倒好了，端起小花杯吧。':l.flask?'小花杯空着呢，倒一杯随身壶里的水吧。':
+    const hint=l.cup&&l.water===100?'已经喝够啦，这杯水留到口渴时再喝。':l.cup?'水已经倒好了，端起小花杯吧。':l.flask?'小花杯空着呢，倒一杯随身壶里的水吧。':
       atStove?['先接一壶水，再请大人帮忙烧开。','烧开再晾温，需要 15 分钟。','水温刚好，可以装进随身壶了。'][l.kettle]:'随身壶空了，回家点灶台上的小鸭壶吧。';
     const item=(svg,name,state,active)=>`<figure class="${active?'next-vessel':''}">${svg}<figcaption>${name}<small>${state}</small></figcaption></figure>`;
     return `<section class="water-tray" data-step="${step}" aria-label="饮水用具">

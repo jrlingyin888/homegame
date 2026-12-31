@@ -286,11 +286,11 @@ function open({day=1,found=[],onFind,onClose}={}){
   if(current)return;
   const book=new Set(found.filter(id=>ids.includes(id)));
   const dialog=document.createElement('dialog');current=dialog;
-  dialog.id='stargazer';dialog.setAttribute('aria-label','小满的观星台');
+  dialog.id='stargazer';dialog.setAttribute('aria-label',`${TownPlayer.name}的观星台`);
   dialog.innerHTML=`
     <div class="st-top">
       <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14L33 4l6 13-21 8zM13 17l-9 5 3 6 9-4m6 0v16m-10 0 10-16 10 16M29 7l5 11"/></svg>
-      <div>小满的观星台<small>第 ${Number(day)} 天 · 模拟星空</small></div>
+      <div>${TownPlayer.name}的观星台<small>第 ${Number(day)} 天 · 模拟星空</small></div>
       <button id="st-back" type="button">✕　收起望远镜</button>
     </div>
     <div class="st-main">
