@@ -37,7 +37,7 @@
       const title=id==='library'?'绘本阅读':root.Stationery.subjects[id].name+'课';
       return '<button data-course="'+id+'"><span aria-hidden="true">'+icons[id]+'</span><b>'+title+'</b><small>'+labels[room]+'</small></button>';
     }));
-    return '<p>选一门喜欢的课，小满会走到自己的座位。</p><div class="course-grid">'+cards.join('')+'</div>';
+    return '<p>选一门喜欢的课，走到自己的座位吧。</p><div class="course-grid">'+cards.join('')+'</div>';
   }
   const api={get,valid,record,subjects,panel,schedule,facilities,booths};
   if(node)module.exports=api;else root.XiaomanNotes=api;

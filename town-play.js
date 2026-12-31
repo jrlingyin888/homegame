@@ -2,7 +2,7 @@
   'use strict';
   const rules=window.YardRules,life=rules.life;
   const labels={...window.TownAlbum.labels,school:'小兔班',neighborHome:'林奶奶家',chalk:'彩粉笔画',bench:'读书长椅',
-    ...(window.HomeLayout?{frontDoor:'小满家',parentsDoor:'爸妈家'}:{}),mom:'妈妈',dad:'爸爸',stairs:'二楼楼梯',attic:'三楼露台',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
+    ...(window.HomeLayout?{frontDoor:'我家',parentsDoor:'爸妈家'}:{}),mom:'妈妈',dad:'爸爸',stairs:'二楼楼梯',attic:'三楼露台',downstairs:'下楼',piano:'小钢琴',telescope:'望远镜',orchard:'苹果树',laundry:'晾衣架',well:'水井',
     bakery:'麦香面包铺',dairy:'鲜奶铺',grain:'米铺',fruit:'水果摊',fish:'鲜鱼摊',fair:'我的小摊',neighbor:'林奶奶',child:'朵朵',postman:'邮递员',puppy:'小花狗'};
   const symbols={...window.TownAlbum.symbols,school:'🏫',neighborHome:'🏡',chalk:'🎨',bench:'📖',
     frontDoor:'🏡',parentsDoor:'🏠',mom:'👩',dad:'👨',stairs:'🏠',attic:'🪜',downstairs:'👣',piano:'🎹',telescope:'🔭',orchard:'🍎',laundry:'👕',well:'🪣',
@@ -27,14 +27,14 @@
     const go=(...ids)=>cards.push(...ids.map(route));
     switch(id){
       case 'home':
-        title='小满的家';copy='客人来了，请进屋坐一坐！';
+        title=`${TownPlayer.name}的家`;copy='客人来了，请进屋坐一坐！';
         go('table','kitchen','bedroom','bath','stairs','attic');break;
       case 'school':
         title='小兔班的课堂';
         copy=activities.school.every(key=>Object.hasOwn(l.outings,key))?'放学啦！一起去操场画画吧。':'上课啦！选一节喜欢的课，点一点你的答案。';
         go('locker','musicRoom','artRoom','natureRoom','track','chalk','bench');break;
       case 'neighborHome':
-        title='到林奶奶家串门';copy='“小满来啦！快进来，坐到奶奶身边。”';
+        title='到林奶奶家串门';copy=`“${TownPlayer.name}来啦！快进来，坐到奶奶身边。”`;
         go('neighbor','home');break;
       case 'bench':
         title='长椅上的故事书';copy='翻开书，给这个故事选一个结尾吧。';
@@ -97,7 +97,7 @@
           else go('study','piano');
         }break;
       case 'mom':
-        copy='小满，给妈妈讲讲今天的事吧。你想一起整理衣服，还是换换你家的装饰？';go('dad','table');break;
+        copy=`${TownPlayer.name}，给妈妈讲讲今天的事吧。你想一起整理衣服，还是换换你家的装饰？`;go('dad','table');break;
       case 'dad':
         copy='今晚想找哪颗星？把我的工具理好，一起去你家的露台吧。';go('mom','telescope');break;
       case 'telescope':
@@ -108,7 +108,7 @@
         copy=l.music?'再试着弹一遍，或者自己编一首。':'点琴键，跟着小星星弹一段。';
         go('attic','downstairs');break;
       case 'neighbor':
-        copy=l.letter==='sent'?'谢谢你，小满！信里说我的老朋友要来小镇玩。':l.letter==='bag'?'是给我的信吗？咱们对一对信封上的名字。':'我是林奶奶，住在街角。今天有我的信吗？';
+        copy=l.letter==='sent'?`谢谢你，${TownPlayer.name}！信里说我的老朋友要来小镇玩。`:l.letter==='bag'?'是给我的信吗？咱们对一对信封上的名字。':'我是林奶奶，住在街角。今天有我的信吗？';
         if(l.letter==='bag')add('give','把信交给林奶奶','收信人 · 林奶奶',false,true);
         if(l.letter==='post')go('postman');
         go('neighborHome','home','child','fair');break;

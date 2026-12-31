@@ -3,7 +3,7 @@
 (function(root){
   'use strict';
   const originals={
-    bedroom:'小满的床',nightstand:'床头柜',sofa:'奶油沙发',chair:'木椅',table:'餐桌',
+    bedroom:'我的床',nightstand:'床头柜',sofa:'奶油沙发',chair:'木椅',table:'餐桌',
     diningA:'餐椅一',diningB:'餐椅二',diningC:'餐椅三',pantry:'厨房菜篮',kitchen:'灶台',fridge:'冰箱',
     bath:'浴缸',washstand:'洗手台',study:'书桌',stool:'书桌凳',shelf:'小书架',toys:'火车桌',toyChest:'玩具箱',
     livingRug:'客厅地毯',bathRug:'浴室地垫',toyRug:'积木地垫',fern:'大盆栽',succulent:'小盆栽',

@@ -383,7 +383,7 @@ function open({id,friend,score,close,canStart}={}){
     best.set(g.id,Math.max(g.hits,best.get(g.id)||0));
     const max={ring:6,basket:6,darts:10,mole:10,fish:10,memory:6}[g.id];
     $('#fair-award').textContent=g.hits===max?'满分小冠军！':g.hits>=max/2?'漂亮的一局！':'挑战结束';
-    $('#fair-total').textContent=(partner?'小满和'+partner:'小满')+'拿到 '+g.hits+' 分';
+    $('#fair-total').textContent=(partner?`${TownPlayer.name}和`+partner:TownPlayer.name)+'拿到 '+g.hits+' 分';
     again.textContent='再玩一次';award.hidden=false;pause.disabled=true;
     dialog.dataset.phase='result';
     again.focus({preventScroll:true});
@@ -410,7 +410,7 @@ function open({id,friend,score,close,canStart}={}){
   }
   function select(){
     clear();dialog.dataset.phase='menu';delete dialog.dataset.booth;
-    title.textContent='小满的嘉年华';sub.textContent=partner?'和'+partner+'一起挑战六个摊位':'挑一个喜欢的摊位开始吧';
+    title.textContent=`${TownPlayer.name}的嘉年华`;sub.textContent=partner?'和'+partner+'一起挑战六个摊位':'挑一个喜欢的摊位开始吧';
     stage.hidden=true;menu.hidden=false;
     if(!menu.children.length)for(const {id,name} of list){
       const b=document.createElement('button');b.dataset.booth=id;b.type='button';
@@ -440,7 +440,7 @@ function open({id,friend,score,close,canStart}={}){
     }
     clear();game=make(id);menu.hidden=true;stage.hidden=false;
     dialog.dataset.booth=id;dialog.dataset.phase='playing';
-    title.textContent=spec[1];sub.textContent=partner?partner+'说「'+spec[3]+'」':'小满的嘉年华';
+    title.textContent=spec[1];sub.textContent=partner?partner+'说「'+spec[3]+'」':`${TownPlayer.name}的嘉年华`;
     guide.textContent=spec[2];board.setAttribute('aria-label',spec[1]+'。方向键瞄准，空格或回车操作。');
     stats();dialog.scrollTop=0;board.focus({preventScroll:true});draw(game);
     raf=requestAnimationFrame(frame);

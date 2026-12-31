@@ -31,7 +31,7 @@
     }
     if(id==='eatBox'||id==='eat'){
       const x=id==='eatBox'?(desk?box[0]:0)+(slot?.106:-.106):0;
-      return setup('bite',[x,desk?deskTop+.157:1.133,desk?box[2]:.357],mouth,'把这一口送到小满嘴边');
+      return setup('bite',[x,desk?deskTop+.157:1.133,desk?box[2]:.357],mouth,'把这一口送到'+(root.TownPlayer?.name||'小满')+'嘴边');
     }
     const lemon=food==='lemonade',dry=['colaWing','saltChicken','panFish','omelette'].includes(food);
     if(id==='stir'&&lemon)return setup('squeeze',[0,1.348,.38],null,'按住柠檬，挤出果汁');

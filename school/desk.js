@@ -77,14 +77,19 @@ window.makeLunchDesk=function makeLunchDesk(env){
   bake(root);
 
   // A small enamel nameplate belongs to the desk, not the UI.
+  let refreshName;
   if(window.document?.createElement){
     const label=document.createElement('canvas');label.width=384;label.height=144;
     const ctx=label.getContext('2d');
     if(ctx){
       ctx.fillStyle=boot;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='bold 115px "PingFang SC","Microsoft YaHei",sans-serif';
-      ctx.fillText('小满',192,77);
       const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
+      refreshName=()=>{
+        ctx.clearRect(0,0,label.width,label.height);
+        ctx.fillText(window.TownPlayer?.name||'小满',192,77,362);
+        texture.needsUpdate=true;
+      };
       const tag=new T.Mesh(new T.PlaneGeometry(.214,.080),
         new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}));
       tag.position.set(mid,.895,.791);desk.add(tag);
@@ -196,6 +201,7 @@ window.makeLunchDesk=function makeLunchDesk(env){
   }
   function enter(){
     if(active)return;
+    refreshName?.();
     for(const leg of lower)leg.saved=[leg.thigh,leg.shin,leg.foot].map(j=>j.quaternion.clone());
     root.visible=active=true;
     unpack();pose();

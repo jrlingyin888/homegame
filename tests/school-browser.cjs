@@ -82,7 +82,10 @@ const bags='xiaoman.school.bags.v1',town='xiaoman.courtyard.2d.v1';
     assert.match(await frame.locator('.pack-desk [data-provision=water]').textContent(),/空水壶.*灶台/);
     assert.equal(await frame.locator('[data-pack-item]').count(),20);
     const required=await frame.locator('[data-pack-need]').evaluateAll(els=>els.map(el=>el.dataset.packNeed));
-    for(const id of ['chinese','exercise','pencil','eraser','pens','paper','scissors','hat','water'])
+    const weather=(await read(town)).time.kind;
+    assert.equal(required.includes('hat'),weather==='sun');
+    assert.equal(required.includes('umbrella'),['rain','snow'].includes(weather));
+    for(const id of ['chinese','exercise','pencil','eraser','pens','paper','scissors','water'])
       assert.ok(required.includes(id),'Missing first-day supply: '+id);
     const items=[...new Set([...required,'ruler','science','sketch','firstaid','lunch'])];
     assert.ok(items.length>required.length);

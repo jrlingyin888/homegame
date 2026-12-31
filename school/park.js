@@ -23,15 +23,15 @@ window.makeHappyPark=function makeHappyPark(env){
       <button data-pk="passport">游园图</button><button data-pk="fair">嘉年华</button>
       <button data-pk="friend"></button><button data-pk="exit">回小镇</button></header>
     <nav class="pk-zones">${zones.map(([name],i)=>'<button data-zone="'+i+'">'+name+'</button>').join('')}</nav>
-    <div class="pk-walk"><div class="pk-joystick" aria-label="移动小满"><i></i></div>
+    <div class="pk-walk"><div class="pk-joystick" aria-label="移动角色"><i></i></div>
       <div class="pk-info"><strong></strong><small>点地面走 · 摇杆拉远快跑</small></div>
       <button data-pk="board"></button></div>
     <div class="pk-ride" hidden>
       <div class="pk-status"><strong></strong><span></span><small role="status"></small></div>
-      <aside><button data-pk="view">看小满</button><button data-pk="leave">下车</button></aside>
+      <aside><button data-pk="view">看我</button><button data-pk="leave">下车</button></aside>
       <div class="pk-panel"><button data-move="left">◀ 左</button><button data-move="power"></button><button data-move="right">右 ▶</button></div>
     </div>
-    <div class="pk-map" hidden><section><div><strong>小满的游园图</strong><button data-pk="hide">收起</button></div>
+    <div class="pk-map" hidden><section><div><strong>我的游园图</strong><button data-pk="hide">收起</button></div>
       <p>点名字就能和同学一起玩，每项都能收集一枚印章。</p><div class="pk-grid"></div></section></div>`;
   document.body.append(dialog);
   const $=s=>dialog.querySelector(s),button=id=>$('[data-pk="'+id+'"]'),field=$('.pk-field');
@@ -256,7 +256,7 @@ window.makeHappyPark=function makeHappyPark(env){
     ride.hidden=false;walk.hidden=true;
     $('.pk-status strong').textContent=names[friend]+'和我 · '+r.name;
     $('.pk-status span').textContent=r.hint;
-    button('view').textContent='看小满';
+    button('view').textContent=`看${TownPlayer.name}`;
     const [turn,power]=controls[r.control];
     $('[data-move="left"]').textContent='◀ 左'+turn;
     $('[data-move="right"]').textContent='右'+turn+' ▶';
@@ -500,7 +500,7 @@ window.makeHappyPark=function makeHappyPark(env){
       case 'view':
         s.closeup=!s.closeup;s.angle=s.closeup?.04:.23;s.elevation=s.closeup?.128:.32;
         dialog.dataset.view=s.closeup?'close':'wide';
-        btn.textContent=s.closeup?'看全景':'看小满';break;
+        btn.textContent=s.closeup?'看全景':`看${TownPlayer.name}`;break;
       case 'friend':{
         const r=s.ride;if(r)leave();
         friend=(friend+1)%names.length;

@@ -125,7 +125,7 @@
       c.fillStyle='#316454';c.font='bold 76px sans-serif';c.fillText(guide,254,582);
       c.strokeStyle='#b4d7bc';c.lineWidth=4;line(c,[[556,595],[681,595]]);
     }else{
-      c.fillStyle='#89a5a3';c.font='25px sans-serif';c.fillText('小满的手记',26,590);
+      c.fillStyle='#89a5a3';c.font='25px sans-serif';c.fillText((root.TownPlayer?.name||'小满')+'的手记',26,590,285);
       c.strokeStyle='#dfe9df';c.lineWidth=3;line(c,[[170,599],[857,599]]);
     }
   }

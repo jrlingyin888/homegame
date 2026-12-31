@@ -11,8 +11,8 @@
   const roomsX=-6.29;
   window.makeHouseTour=function({T,canvas,renderer,resize,floorY,villa,homes,floors,walls,restore}){
     const dialog=document.createElement('dialog');
-    dialog.id='house-tour';dialog.setAttribute('aria-label','逐层参观小满的家');
-    dialog.innerHTML=`<header><strong>小满的家</strong>
+    dialog.id='house-tour';dialog.setAttribute('aria-label','逐层参观我的家');
+    dialog.innerHTML=`<header><strong>我的家</strong>
       <nav aria-label="选择外观">${Object.entries(styles).map(([id,name],i)=>
         button(id,'<b>'+String.fromCharCode(65+i)+'</b>'+name)).join('')}</nav>
       ${button('close','返回游戏')}</header>
@@ -333,6 +333,7 @@
       options=data;style=data.style;level=data.level;labels=true;
       placeholder=document.createComment('town');canvas.before(placeholder);
       wasHidden=canvas.hidden;canvas.hidden=false;stage.prepend(canvas);
+      dialog.querySelector('header strong').textContent=TownPlayer.name+'的家';
       dialog.showModal();reset();rebuild();paint();resize();frame();
     }
     function close(){

@@ -26,7 +26,7 @@
     braisedRadish:{name:'酱烧萝卜',age:6,needs:{radish:1},steps:['洗净萝卜，请大人切块','和大人一起加酱汁翻炒，焖到软糯','盛起软软的萝卜块']},
     carrotSlices:{name:'清炒胡萝卜',age:6,needs:{carrot:1},steps:['冲洗胡萝卜，请大人切成薄片','和大人一起炒熟胡萝卜片','把橙色的小圆片盛进盘里']},
     braisedEggplant:{name:'家常烧茄子',age:6,needs:{eggplant:1},steps:['洗净茄子，请大人切块','和大人一起把茄子炒软焖熟','把香软的茄子盛上桌']},
-    panFish:{name:'香煎鱼片',age:6,needs:{fish:1},steps:['大人处理鲜鱼、去刺，小满拌好调料','和大人一起把鱼片两面煎熟','请大人再检查鱼刺，一起摆盘']}
+    panFish:{name:'香煎鱼片',age:6,needs:{fish:1},steps:['大人处理鲜鱼、去刺，我拌好调料','和大人一起把鱼片两面煎熟','请大人再检查鱼刺，一起摆盘']}
   };
   const orders=[
     ['早餐店的阿姨','明早烤苹果派，想要两个苹果。',{apple:2},3],
@@ -100,7 +100,7 @@
     if(mealActions.has(type))return '';
     if(type==='rest'&&restPeriod(l)==='night')return '';
     if((type==='buy'||type==='checkout')&&typeof value==='string'&&!value.includes('Seed'))return '';
-    return '小满需要先'+low.map(k=>careNames[k]).join('、')+'，照顾好自己再继续吧。';
+    return (root.TownPlayer?.name||'小满')+'需要先'+low.map(k=>careNames[k]).join('、')+'，照顾好自己再继续吧。';
   }
   const zero=keys=>Object.fromEntries(Object.keys(keys).map(k=>[k,0]));
   const fresh=all=>({
@@ -371,6 +371,10 @@
         return ok(story);
       }
       case 'activity':{
+        if(value==='rope'){
+          if(!l.notebook?.items.includes('rope'))return no('先把跳绳装进书包吧。');
+          pass(s,5,2,3);return note('在操场跳了五下绳');
+        }
         if(value==='bath'){pass(s,15);l.clean=100;return note('洗了澡，手和脸都干干净净');}
         if(value==='ball'||value==='hopscotch'){
           pass(s,value==='ball'?10:5,value==='ball'?4:2,3);
@@ -422,7 +426,7 @@
         l.order=true;s.coins+=pay;pass(s,15);memory(s,'摆摊手记 · 我按清单装好货，和客人一起点清了零钱。');
         return ok(who+'接过篮子，付了 '+pay+' 元。');
       }
-      default:return no('小满还没学会这件事。');
+      default:return no('我还没学会这件事。');
     }
   }
   function collectWaste(s){goods()?.household?.collect(s,record)}

@@ -98,6 +98,12 @@
 <div class="bottom"><span id="result" role="status"></span><button class="primary" id="confirmSave" type="submit">确认收藏</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
+<script>
+if(parent!==window&&parent.TownPlayer){
+  window.TownPlayer=parent.TownPlayer;
+  TownPlayer.page(document);
+}
+</script>
 <script>Object.assign(window,window.frameElement.schoolFashion.runtime)</script>
 <script src="../doodle.js"></script>
 <script src="satchel.js"></script>

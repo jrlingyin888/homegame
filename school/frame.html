@@ -113,7 +113,7 @@
     <section><strong>缝上贴布</strong><button id="a-draw"><svg viewBox="0 0 24 24" stroke="#82502e" stroke-linejoin="round" stroke-width="1.7" fill="#ffc94d"><path d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L2 22Z"/><path d="M4 15L9 20 2 22Z" fill="#fff8cc"/><path d="M13 6l5 5 3-3-5-5z" fill="#f98068"/></svg><span>自己画</span></button><div id="a-art" class="a-grid"></div></section>
     <section><strong>挑个挂件</strong><div id="a-charm" class="a-grid"></div></section>
     <div class="a-buttons"><button id="a-save">＋ 另存新款</button><button id="a-pack">整理书包</button>
-     <button id="a-go">背上去上学 <svg><use href="#arrow"/></svg></button></div>
+     <button id="a-use">用书包里的东西</button><button id="a-go">背上去上学 <svg><use href="#arrow"/></svg></button></div>
    </div>
   </div>
  </div>
@@ -157,6 +157,12 @@
  </div>
 </dialog>
 
+<script>
+if(parent!==window&&parent.TownPlayer){
+  window.TownPlayer=parent.TownPlayer;
+  TownPlayer.page(document);
+}
+</script>
 <script>
 for(const name of ["THREE","Ride","makeCycle","BagModel","schoolExpression","Shelf"])window[name]=parent[name];
 </script>

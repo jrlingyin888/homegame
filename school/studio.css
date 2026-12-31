@@ -80,6 +80,8 @@ body.studio-active{touch-action:auto}
 #atelier .a-buttons button{font-size:1em;padding:.7em .2em;color:#835330;border:1.5px solid #e9cba3;box-shadow:0 3px 0 #ead4b3}
 #atelier #a-pack{background:#ffdf83;border-color:#edb451;box-shadow:0 3px 0 #e8aa4b}
 #atelier #a-go,#a-arrival #a-enter{grid-column:1/-1;background:#25735a;color:white;box-shadow:0 4px 0 #174a39;font-size:1.2em;font-weight:750;letter-spacing:.07em;border:0}
+#atelier #a-go{grid-column:auto;font-size:1em;letter-spacing:0}
+#atelier #a-use{background:#c6ecdf;color:#145746;border-color:#83c8b3;box-shadow:0 3px 0 #83c8b3;font-weight:750}
 #atelier #a-go:hover{background:#318267}
 #bags{position:absolute;right:1.2em;top:1.2em;display:flex;gap:4px;border-radius:30px;padding:4px 13px 4px 5px;box-shadow:var(--shadow);font-size:14px}
 #bags img{width:38px;height:38px}
@@ -142,3 +144,11 @@ body.studio-active{touch-action:auto}
  #atelier #a-palette button{border-width:2px}
 }
 @media(max-width:370px){.a-brand b{font-size:16px}#atelier .a-links button{font-size:11px;padding:0 4px}#atelier .a-links #a-files,#atelier .a-links #a-song{width:29px;height:29px}.a-links{gap:3px}}
+@media(max-width:830px){
+ #atelier .a-buttons{order:-2}
+ #atelier .pk-provisions{order:-1}
+ #atelier .a-links button{white-space:nowrap}
+ #atelier .a-brand{min-width:0}
+ #atelier #a-day{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #atelier .a-brand div{min-width:0}
+}

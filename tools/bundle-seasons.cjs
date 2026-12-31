@@ -26,9 +26,9 @@ const scripts=['vendor/three.min.js','vendor/gltf-loader.js','character.js','sch
 scripts.push(local('garden.js').replace('/* geometry */',()=>geometry),local('clock.js'));
 // The embedded clock uses the parent's meshes and wardrobe. Do not embed
 // another copy of Three.js or of the 3D model in the town.
-const shared=['THREE','XiaomanCharacter','HomeLayout','Catalog','TownTime','Float32Array','Uint16Array','Uint32Array'];
+const shared=['TownPlayer','THREE','XiaomanCharacter','HomeLayout','Catalog','TownTime','Float32Array','Uint16Array','Uint32Array'];
 const frame=local('page.html.in').replace('/* css */',()=>local('theme.css')).replace('<!-- scripts -->',()=>
-  '<script>for(const k of '+JSON.stringify(shared)+')window[k]=parent[k];document.body.classList.add("in-game")</script>\n'+
+  '<script>for(const k of '+JSON.stringify(shared)+')window[k]=parent[k];TownPlayer.page(document);document.body.classList.add("in-game")</script>\n'+
   scripts.slice(-2).map(body=>'<script>\n'+body.replace(/<\/script/ig,'<\\/script')+'\n</script>').join('\n'));
 fs.writeFileSync(path.join(base,'school/clock-study.html'),frame);
 const glb=fs.readFileSync(path.join(base,'assets/xiaoman-wardrobe.glb')).toString('base64');

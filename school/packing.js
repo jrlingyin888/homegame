@@ -11,7 +11,7 @@
     chinese:'语文',math:'数学',ruler:'数学',exercise:'写字',pencil:'写字',eraser:'写字',
     pens:'美术',sketch:'美术',paper:'手工',scissors:'手工',glue:'手工',science:'科学',
     lens:'科学',rope:'体育',book:'阅读',water:'喝水',hat:'防晒',umbrella:'挡雨',
-    firstaid:'防护',lunch:'午餐'
+    firstaid:'求助',lunch:'午餐'
   };
   const timetable=[
     ['chinese','pens','paper','scissors'],['math','rope','lunch'],['chinese','book','lunch'],
@@ -21,11 +21,13 @@
   ];
   function info(day){
     const n=Number.isSafeInteger(day)&&day>0?(day-1)%timetable.length:0;
-    const [first,second,...tools]=timetable[n], rain=[2,4,6,7,9,11].includes(n);
+    const [first,second,...tools]=timetable[n];
+    const sky=window.frameElement?.school?.weather?.();
+    const weather=({sun:'晴',snow:'雪',rain:'雨',cloud:'多云',fog:'雾'})[sky]||([2,4,6,7,9,11].includes(n)?'雨':'晴');
     const required=[first,'exercise','pencil','eraser',second];
     if(first==='math')required.push('ruler');
-    required.push(...tools,rain?'umbrella':'hat','water');
-    return {weather:rain?'雨':'晴',lessons:[courses[first],courses[second]],required,labels:required.map(id=>labels[id])};
+    required.push(...tools,...(weather==='晴'?['hat']:['雨','雪'].includes(weather)?['umbrella']:[]),'water');
+    return {weather,lessons:[courses[first],courses[second]],required,labels:required.map(id=>labels[id])};
   }
   const svg=(html,box='0 0 100 100',cls='')=>`<svg class="${cls}" viewBox="${box}" aria-hidden="true" stroke="#613f32" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="#fff7df">${html}</svg>`;
   const dot=(x,y,r,fill='#51352b')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="none"/>`;
@@ -287,11 +289,10 @@
     day=Number.isSafeInteger(day)&&day>0?day:1;
     const {required,weather,lessons}=info(day);
     const supplies=Object.keys(labels);
-    // Earlier versions only saved successful checklists. Ignore obsolete extras on incomplete imports.
+    // A child may pack just one thing for free play, without completing a school day.
     const resuming=Array.isArray(draft);
     const saved=resuming?draft:Array.isArray(packed)?packed:[];
-    const available=resuming||required.every(id=>saved.includes(id))?supplies:required;
-    const kept=saved.filter(id=>available.includes(id));
+    const kept=saved.filter(id=>supplies.includes(id));
     const selected=new Set(resuming?kept:carried(kept,provisions));
     const dialog=current=document.createElement('dialog');
     dialog.className='pack-desk';
@@ -304,7 +305,7 @@
     dialog.innerHTML=`
       <section class="pk-bar">
         <strong>收拾书包</strong>
-        <span>第 ${day} 天 ${picture(weather==='晴'?'sunny':'rain')} ${weather}天 <b>${lessons.join('、')}课</b></span>
+        <span>第 ${day} 天 ${weather==='晴'?picture('sunny'):weather==='雨'?picture('rain'):''} ${weather==='多云'?weather:weather+'天'} <b>${lessons.join('、')}课</b></span>
         <button type="button" class="pk-exit" aria-label="返回">${svg('<path d="M84 51H15L46 20M15 51L46 82" stroke="currentColor" stroke-width="10" fill="none"/>')}返回</button>
       </section>
       <section class="pk-table">
@@ -323,9 +324,10 @@
       </section>
       <section class="pk-controls">
         <span role="status" aria-live="polite"></span>
+        <div class="pk-save"><button class="pk-light" type="button">先带这些</button>
         <button class="pk-zip" type="button" aria-disabled="true" aria-label="拉上拉链">
           <i>${svg('<rect x="29" y="9" width="42" height="28" rx="9" fill="#ffda85" stroke-width="6"/><path fill="#ffba4e" stroke-width="6" d="M35 25H65L76 77Q75 90 63 90H37Q24 90 24 77Z"/><rect x="40" y="57" width="20" height="20" rx="6" fill="#fff9de" stroke-width="6"/>')}</i><b>拉上拉链</b><em>››</em>
-        </button>
+        </button></div>
       </section>`;
     const find=s=>dialog.querySelector(s);
     const kit=provisionsRow(provisions,[...selected],true);
@@ -333,7 +335,7 @@
     const detail=contents(provisions);
     find('[data-pack-item=lunch] b').textContent=provisions.meals.length?'饭盒·'+provisions.meals.length+'份':'空饭盒';
     find('[data-pack-item=water] b').textContent=provisions.cups?'水壶·'+provisions.cups+'杯':'空水壶';
-    find('.pk-name').textContent=bag.name||'小满的书包';
+    find('.pk-name').textContent=bag.name||'我的书包';
     const status=find('[role="status"]'),zip=find('.pk-zip'),target=find('.pk-bag'),inside=find('.pk-inside');
     const itemButtons=[...dialog.querySelectorAll('[data-pack-item]')];
     let sealing=false,finished=false,active=null;
@@ -342,6 +344,9 @@
       const packedNow=selected.has(changed);
       const needed=required.filter(id=>!selected.has(id));
       const count=required.length-needed.length,extra=selected.size-count;
+      const light=find('.pk-light');
+      light.hidden=!needed.length||!selected.size&&!packed.length&&!provisions.packedLunch&&!provisions.packedWater;
+      light.textContent=selected.size?'先带这些':'清空书包';
       zip.setAttribute('aria-disabled',String(!!needed.length));
       zip.querySelector('b').textContent=needed.length?`还差 ${needed.length} 件`:'拉上拉链';
       status.textContent=!needed.length?'带齐啦！点一下或向右拉就好':
@@ -407,10 +412,10 @@
       if(done)onDone?.([...selected]);
       else onClose?.([...selected]);
     }
-    function seal(){
+    function seal(light=false){
       if(sealing||active)return;
       const missing=required.find(id=>!selected.has(id));
-      if(missing){
+      if(missing&&!light){
         hint(missing);
         play(zip,[{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'0'}]);
         return;
@@ -511,6 +516,7 @@
       if(!el)return;
       if(el.dataset.packNeed)hint(el.dataset.packNeed);
       else if(el===zip)seal();
+      else if(el.classList.contains('pk-light'))seal(true);
       else if(el.classList.contains('pk-exit'))finish(false);
       else toggle(el.dataset.packItem||el.dataset.packRemove||el.dataset.provision);
     };
@@ -522,5 +528,5 @@
     dialog.showModal();
     dialog.focus({preventScroll:true});
   }
-  window.Packing=Object.freeze({open,info,labels,bagArt,carried,provisionsRow,patch:id=>svg(patchArt(id))});
+  window.Packing=Object.freeze({open,info,labels,picture,bagArt,carried,provisionsRow,patch:id=>svg(patchArt(id))});
 })();

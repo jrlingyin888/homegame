@@ -80,7 +80,7 @@ window.makeTownTrip=function(env){
      const path=env.findPath([x,z],end);
      if(!path||!env.begin(null,end,path))continue;
      coming=b;setHUD();env.focusBike();canvas.focus({preventScroll:true});
-     hint('小满去取车啦。点别处可以改道。');
+     hint(`${TownPlayer.name}去取车啦。点别处可以改道。`);
      return;
    }
    hint('这里有点挤，先到开阔的地方再试试。');

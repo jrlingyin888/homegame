@@ -1,0 +1,22 @@
+.player-editor{margin:16px 0;display:grid;gap:7px;text-align:left;font:600 1rem/1.4 var(--sans);color:#235b4c}
+.player-editor[hidden]{display:none}
+.player-field{display:flex;align-items:center;gap:8px;background:#fffefa;border:2px solid #b5c9ac;border-radius:17px;padding:5px 8px 5px 16px}
+.player-field:focus-within{border-color:#308369;box-shadow:0 0 0 4px #29806414}
+.player-field:has([aria-invalid=true]){border-color:#bd532f}
+.player-field input{font:700 1.45rem/1.6 var(--sans);flex:1;width:0;min-width:0;letter-spacing:.08em;outline:none;background:none;border:none;border-radius:0;padding:0;color:#244e42}
+.player-field input::selection{color:#194a38;background:#c8e7cc}
+.player-field button{background:#f2f2e8;color:#4c6856;width:40px;min-height:40px;box-shadow:none;border:none;border-radius:50%;padding:0}
+.player-editor small{font-size:.87rem;color:#586650;font-weight:500}
+.player-editor:has([aria-invalid=true]) small{color:#983b1d}
+#welcome .choosing-name h2{font-size:clamp(1.45rem,4.8vw,2rem);line-height:1.28}
+#welcome .choosing-name p{margin:8px 0;font-size:.97rem;line-height:1.6}
+#welcome .choosing-name button.primary{width:100%;font-size:1.1rem}
+#book .player-card{display:flex;align-items:center;gap:12px;border:1px solid #c6d9bc;background:#edf4df;border-radius:18px;padding:12px 14px;margin:12px 0;color:#284f40}
+.player-card strong{font-size:1.13rem;overflow-wrap:anywhere;flex:1}
+#book .player-card button{white-space:nowrap;min-height:42px}
+.trail #today-label{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:670px){
+  #welcome:has(.choosing-name) .welcome-art{height:17dvh;min-height:0}
+  #welcome .choosing-name{padding:16px 22px}
+  #welcome .choosing-name .player-editor{margin:10px 0}
+}

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  window.makeYard = function makeYard(canvas, onArrive, {onStart, onFrame, onNear, school, rideOnly=false} = {}) {
+  window.makeYard = function makeYard(canvas, onArrive, {onStart, onFrame, onNear, canApproach, school, rideOnly=false} = {}) {
     const T = window.THREE;
     const variant=window.document?.body?.dataset.variant;
     const variantC = variant==='c'||variant==='school';
@@ -2006,7 +2006,7 @@
     bake(world);
     const furnishing=villa?window.XiaomanDecor?.mount({T,spots:villa.sockets,originals,floorY,parents:[annex,home,musicRoom,loft]}):null;
     let tour=null,routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
-    let homePose=null,dollMesh=null;
+    let homePose=null,dollMesh=null,gear=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
     let characterName='', characterWeight=0, walkPhase=0, dismount=null, mountHeading=0;
@@ -2043,6 +2043,7 @@
           return grip;
         };
         rightGrip=anchor(handR);leftGrip=anchor(handL);
+        if(schoolTown&&window.makeWeatherGear)gear=window.makeWeatherGear({T,model,figure,grip:rightGrip,canvas,piece,twig,oval,bake});
         carryBasket.position.set(0,-.26,.015);leftGrip.add(carryBasket);
         for(const item of [...Object.values(equipment),...Object.values(props)]){
           item.position.set(0,0,0);rightGrip.add(item);
@@ -2055,6 +2056,7 @@
           const env={T,canvas,scene,renderer,figure,model,player,expression,steps,trip,bag:()=>backpack,
             piece,oval,cyl,box,twig,lathe,bake,counter,table,tableSeats,backWall,heading:()=>angle,shelf:vessels,resize,
             prepare(){
+              gear?.hide();
               homePose?.release(true);
               stopGesture();steps.reset();trip.clear();
               for(const prop of Object.values(equipment))prop.visible=false;
@@ -2647,6 +2649,7 @@
     function approach(id,tile) {
       id=canonical(id);
       if (!id || disposed) return false;
+      if(canApproach&&!canApproach(id))return true;
       trip?.cancel();
       if (spots[id].to && intent?.id===id) return true;
       if (intent?.steps&&spots[id].to) return false;
@@ -3161,6 +3164,8 @@
       if(!rigPlayer)return;
       homePose?.release();
       const toy=!held&&!gesture&&!activity&&(!mount||isSeat(mount))?dollMesh:null;
+      const outdoors=gear?.selected&&!trip.riding&&!mount&&!activity&&!gesture&&!climate.sheltered(girl.position.x,girl.position.z);
+      const withUmbrella=outdoors&&gear.selected==='umbrella'&&!held&&!toy&&!cleanup?.carried.visible;
       let name='Idle',phase=0,blend=1;
       if(gesture){
         name=actionClips[gesture];phase=gestureTime/gestureDuration;
@@ -3187,18 +3192,18 @@
           figure.rotation.y=approachAngle(rotationBeforeMount,reclineHeading,Math.min(1,weight*1.75));
         }
       }else if(moved>0.00001||characterWeight>.025){
-        name=held?'CarryWalk':'Walk';
+        name=held||withUmbrella?'CarryWalk':'Walk';
         walkPhase=(walkPhase+moved/(figure.scale.x*(held?.90:1.0)))%1;
         phase=reduced()?0:walkPhase;
         blend=characterWeight;
-      }else if(held){
+      }else if(held||withUmbrella){
         name='CarryIdle';phase=reduced()?0:(time*.32)%1;
       }
       if((name==='Walk'||name==='CarryWalk')&&!reduced())figure.position.y=0;
       carryBasket.visible=(!schoolTown||!!held)&&!(mount||['serve','table','wash','prep'].includes(gesture));
       rigPlayer.sample(name,phase,reduced()?0:(time*.35)%1,blend);
       const striding=steps&&!reduced()&&!activity&&(name==='Walk'||name==='CarryWalk');
-      const action=striding&&!held&&!toy?trip.action:'auto';
+      const action=striding&&!held&&!toy&&!withUmbrella?trip.action:'auto';
       let joy=striding ? .45+.14*Math.sin(3*time) : .14;
       if(action==='wave'||action==='skip')joy=.89;
       if(action==='plane')joy=.72;
@@ -3218,13 +3223,14 @@
         }
       }
       if(striding){
-        steps.sample({moved,dt,time,run:trip.running,held:held||!!toy,weight:blend,scale:figure.scale.x,style:trip.style,action});
+        steps.sample({moved,dt,time,run:trip.running,held:held||!!toy||withUmbrella,weight:blend,scale:figure.scale.x,style:trip.style,action});
         if(trip.running)name='Run';
         else if(action==='skip')name='Skip';
         else if(action==='wave')name='WaveWalk';
         else if(action==='plane')name='Plane';
       }else steps?.reset();
       homePose?.hug(toy,time,reduced());
+      gear?.update(outdoors,withUmbrella);
       if(steps)window.XiaomanCharacter.tick(character,time,dt,
         isSeat(mount)?'seat':!striding?'idle':trip.running?'run':action==='auto'?'walk':action);
       // Keep the knot in the moving hand and the weight hanging down.
@@ -3462,6 +3468,7 @@
     let weatherDay=null, pace=1, lastDesign;
     function update(state) {
       if (disposed) return;
+      if(gear?.selected&&!state.life?.notebook?.items.includes(gear.selected))gear.select(null);
       if(trip&&state.life?.outfit){
         const outfit=state.life.outfit;
         if(character&&(lastDesign!==outfit.design||canvas.dataset.outfit!==outfit.look)){
@@ -4181,6 +4188,7 @@
         observer?.disconnect();
       }
       if(rigPlayer){
+        gear?.dispose();
         for(const item of [carryBasket,...Object.values(equipment),...Object.values(props)])figure.attach(item);
         character.removeFromParent();rigPlayer.dispose();
       }
@@ -4216,6 +4224,7 @@
       }:null,
       floorOf:id=>spots[id]?.floor||1,
       useThing,homeItem:id=>spots[id]?.thing, isFurnishing:id=>!!spots[id]?.furniture,
+      setGear:id=>{gear?.select(id);shadowDirty=true;},get gear(){return gear?.selected;},
       stopTrip,wearBag,parkBike,setFloor, get floor(){return currentFloor;}, get floorHeight(){return floorAt(girl.position.x,girl.position.z,currentFloor);}};
   };
 }());

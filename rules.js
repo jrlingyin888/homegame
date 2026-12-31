@@ -111,11 +111,11 @@
     if(input.time){
       input=live(input,now);
       if(type==='rest')return no('小镇和家里的钟一起走，时间到了自然会天亮。');
-      if(input.time.asleep)return no('小满睡着了。明早再来吧。');
+      if(input.time.asleep)return no((root.TownPlayer?.name||'小满')+'睡着了。明早再来吧。');
       if(type==='prep'&&input.time.kitchen>input.time.now)return no('大人在看火，还要 '+rt.duration(input.time.kitchen-input.time.now)+'。');
     }
     const reason=input.time&&type==='pause'?'':life.blocked(input.life,type,value);
-    if(reason)return no(reason);
+    if(reason)return {...no(reason),needsCare:true};
     const state=clone(input);
     let message='';
     const plot=Number.isInteger(slot)?state.plots[slot]:null;
@@ -162,7 +162,7 @@
       }
       case 'equip':
         if (value==='none') {
-          state.held=null; message='小满腾出了双手。';
+          state.held=null; message='双手空出来啦。';
         } else {
           if (!canHold(state.bag,value)) return no('可以拿起水壶，或篮子里的一包种子。');
           state.held=value; message='拿起了'+(value==='can'?'水壶':names[value])+'。';
@@ -223,7 +223,7 @@
         message=rains(state)?'下雨了，菜地今天不用浇水。':'天亮了，推开窗看看院子吧。'; break;
       case 'table':
         if (state.table) return no('餐桌已经有人照看啦。');
-        state.table=true; message='三副碗筷摆好了。今天由小满邀请家人吃饭。'; break;
+        state.table=true; message='三副碗筷摆好了。今天由我邀请家人吃饭。'; break;
       case 'cook': {
         const recipe=typeof value==='string'&&has(recipes,value)?recipes[value]:null;
         if (!recipe||state.age<recipe.age||state.cooking) return no('先完成手头这道菜吧。');

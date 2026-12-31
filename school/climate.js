@@ -127,3 +127,56 @@
     return {draw,update,sheltered,dispose(){map.dispose();printMesh.dispose()}};
   };
 })(window);
+
+// A temporary outdoor layer. It must not overwrite the child's outfit or wardrobe.
+window.makeWeatherGear=function({T,model,figure,grip,canvas,piece,twig,oval,bake}){
+  const actor=window.XiaomanCharacter,hand=new T.Vector3();
+  let selected=null,hat=null,umbrella=null,shown=null;
+  function makeUmbrella(){
+    const group=piece(figure,0,0,0);
+    const rib='#b65841';
+    twig(group,[0,-.09,0],[0,1.55,0],.016,.012,'#664b43');
+    twig(group,[0,-.09,0],[0,.06,0],.031,.031,'#ee9260');
+    oval(group,0,1.54,0,.035,.05,.035,rib);
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5;
+      const point=u=>[Math.cos(a)*.82*Math.sin(u),1.17+.36*Math.cos(u),Math.sin(a)*.82*Math.sin(u)];
+      for(let i=0;i<5;i++)twig(group,point(i*Math.PI/10),point((i+1)*Math.PI/10),.009,.009,rib);
+      oval(group,...point(Math.PI/2),.024,.025,.024,rib);
+    }
+    bake(group);
+    // A translucent canopy keeps the face visible from the overhead camera.
+    const canopy=new T.Mesh(new T.SphereGeometry(1,30,10,0,Math.PI*2,0,Math.PI/2),
+      new T.MeshStandardMaterial({color:'#ffb975',transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide}));
+    canopy.scale.set(.82,.36,.82);canopy.position.y=1.17;group.add(canopy);
+    return group;
+  }
+  function display(id){
+    if(shown===id)return;
+    if(shown==='hat'){
+      hat.root.visible=false;
+      actor.helmet(model,false);
+    }
+    if(umbrella)umbrella.visible=false;
+    if(id==='hat'){
+      hat??=actor.fashionKit(model,'hat',window.Catalog.make('hat','straw'),{}).kit;
+      // Use the hair tucked under the bike helmet while wearing the straw hat.
+      actor.helmet(model,true);hat.root.visible=true;
+    }
+    if(id==='umbrella'){umbrella??=makeUmbrella();umbrella.visible=true;}
+    shown=id;canvas.dataset.outdoor=id||'';
+  }
+  return {
+    get selected(){return selected;},
+    select(id){selected=id;display(null);},
+    hide(){display(null);},
+    update(outdoors,freeHands){
+      display(outdoors&&(freeHands||selected==='hat')?selected:null);
+      if(shown!=='umbrella')return;
+      grip.getWorldPosition(hand);figure.worldToLocal(hand);
+      umbrella.position.copy(hand);
+      umbrella.rotation.z=hand.x*.17;
+    },
+    dispose(){hat?.dispose();umbrella?.children.forEach(child=>{if(child.material?.transparent)child.material.dispose();});}
+  };
+};

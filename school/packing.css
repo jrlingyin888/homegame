@@ -239,3 +239,9 @@ dialog.pack-desk {
 @media(prefers-reduced-motion:reduce){
   .pack-desk *{transition:none!important}
 }
+
+.pack-desk .pk-save{display:flex;gap:.7em;align-items:center;max-width:100%}
+.pack-desk .pk-light{background:var(--pine);color:white;white-space:nowrap;border-radius:2em;height:3em;padding-inline:1em;box-shadow:0 3px 0 #164331}
+.pack-desk .pk-light[hidden]{display:none}
+.pack-desk .pk-light:not([hidden])+.pk-zip{width:clamp(12em,25vw,17em)}
+@media(max-width:370px){.pack-desk .pk-save{font-size:.91em}}

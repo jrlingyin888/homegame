@@ -1,8 +1,8 @@
 // The town owns the save slots, music and avatar. Only mount the workshop while in use.
-window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track,music,setMusic,canPlay,provisions,packProvisions}){
+window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track,music,setMusic,canPlay,openKit,weather,provisions,packProvisions}){
   const panel=document.createElement('dialog');
   panel.id='school-panel';
-  panel.setAttribute('aria-label','小满的上学日');
+  panel.setAttribute('aria-label','我的上学日');
   document.body.append(panel);
   let frame,routeState=null,context;
   function ring(delivered=false){
@@ -43,14 +43,15 @@ window.makeSchoolPortal=function({collection,getScene,onBagChange,goSchool,track
     else if(spot)getScene()?.parkBike(spot);
   }
   function open(mode){
-    if(frame||!canPlay())return;
+    if(frame||!canPlay(mode))return;
     collection.sync();
     const source=document.getElementById('workshop-source');
     frame=document.createElement('iframe');
     frame.id='school-frame';
-    frame.title='小满的上学日';
+    frame.title=`${TownPlayer.name}的上学日`;
     const ridingOnCampus=()=>frame?.contentWindow?.ridingOnCampus?.()===true;
     frame.school={mode,routeState,collection,music:music(),setMusic,ring,leave,flat:document.body.classList.contains('picture-school'),
+      canDepart:to=>canPlay(to,leave),openKit,weather,
       provisions:()=>provisions(ridingOnCampus()),
       packProvisions:(lunch,water,items)=>packProvisions(lunch,water,ridingOnCampus(),items)};
     if(source)frame.srcdoc=JSON.parse(source.textContent);
