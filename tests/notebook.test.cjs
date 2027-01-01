@@ -19,3 +19,34 @@ test('Reject tampered pages, books and park stamps in imported saves',()=>{
    s.life.notebook={...n,...x};assert.equal(game.importSave(game.exportSave(s)),null);
  }
 });
+
+test('playground cooldown is optional, survives export and is measured in town days',()=>{
+ const town=game.firstMorning(),life=town.life,now=town.day;
+ assert.equal(notes.aidDue(life,now),true);
+ const book=notes.get(life,['firstaid']);
+ assert.ok(notes.valid(book));assert.ok(notes.aidDue(life,now));
+ notes.metFriend(book,now);
+ const restored=game.importSave(game.exportSave(town)).life;
+ const next=restored.notebook.nextRecess;
+ assert.ok(next>=now+5&&next<=now+8);
+ assert.equal(notes.aidDue(restored,now),false);
+ assert.equal(notes.aidDue(restored,next-1),false);
+ assert.equal(notes.aidDue(restored,next),true);
+ assert.deepEqual(restored.notebook.items,['firstaid']);
+ for(const value of [null,0,-1,1.4,Infinity,'4',{}]){
+   assert.equal(notes.valid({...book,nextRecess:value}),false);
+ }
+ assert.equal(notes.valid({...book,unknown:true}),false);
+});
+test('days with a medical kit list the practical first-aid class in the schoolbag timetable',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),window={};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../school/packing.js'),'utf8'),{window});
+ let count=0;
+ for(let i=1;i<=12;i++){
+   const {lessons,required}=window.Packing.info(i);
+   const aid=required.includes('firstaid');
+   assert.equal(lessons.includes('急救'),aid);
+   if(aid)count++;
+ }
+ assert.ok(count>0&&count<12);
+});

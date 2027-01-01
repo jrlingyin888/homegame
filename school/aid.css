@@ -1,0 +1,54 @@
+body:has(#aid[open]){overflow:hidden}
+#aid{max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0;inset:0;border:none;border-radius:0;overflow:hidden;background:#fff8e7;color:#24483f;font:700 17px/1.5 "PingFang SC","Microsoft Yahei",sans-serif;user-select:none;-webkit-user-select:none}
+#aid[open]{display:grid;grid-template-rows:minmax(0,1fr) 137px}
+#aid [hidden]{display:none!important}
+#aid .aid-view{position:relative;overflow:hidden;touch-action:none;background:#c1ecdd}
+#aid #yard{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#aid header,#aid footer,#aid nav,#aid button,.aid-speech{display:flex;align-items:center;justify-content:center;gap:10px}
+#aid button{color:#24483f;background:white;box-shadow:0 3px 0 #bc956b52;cursor:pointer;border:1px solid #deccac;border-radius:17px;padding:8px 16px;min-height:45px;font:inherit;line-height:1.24;touch-action:manipulation}
+#aid button:active{box-shadow:none;scale:.97}
+#aid button:focus-visible{outline:4px solid #ffae32;outline-offset:2px}
+#aid header{position:absolute;inset:0 0 auto;padding:max(14px,env(safe-area-inset-top)) 3.2vw 6px;justify-content:flex-end;font-size:16px;pointer-events:none}
+#aid header b{background:#225c53ef;color:#fff5d7;border-radius:23px;padding:9px 19px;margin-right:auto}
+#aid header button{background:#fff9ea;pointer-events:auto;border:0}
+#aid .aid-target,.aid-heart,.aid-ghost{position:absolute;transform:translate(-50%,-50%)}
+#aid .aid-target{width:clamp(74px,13vw,152px);height:clamp(88px,18vh,175px);border-radius:50%;border:0;background:transparent;box-shadow:none;color:transparent}
+#aid .aid-target:before{position:absolute;content:"↓";display:grid;place-items:center;top:17%;left:50%;width:42px;height:42px;transform:translate(-50%,-68%);color:#87450e;font:900 29px/1 sans-serif;border-radius:50%;border:3px solid #fffbed;background:#ffd04d;box-shadow:0 4px 12px #7e400c42;animation:aid-nod 1.6s ease-in-out infinite}
+#aid .aid-target:not(.drop):after{content:"";position:absolute;inset:0 0 -36%;border-radius:50%}
+#aid .aid-target.drop{width:clamp(78px,10vw,124px);height:clamp(78px,10vw,124px);opacity:1;cursor:default;outline:4px dashed #fff9dd;background:#ffce4622;box-shadow:0 0 18px #ffe291,inset 0 0 10px #ffe291}
+#aid .drop:before{display:none}
+#aid .drop.over{background:#78ffbf50;outline-style:solid}
+.aid-ghost{pointer-events:none;width:78px;filter:drop-shadow(1px 4px 7px #7148357a)}
+.aid-heart{font:700 54px/1 sans-serif;color:#f55354;text-shadow:0 3px #fff0dc;animation:aid-nod 1.6s infinite}
+@keyframes aid-nod{50%{translate:0 -7px}}
+#aid footer{padding:17px 14px max(22px,env(safe-area-inset-bottom));min-height:115px;gap:24px;border-top:4px solid #efd9ae;box-shadow:0 -4px 18px #53331111;z-index:1}
+.aid-speech{max-width:480px;gap:12px}
+#aid p{font-size:clamp(16px,1.6vw,21px);line-height:1.55;margin:0;text-align:left}
+#aid [data-aid=listen]{flex:none;font-size:23px;color:#227269;border-radius:50%;padding:0;width:45px;min-height:45px;background:#d5efe3;border:0}
+#aid nav{flex:none}
+#aid nav:empty{display:none}
+#aid nav button{min-height:54px;background:#ffecbf;min-width:110px}
+#aid nav button:only-child:not([data-carry]),#aid[data-step=end] nav button:last-child{color:white;background:#277969;border:0;box-shadow:0 3px 0 #184e41}
+#aid nav svg{width:47px;height:47px;pointer-events:none;flex:none}
+#aid nav [data-carry]{background:white;flex-direction:column;gap:1px;font-size:15px;min-width:90px;touch-action:none;cursor:grab}
+@media(max-width:900px) and (min-height:491px){
+  #aid[open]{grid-template-rows:minmax(0,1fr) calc(171px + env(safe-area-inset-bottom))}
+  #aid footer{flex-direction:column;gap:9px;padding-top:11px;min-height:159px}
+  #aid header{font-size:14px;gap:6px}
+  #aid header b,#aid header button{padding:8px 10px}
+  #aid nav button{font-size:15px;min-width:83px;padding:6px 10px}
+  #aid nav [data-carry]{min-width:79px}
+  #aid nav svg{width:39px;height:39px}
+}
+@media(max-height:490px){
+  #aid[open]{grid-template-rows:minmax(0,1fr) 87px}
+  #aid header{font-size:13px;gap:5px;padding:4px 9px}
+  #aid header b,#aid header button{min-height:36px;padding:5px 10px}
+  #aid footer{padding:5px 9px 8px;gap:9px;min-height:78px}
+  #aid p,#aid nav button{font-size:14px}
+  #aid nav,#aid .aid-speech{gap:5px}
+  #aid nav button,#aid nav [data-carry]{min-width:58px;padding:5px 8px;min-height:42px}
+  #aid nav svg{width:32px;height:32px}
+  #aid .aid-target:before{top:4px;width:31px;height:31px;font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){#aid *:before,#aid .aid-heart{animation:none!important}}

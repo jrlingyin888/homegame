@@ -80,6 +80,7 @@
     oval(head,0,0,0,.205,.207,.19,skin);
     oval(head,0,.036,-.04,.219,.217,.198,hair);
     oval(head,0,.147,.014,.209,.112,.178,hair);
+    const smile=group(T,head,0,-.091,.165);
     for(const s of sides){
       dot(head,.2*s,-.035,0,.04,.049,.041,skin);
       oval(head,.173*s,.073,.085,.041,.118,.059,hair,s*.236);
@@ -87,7 +88,7 @@
       oval(eyes,s*.077,0,.173,.021,.03,.012,ink);
       dot(eyes,s*.077-.005,.01,.184,.007,.008,.004,paper);
       dot(head,s*.078,.031,.17,.029,.006,.006,hair,-s*.11);
-      dot(head,.013*s,-.091,.165,.016,.005,.005,ink,s*.41);
+      dot(smile,.013*s,0,0,.016,.005,.005,ink,s*.41);
       if(index===1||teacher)ring(head,s*.078,-.022,.195,.058,.055,.053,'#693d30');
       if(index===0||index===5){
         const y=index===0?.116:-.055;
@@ -155,7 +156,7 @@
       }
       pencil.rotation.x=2.04;
     }
-    step(0);return {root,step,dispose:()=>release(root)};
+    step(0);return {root,step,joints:{hips,body,head,limbs,smile},dispose:()=>release(root)};
   }
 
   // The artwork spans the back wall, high enough to read between heads.
@@ -379,5 +380,5 @@
     return {enter,page,step,leave,dispose};
   }
 
-  window.SchoolFriends={child,classroom,names};
+  window.SchoolFriends={child,classroom,names,parts,release};
 })();

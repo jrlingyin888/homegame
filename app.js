@@ -376,7 +376,7 @@
       }).join('');
   }
   const draw={table:()=>head('家里的餐桌','一起吃饭','先洗手，再尝一小份。')+button('walk-table','在餐桌吃饭',true),home,cats,market,garden,coop,kitchen,fridge:()=>storePanel('fridge'),pantry:()=>storePanel('pantry'),can:()=>head('GARDEN · 浇水工具','水壶架','提起水壶，再回菜地浇水。')+actions(state.held==='can'?action('equip:none','放回水壶'):action('equip:can','拿起水壶'),jump('garden','走回菜地')),bedroom};
-  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,canStart:school?canStartActivity:null,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table','dad','mom','piano','telescope'].includes(id))track(id);},visitLandmark:tool,openBag:()=>tool('bag'),goBook:()=>perform('source')});
+  const world=window.makeWorldControls({stateOf:()=>state,sceneOf:()=>scene,isPicture:()=>prefs.picture||graphicsFailed,isAssisted:()=>prefs.assisted,commit:perform,canStart:school?canStartActivity:null,onRecess:school?recess:null,onLocation:id=>{if(album.labels[id]||['school','home','bedroom','neighborHome','puppy','chalk','bench','table','dad','mom','piano','telescope'].includes(id))track(id);},visitLandmark:tool,openBag:()=>tool('bag'),goBook:()=>perform('source')});
   for (const [id,[,name]] of Object.entries(additions)) {
     draw[id]=()=>head('院子里的生活',name,'到了，试试这里的东西吧。')+button('walk-'+id,'打开'+name,true);
   }
@@ -462,7 +462,7 @@
     for(const btn of document.querySelectorAll('[data-area]:is(button)'))btn.setAttribute('aria-pressed',String(btn.dataset.area===area));
     for(const btn of document.querySelectorAll('[data-level]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.level)===level));
     const east=area==='school'||area==='street';
-    const classes=school&&area==='school'?button('classes','📚 去上课',true)+button('schoolKit','打开书包'):'';
+    const classes=school&&area==='school'?button('classes','📚 去上课',true)+'<button data-visit="track">⚽ 去操场</button>'+button('schoolKit','打开书包'):'';
     const tour=east?classes+button('showCampus','校园全景',!classes)+button(area==='school'?'rooms':'atlas',area==='school'?'教学楼导览':'老街地图'):'';
     byId('east-picture').innerHTML=east?(area==='street'?album.northStreet(true):'')+album.map(area==='school',world.labels):'';
     const styles=spatial&&bazaar?'<span class="house-options">'+
@@ -480,7 +480,7 @@
       button('furnish','布置家')+(spatial?button('villa','看全屋')+button('tour','逐层看'):'')+
       button('parents','爸妈家')+button('work','赚零钱'):area==='yard'?button('parents','爸妈家')+button('points','回收点'):button('points','回收点');
     const north=area==='market'&&school&&!prefs.picture&&!graphicsFailed?button('showNorth','北街全景',true):'';
-    byId('routes').innerHTML=tour+north+family+ids.map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
+    byId('routes').innerHTML=tour+north+family+ids.filter(id=>!classes||id!=='track').map(id=>'<button data-visit="'+id+'">'+(id==='home'?'请邻居做客':world.labels[id])+'</button>').join('');
     byId('routes').scrollLeft=0;
     markHouse();
     updateLife();
@@ -835,6 +835,25 @@
   function notebook(){
     return state.life.notebook||window.XiaomanNotes.get(state.life,collection.store().packed);
   }
+  function recess(){
+    if(!interactive()||!readyToExplore())return;
+    if(!XiaomanNotes.aidDue(state.life,state.day)||state.time?.asleep)return;
+    if(playAid('event')){
+      // Mark the actual visit, not completion. Leaving the teacher in charge
+      // must not replay the fall every time the child returns to the field.
+      XiaomanNotes.metFriend(notebook(),state.day);persist();
+    }
+  }
+  function playAid(mode){
+    if(!scene?.performRoutine||prefs.picture||graphicsFailed)return false;
+    const items=Packing.carried(notebook().items,SchoolLunch.supplies(state.life));
+    return scene.performRoutine({id:'aid',mode,items,say,leave(){
+      if(mode==='event')byId('world-guide').textContent='老师在照顾朵朵。以后可以在操场练习，也能去保健室上急救课。';
+    },finish(entry){
+      syncSave();
+      if(!state.memories.includes(entry)){state.memories.push(entry);persist();}
+    }});
+  }
   // The timetable advances on arrival. The zipped bag still belongs to Xiaoman.
   function openKit({draft=false,pack,leave}={},first){
     if(!school||byId('school-kit')?.open)return;
@@ -843,7 +862,7 @@
     const items=window.Packing.carried(notebook().items,supplies);
     const depart=()=>{leave?.();useWorld();};
     window.SchoolKit.open({
-      items,draft,say,first,supplies,weather:state.time?.kind||'sun',
+      items,draft,say,first,supplies,practice:()=>playAid('practice'),weather:state.time?.kind||'sun',
       gear:scene?.gear,bring:interactive()&&scene?.setGear?id=>{
         depart();scene.setGear(id);
         byId('world-guide').textContent=id?'在户外就能用啦，进屋会自动收好。':'已经放回书包啦。';
@@ -925,6 +944,10 @@
     book('春芽小学 · 课堂','今天想上什么课？',window.XiaomanNotes.schedule(world.labels),button('close','继续逛逛'));
   }
   function chooseClass(subject,item){
+    if(subject==='firstaid'&&interactive()){
+      byId('book').close();
+      world.travel('nurse',undefined,undefined,()=>openLesson(subject));return;
+    }
     const room=Object.keys(window.XiaomanNotes.subjects).find(id=>window.XiaomanNotes.subjects[id].includes(subject));
     if(!room||!interactive())return;
     byId('book').close();
@@ -932,6 +955,10 @@
     world.travel(room,undefined,undefined,()=>openLesson(subject,item));
   }
   function openLesson(subject,item){
+    if(subject==='firstaid'&&world.current==='nurse'&&readyToExplore()){
+      if(!playAid('class'))openKit({},'firstaid');
+      return;
+    }
     if(!interactive()||!window.XiaomanNotes.subjects[world.current]?.includes(subject)||!readyToExplore())return;
     if(!canStartActivity(subject==='library'?'读绘本':'上'+window.Stationery.subjects[subject].name+'课'))return;
     const ticket=++session;

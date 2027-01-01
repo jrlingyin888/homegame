@@ -2005,7 +2005,7 @@
     const cleanup=villa?window.makeSanitation({world,figure,C,box,cyl,oval,twig,piece,low,canvas}):null;
     bake(world);
     const furnishing=villa?window.XiaomanDecor?.mount({T,spots:villa.sockets,originals,floorY,parents:[annex,home,musicRoom,loft]}):null;
-    let tour=null,routine=null,lesson=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
+    let tour=null,routine=null,lesson=null,aid=null,park=null,steps=null,walkSpeed=0,spine=null,expression=null,backpack=null;
     let homePose=null,dollMesh=null,gear=null;
     let bagStyle=schoolTown?school.bag():null;
     let rigPlayer=null, character=null, rightGrip=null, leftGrip=null;
@@ -2069,6 +2069,7 @@
           };
           routine=window.makeRoutine(env);
           lesson=window.makeLesson?.(env);
+          aid=window.makeSchoolAid?.(env);
           park=window.makeHappyPark?.(env);
         }
         figure.add(model.scene);character=model.scene;rigPlayer=player;
@@ -4098,7 +4099,7 @@
     function resetClock() { last=0; }
     document.addEventListener('visibilitychange',resetClock);
     function activeScene(){
-      return tour?.active?tour:routine?.active?routine:lesson?.active?lesson:park?.active?park:null;
+      return tour?.active?tour:routine?.active?routine:lesson?.active?lesson:aid?.active?aid:park?.active?park:null;
     }
     function render(now) {
       if (disposed) return;
@@ -4180,7 +4181,7 @@
       if (disposed) return;
       disposed=true;
       if(!rideOnly){
-        tour?.dispose();park?.dispose();lesson?.dispose();routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
+        tour?.dispose();park?.dispose();aid?.dispose();lesson?.dispose();routine?.dispose();trip?.dispose();cancelAnimationFrame(raf);
         document.removeEventListener('visibilitychange',resetClock);
         for (const [event,handler] of Object.entries(events)) canvas.removeEventListener(event,handler);
         pointerLeave();
@@ -4217,7 +4218,7 @@
     }
     return {update,focus,turn,editHome,goDistrict,showCampus,showNorth,showVilla,tourHome,showFurnishing,magnify,resetView,dispose,approach,project,pose,playActivity,cancelPose,isSprite:variant2D,
       performRoutine:schoolTown?data=>{
-        const controller=data.id==='lesson'?lesson:data.id==='park'?park:routine;
+        const controller=data.id==='lesson'?lesson:data.id==='aid'?aid:data.id==='park'?park:routine;
         if(!controller||disposed||canvas.hidden||activeScene())return false;
         if(trip.riding||trip.approaching)stopTrip();
         controller.play(data);return true;

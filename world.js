@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark,canStart}) {
+  window.makeWorldControls = function ({stateOf,sceneOf,isPicture,isAssisted,commit,goBook,openBag,onLocation,visitLandmark,canStart,onRecess}) {
     const rules=window.YardRules, el=id=>document.getElementById(id);
     const labels={snowFriend:'小雪人',snowPath:'门前小路',market:'种子摊',produce:'蔬菜摊',poultry:'蛋肉摊',coop:'鸡舍',ginger:'橘子',tux:'墨点',chair:'扶手椅',sofa:'沙发',table:'餐桌',kitchen:'灶台',home:'小屋',can:'水壶',bedroom:'卧室',fridge:'冰箱',pantry:'厨房菜篮'};
     const symbols={market:'🧺',produce:'🍅',poultry:'🥚',bath:'🫧',study:'📚',toys:'🧸',hopscotch:'👣',ball:'⚽',coop:'🐔',ginger:'🐈',tux:'🐈‍⬛',chair:'🪑',sofa:'🛋',table:'🥢',kitchen:'🍳',home:'🏠',can:'💧',bedroom:'🛏️',fridge:'🧊',pantry:'🥕'};
@@ -403,6 +403,9 @@
       // Finish the town frame before the classroom borrows its canvas.
       if(destination?.afterArrival)requestAnimationFrame(()=>{
         if(target===id)destination.afterArrival();
+      });
+      else if(id==='track'&&!destination&&onRecess)requestAnimationFrame(()=>{
+        if(target==='track'&&!story&&mode==='main')onRecess();
       });
     }
     const card=(code,icon,title,desc='',disabled=false,featured=false)=>({code,icon,title,desc,disabled,featured});
