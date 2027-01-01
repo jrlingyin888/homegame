@@ -6,14 +6,15 @@ window.SchoolKit=(()=>{
     pencil:'chinese',eraser:'art',pens:'art',sketch:'art'};
   const uses={chinese:'描一描字',math:'数苹果',science:'看种子发芽',book:'读故事',exercise:'记节奏',
     pencil:'写汉字',eraser:'擦掉笔迹',pens:'涂颜色',sketch:'画一张画',ruler:'量铅笔',
-    paper:'做贺卡',scissors:'剪图案',glue:'贴贺卡',lens:'找瓢虫',rope:'跳五下',firstaid:'帮帮朵朵',
+    paper:'做贺卡',scissors:'剪图案',glue:'贴贺卡',lens:'找瓢虫',rope:'跳五下',firstaid:'操场演练 · 急救课',
     umbrella:'撑伞',hat:'戴帽子'};
-  const places={nurse:['firstaid','帮帮朵朵'],track:['rope','跳绳'],artRoom:['paper','做贺卡'],
+  const places={nurse:['firstaid','操场演练'],track:['rope','跳绳'],artRoom:['paper','做贺卡'],
     greenhouse:['lens','找瓢虫'],natureRoom:['lens','找瓢虫'],locker:['kit','打开书包']};
   function at(room){
     if(!Object.hasOwn(places,room))return '';
     const [id,label]=places[room];
-    return '<button class="kit-at" data-kit-at="'+id+'">'+picture(id==='kit'?'exercise':id)+label+'<b>›</b></button>';
+    const extra=room==='track'?at('nurse'):'';
+    return extra+'<button class="kit-at" data-kit-at="'+id+'">'+picture(id==='kit'?'exercise':id)+label+'<b>›</b></button>';
   }
   const svg=(inside,box='0 0 360 166')=>'<svg viewBox="'+box+'" aria-hidden="true" stroke="#654532" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+inside+'</svg>';
   const field='<rect width="360" height="166" fill="#c6eaf1" stroke="none"/>'+
@@ -96,11 +97,13 @@ window.SchoolKit=(()=>{
       const desc=api.draft?'还有东西没拉上拉链。这里是上次带好的。':items.length?'点一样东西，试试怎么用。':'先挑一样喜欢的东西，点「先带这些」。';
       show(items.length?'今天带了 '+items.length+' 件':'书包还是空的',desc,'',
         (cards?'<div class="kit-grid">'+cards+'</div>':'')+
-        action('pack',api.draft?'继续整理':'整理书包','',true)+(!has('firstaid')?action('help','练习找老师',picture('firstaid')):''),
+        action('pack',api.draft?'继续整理':'整理书包','',true)+(!has('firstaid')?action('help','操场演练 · 找老师',picture('firstaid')):''),
         id=>{if(id==='help')aid();},'',true);
     }
     // This is a role play. Finding an adult never depends on owning a kit.
     function aid(step=0){
+      // Keep the illustrated alternative for devices without the 3D renderer.
+      if(step===0&&api.practice())return;
       const packed=has('firstaid'),scene=playground(step,packed);
       const page=(title,copy,buttons,pick)=>show(title,copy,scene,buttons,pick,'操场小剧场　'+(step+1)+' / 4');
       if(step===0)return page('朵朵摔倒了','朵朵坐在跑道上，说膝盖疼。找谁来帮忙？',

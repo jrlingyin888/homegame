@@ -44,7 +44,7 @@ const key='xiaoman.courtyard.2d.v1';
      if(mode==='healthy'){
        await tap('#districts [data-tool=locations]');
        await tap('#book [data-tool=classes]');
-       assert.equal(await p.locator('#book [data-course]').count(),6);
+       assert.equal(await p.locator('#book [data-course]').count(),7);
        await shot('schedule');
        await subject('art');await see('#lesson[open] #yard');
        assert.match(await p.locator('#lesson-heading').innerText(),/美术/);

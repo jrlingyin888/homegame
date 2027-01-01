@@ -21,6 +21,13 @@ const now=new Date(2026,11,28,9,15);
     const f=sel=>click(sel,frame);
     const pick=id=>click('[data-kit-pick="'+id+'"]');
     const act=id=>p.locator('[data-kit-do="'+id+'"]').last()[touch?'tap':'click']();
+    const aid=async(...steps)=>{
+      for(const id of steps)await click('#aid nav [data-aid='+id+']');
+    };
+    const leaveAid=async()=>{
+      await see('#aid[data-step=end]');await click('#aid header [data-aid=exit]');
+      await see('#stage #yard');
+    };
     const see=sel=>p.locator(sel).waitFor();
     const shot=async name=>{
       if(process.env.SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,(touch?'m':'d')+name+'.jpg')});
@@ -39,22 +46,23 @@ const now=new Date(2026,11,28,9,15);
       Object.assign(s.life,{flask:2,packedWater:true,packedLunch:true,lunchBox:['tomatoEgg']});
     }
     await p.clock.setFixedTime(now);
+    await p.emulateMedia({reducedMotion:'reduce'});
     await p.addInitScript(({s,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(s));},{s,key});
     try{
       await p.goto(url,{timeout:60000});await click('[data-tool=start]');await see('#yard[data-character=blender]');
       if(low){
         await click('#town-gallery');await care(/又饿又渴/);await shot('blocked');await click('[data-continue]');
         await click('#town-studio');await frame.locator('#a-list button').first().waitFor();await shot('studio');
-        await f('#a-use');await act('help');await act('teacher');await act('track');
-        assert.match(await p.locator('#school-kit p').innerText(),/保健室/);
-        await act('teacher');await act('here');await act('back');await act('pack');
+        await f('#a-use');await act('help');await aid('near','call','field');
+        await see('#aid[data-step=bag]');assert.match(await p.locator('#aid p').innerText(),/备用包/);
+        await aid('borrow','here');await leaveAid();await act('pack');
         await frame.locator('[data-pack-need=umbrella]').waitFor();
         await f('[data-pack-item=firstaid]');await shot('partial');
         await f('.pk-light');await frame.locator('.pack-desk').waitFor({state:'detached'});
         await f('#a-use');await shot('inv');await pick('firstaid');await shot('aid');
-        await act('wait');await see('#school-kit .kit-prompt');await act('teacher');
-        await act('class');await see('#school-kit .kit-prompt');await act('track');await shot('give');
-        await act('firstaid');await act('here');await shot('done');
+        await aid('near','call','room');assert.match(await p.locator('#aid p').innerText(),/跑道/);
+        await aid('field','bag');await shot('give');await aid('firstaid','here');
+        await leaveAid();await shot('done');
         let saved=await read();
         assert.equal(saved.life.full,7);assert.equal(saved.life.water,11);
         assert.deepEqual(saved.life.notebook.items,['firstaid']);
@@ -73,8 +81,9 @@ const now=new Date(2026,11,28,9,15);
       }else{
         await open();assert.equal(await p.locator('[data-kit-pick]').count(),20);
         await shot('all');
-        await pick('firstaid');await act('teacher');await act('track');await shot('choices');await act('chinese');
-        await see('#school-kit .kit-prompt');await act('firstaid');await act('stay');await act('back');
+        await pick('firstaid');await aid('near','call','field','bag','chinese');await shot('choices');
+        assert.match(await p.locator('#aid p').innerText(),/绿色/);
+        await aid('firstaid','stay');await leaveAid();
         await pick('lens');await act('zoom');await shot('lens');
         const n=await p.locator('.kit-scene [fill="#46342c"][stroke-width]').count();
         await act(n);await see('[data-kit-do=again]');await act('back');
@@ -102,7 +111,7 @@ const now=new Date(2026,11,28,9,15);
         await click('[data-lesson-exit]');await click('[data-lesson-exit]');await see('#stage #yard');
         await click('button[data-area=school]');await see('#interact[data-object=school]');
         await click('#routes [data-visit=nurse]');await click('[data-kit-at=firstaid]');
-        await see('[data-kit-do=teacher]');await act('close');
+        await see('#aid[data-mode=practice][open]');await click('#aid header [data-aid=exit]');
       }
       console.log(low?'Workshop, help, recovery and partial packing OK':'Item use, diary, meals, classroom and nurse OK');
     }catch(e){await shot('error');console.error(errors);throw e;}finally{await p.close();}

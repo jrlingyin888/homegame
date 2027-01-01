@@ -11,7 +11,7 @@
     chinese:'语文',math:'数学',ruler:'数学',exercise:'写字',pencil:'写字',eraser:'写字',
     pens:'美术',sketch:'美术',paper:'手工',scissors:'手工',glue:'手工',science:'科学',
     lens:'科学',rope:'体育',book:'阅读',water:'喝水',hat:'防晒',umbrella:'挡雨',
-    firstaid:'求助',lunch:'午餐'
+    firstaid:'急救',lunch:'午餐'
   };
   const timetable=[
     ['chinese','pens','paper','scissors'],['math','rope','lunch'],['chinese','book','lunch'],
@@ -27,7 +27,9 @@
     const required=[first,'exercise','pencil','eraser',second];
     if(first==='math')required.push('ruler');
     required.push(...tools,...(weather==='晴'?['hat']:['雨','雪'].includes(weather)?['umbrella']:[]),'water');
-    return {weather,lessons:[courses[first],courses[second]],required,labels:required.map(id=>labels[id])};
+    const lessons=[courses[first],courses[second]];
+    if(tools.includes('firstaid'))lessons.push(courses.firstaid);
+    return {weather,lessons,required,labels:required.map(id=>labels[id])};
   }
   const svg=(html,box='0 0 100 100',cls='')=>`<svg class="${cls}" viewBox="${box}" aria-hidden="true" stroke="#613f32" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="#fff7df">${html}</svg>`;
   const dot=(x,y,r,fill='#51352b')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="none"/>`;

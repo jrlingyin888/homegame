@@ -1,7 +1,7 @@
 // Build an offline walkthrough from the exact school bundle. The demo uses
 // its own in-memory slots, even when the browser shares file:// storage.
 const path=require('node:path'),fs=require('node:fs');
-const kit=process.argv.includes('--kit'),seasons=kit||process.argv.includes('--seasons');
+const aid=process.argv.includes('--aid'),kit=aid||process.argv.includes('--kit'),seasons=kit||process.argv.includes('--seasons');
 const folder=path.resolve(__dirname,'../release');
 require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'bundle.cjs'),'--school']);
 let html=fs.readFileSync(path.join(folder,'小满的生活小镇.html'),'utf8');
@@ -42,8 +42,23 @@ change('点左上角的小钟，看看现在几点了。去 9 号地摘番茄，
 change('已自动保存 · 仅在本浏览器','独立试玩 · 刷新重置');
 change('小满的生活小镇　·　四季篇','小满的搬家试玩');
 }
+if(aid){
+  change('小满的书包屋 · 全天试玩','操场和急救课 · 全天试玩');
+  change('点右上角的「书包屋」，选「用书包里的东西」。试试医疗包吧！小满有点饿，也有点渴，书包里有饭盒和水壶。',
+    '书包里装好了医疗包。出发去操场看看，之后还可以上小熊急救课。刷新就能再玩。');
+  change('full:15,water:22,packedLunch:true','full:98,water:98,packedLunch:true');
+  change("prefs.started=true;storePrefs();byId('welcome').close();persist();",
+    `prefs.started=true;storePrefs();byId('welcome').close();persist();
+      function toTrack(){
+        if(!graphicsFailed&&byId('yard').dataset.character==='loading')return requestAnimationFrame(toTrack);
+        if(byId('yard').dataset.character==='blender'){
+          scene.goDistrict('track');world.travel('track');
+        }else openKit({},'firstaid');
+      }
+      requestAnimationFrame(toTrack);`);
+}
 const dir=path.join(folder,'本地试玩');
 fs.mkdirSync(dir,{recursive:true});
-const out=path.join(dir,kit?'小满的书包屋.html':seasons?'小满的四季生活.html':'小满搬新家.html');
+const out=path.join(dir,aid?'操场和急救课.html':kit?'小满的书包屋.html':seasons?'小满的四季生活.html':'小满搬新家.html');
 fs.writeFileSync(out,html);
 console.log(out);
